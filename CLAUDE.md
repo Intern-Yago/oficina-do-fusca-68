@@ -47,6 +47,8 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 8. Save em localStorage; OS em andamento sobrevive a recarregar a página.
 9. Conteúdo em pt-BR. Clientes plausíveis de oficina.
 
+10. REALISMO OBRIGATÓRIO: o dono usa o jogo como base para consertar o Fusca real dele. Toda opção de diagnóstico exibida é uma causa real possível e jogável como missão em algum momento, com testes que a distinguem e reparo correto. Nada de opção inventada, nada de mandar comprar peça para serviço que a oficina resolve com ferramenta (ex.: pneu murcho calibra/conserta na oficina) e pré-condições reais respeitadas (limpador só com contato, etc.).
+
 ## MCPs recomendados
 Ver docs/MCP.md (GitHub, Playwright, Chrome DevTools, Context7, PixelLab,
 Aseprite, ElevenLabs). Chaves só em .env local, nunca commitadas.
