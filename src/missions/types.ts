@@ -66,6 +66,8 @@ export interface OrdemServico {
   chamado?: boolean;
   /** Esperou a vez na garagem. */
   guardado?: boolean;
+  /** Vaga da garagem, minutos que já esperou (em pé pesa mais) e se passou algum tempo em pé. */
+  vaga?: number; esperou?: number; emPe?: boolean;
   /** Treino no carro do próprio jogador (modo Meu Fusca). */
   meu?: boolean;
   minTestes: number;

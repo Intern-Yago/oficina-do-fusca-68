@@ -61,6 +61,8 @@ export const BAZAR: { t: string; certo: boolean; retorno: string }[] = [
 // ---------- gente da praça ----------
 const f = (...falas: string[]): No => ({ falas });
 export const ADULTOS: No[] = [
+  { falas: ['Meu marido passou a noite inteira embaixo do Fusca do vizinho.'], ops: [{ t: 'Consertando?', vai: f('Foi o que ele disse. Só que voltou sem uma mancha de graxa.') }, { t: 'E o vizinho?', vai: f('Vizinha.') }] },
+  { falas: ['A minha embreagem está patinando.'], ops: [{ t: 'Leva o carro na oficina', vai: f('Que carro?') }, { t: 'Desde quando?', vai: f('Desde os quarenta. Mas em descida eu ainda vou bem.') }] },
   { falas: ['Bom dia! Você é da oficina ali, não é?'], ops: [{ t: 'Sou eu mesmo', vai: f('Sabia. O macacão entrega.') }, { t: 'Depende. É cobrança?', vai: f('Não, é só curiosidade. Mas gostei da resposta.') }] },
   { falas: ['Essa fonte já teve peixe.'], ops: [{ t: 'E o que aconteceu?', vai: f('Teve gato.') }, { t: 'Que pena' }] },
   { falas: ['Estou caminhando porque o médico mandou.'], ops: [{ t: 'E está adiantando?', vai: f('Muito. Descobri três padarias novas.') }, { t: 'Bom passeio!' }] },

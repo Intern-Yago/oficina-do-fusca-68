@@ -42,7 +42,12 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Praça: gente, pedidos e bichos em `src/scenes/praca.ts`, falas em `src/data/praca.ts`; um pedido por vez (`ofertar`).
   Dama e truco: regras em `src/core/damas.ts` e `truco.ts`, tela em `src/ui/partida.ts`. Conquistas: `src/data/conquistas.ts`.
 - Dia, noite e chuva: relógio em `src/core/clima.ts`, desenho e roupa molhada em `src/scenes/tempo.ts`.
-- Garagem e adesivo do Fusca do dono: `src/art/garagem.ts`. Carro na fila: `estado.fila`. Golpes: `src/data/golpes.ts`.
+- Garagem e adesivo do Fusca do dono: `src/art/garagem.ts`. Golpes: `src/data/golpes.ts`.
+- Espera e garagem que cresce: contas em `src/core/espera.ts`, carros, donos e obra em `src/scenes/fila.ts` (`estado.espera`, `estado.vagas`).
+  Guincho dirigido e ordem de prender o Fusca: `src/ui/guincho.ts` (`estado.buscar`, `estado.trouxe()`).
+- Caixa que cai e o que quebra: `src/data/frageis.ts` e `estado.derrubar()`. Queda não tem garantia.
+- Molhado: escorrega e leva raio (`WorkshopScene`), choque ou curto em `cenaMolhado()` (`src/core/cenas.ts`). 12 V não dá choque: o perigo é o curto.
+- Romance da praça em capítulos: `AMOR` em `src/data/prosas.ts`. Piada de duplo sentido só com adulto, nunca criança.
 - Logos e cores dos sites do PC: `src/art/sites.ts`. Ícones do menu: `src/art/icones.ts`.
 - O mundo tem a rua e a pracinha à direita: `MUNDO` em `src/art/oficina.ts`. Carros viram na esquina: `daRua`/`praRua`.
 - Cenas curtas depois do serviço: quando em `src/core/cenas.ts`, desenho em `src/scenes/encenar.ts`.

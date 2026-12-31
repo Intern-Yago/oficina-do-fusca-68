@@ -13,6 +13,8 @@ export class Tempo {
   molhado = 0;
   /** Pegada de barro que fica no piso da oficina. */
   pisou?: (x: number, y: number) => void;
+  /** A cena cuida do mecânico atingido. Enquanto isso, a cor dele não é da chuva. */
+  raioEm?: () => void; tostado = false; private azar = 0.35;
   private fora: Phaser.GameObjects.Rectangle; private dentro: Phaser.GameObjects.Rectangle; private luz: Phaser.GameObjects.Image[]; private pingos: Phaser.GameObjects.Graphics; private brilho: Phaser.GameObjects.Graphics;
   private relogio = 0; private passo = { x: 0, y: 0 }; private raio = 9; private encharcou = false; private choveu = clima.chove; private calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   constructor(private c: Phaser.Scene, private j: Phaser.GameObjects.Sprite) {
@@ -36,7 +38,7 @@ export class Tempo {
     this.brilho.setAlpha(Math.max(0, Math.min(1, this.brilho.alpha + (f > 0.4 ? dt / 12 : -dt / 40))));
     som.chuva(f, !sai);
     this.chover(f);
-    if (f > 0.8 && livre && (this.raio -= dt) <= 0) { this.raio = 18 + Math.random() * 30; if (!this.calmo) this.c.tweens.add({ targets: this.c.add.rectangle(X0, -FOLGA, MUNDO.w - X0, MUNDO.h + FOLGA, 0xe8f0ff, 0.4).setOrigin(0).setDepth(882), alpha: 0, duration: 420, onComplete: (_, [x]) => x.destroy() }); this.c.time.delayedCall(900 + Math.random() * 900, () => som.trovao()); }
+    if (f > 0.8 && livre && (this.raio -= dt) <= 0) { this.raio = 18 + Math.random() * 30; if (!this.calmo) this.c.tweens.add({ targets: this.c.add.rectangle(X0, -FOLGA, MUNDO.w - X0, MUNDO.h + FOLGA, 0xe8f0ff, 0.4).setOrigin(0).setDepth(882), alpha: 0, duration: 420, onComplete: (_, [x]) => x.destroy() }); if (sai && !this.tostado && Math.random() < this.azar) { this.azar = 0.2; this.raioEm?.(); } else { if (sai) { this.azar += 0.2; if (Math.random() < 0.6) ui.aviso('Trovejou perto! Tempestade se espera dentro da oficina.'); } this.c.time.delayedCall(900 + Math.random() * 900, () => som.trovao()); } }
     this.molhar(dt, f, sai);
   }
   private chover(f: number): void {
@@ -53,7 +55,7 @@ export class Tempo {
     const j = this.j, antes = this.molhado, abrigo = estado.sec('guarda').passo === 2;
     this.molhado = Math.max(0, Math.min(1, this.molhado + (sai && f > 0.2 && !abrigo ? (dt * f) / 6 : -dt / (sai ? 28 : 40))));
     if (this.molhado >= 1 && !this.encharcou) { this.encharcou = true; estado.contar('ensopado'); ui.aviso('Você ficou encharcado! Vai pingar pela oficina toda.'); } if (this.molhado < 0.3) this.encharcou = false;
-    if (this.molhado !== antes) { const k = this.molhado, c = Phaser.Display.Color.GetColor(255 - 95 * k, 255 - 62 * k, 255 - 22 * k); if (k > 0.02) j.setTint(c); else j.clearTint(); }
+    if (this.molhado !== antes && !this.tostado) { const k = this.molhado, c = Phaser.Display.Color.GetColor(255 - 95 * k, 255 - 62 * k, 255 - 22 * k); if (k > 0.02) j.setTint(c); else j.clearTint(); }
     if (this.molhado < 0.15 || !j.visible) { this.passo = { x: j.x, y: j.y }; return; }
     // Gotas caindo da roupa
     if (Math.random() < dt * 7 * this.molhado) { const x = j.x - 9 + Math.random() * 18, g = this.c.add.rectangle(x, j.y - 8 - Math.random() * 22, 1, 3, 0x9fd4ea).setDepth(j.y + 1); this.c.tweens.add({ targets: g, y: j.y, duration: 260, ease: 'Quad.easeIn', onComplete: () => g.destroy() }); }

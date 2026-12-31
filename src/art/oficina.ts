@@ -3,7 +3,7 @@ import { shade } from './pixel';
 import { parque } from './praca';
 import { pintarGaragem } from './garagem';
 
-export const MUNDO = { w: 1480, h: 600, oficina: 400, parede: 76, rua: 612, box: { x: 214, y: 262 } };
+export const MUNDO = { w: 1480, h: 700, oficina: 400, parede: 76, rua: 612, box: { x: 214, y: 262 } };
 
 /** Cenário fixo: parede, piso de ladrilho, vaga demarcada e rua. */
 export function fundo(cor = '#2c5f86', nome = 'OFICINA DO FUSCA'): HTMLCanvasElement {

@@ -12,7 +12,7 @@ const DIRS: Direcao[] = ['baixo', 'lado', 'cima'];
 export function texturaPessoa(cena: Phaser.Scene, chave: string, v: Visual): void {
   if (cena.textures.exists(chave)) cena.textures.remove(chave);
   const c = document.createElement('canvas');
-  c.width = QUADRO.w * 4; c.height = QUADRO.h * 8;
+  c.width = QUADRO.w * 4; c.height = QUADRO.h * 9;
   const g = c.getContext('2d')!;
   const t = cena.textures.addCanvas(chave, c)!;
   DIRS.forEach((d, i) => [false, true].forEach((carga, k) => ([0, 1, 2, 3] as const).forEach((f) => {
@@ -30,6 +30,8 @@ export function texturaPessoa(cena: Phaser.Scene, chave: string, v: Visual): voi
   g.drawImage(corpo, 0, 0, QUADRO.w, 33, x, y + 9, QUADRO.w, 33); g.fillStyle = '#1d1519'; g.fillRect(x + 3, y + 37, 9, 9); g.fillRect(x + 14, y + 37, 9, 9);
   g.fillStyle = v.calca; g.fillRect(x + 4, y + 36, 7, 5); g.fillRect(x + 15, y + 36, 7, 5); g.fillStyle = '#5a4448'; g.fillRect(x + 4, y + 40, 7, 5); g.fillRect(x + 15, y + 40, 7, 5);
   t.add('sentado', 0, x, y, QUADRO.w, QUADRO.h);
+  // No sofá: o mesmo corpo sentado, de olhos abertos, quieto ou falando
+  [false, true].forEach((fala, i) => { const sx = i * QUADRO.w, sy = 8 * QUADRO.h; g.drawImage(pessoa({ ...v, fala }, 'baixo', 0), 0, 0, QUADRO.w, 33, sx, sy + 6, QUADRO.w, 33); g.drawImage(c, x, y + 36, QUADRO.w, 10, sx, sy + 34, QUADRO.w, 10); t.add(fala ? 'sofa-fala' : 'sofa', 0, sx, sy, QUADRO.w, QUADRO.h); });
   t.refresh();
 }
 /** Quatro quadros de roda girando, mais um com o farol aceso. */

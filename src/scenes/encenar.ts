@@ -32,7 +32,17 @@ const embaixo = (oleo: boolean): Roteiro => ({
   },
 });
 
-const ROTEIROS: Record<Cena, Roteiro> = {
+const ROTEIROS: Record<Exclude<Cena, 'choqueMolhado'>, Roteiro> = {
+  curto: {
+    dur: 2.2, careta: 0.001,
+    quadro(t, antes, { j, g, box }) {
+      const y = box.y + 11, bx = box.x + 111, by = box.y - 26, x = bx + 6, foge = entre(t, 0.55, 0.85);
+      j.setFlipX(false).setFrame(t < 0.55 ? 'cima-0' : t < 0.95 ? 'baixo-0' : 'sentado').setPosition(x + foge * 16, y + foge * 10 - Math.sin(foge * Math.PI) * 9).setDepth(y + 20); g.setDepth(y + 21);
+      if (t > 0.4 && t < 1.1) { const k = entre(t, 0.4, 1.1); g.fillStyle(0xfff3c0, 0.75 * (1 - k)).fillCircle(bx, by, 6 + k * 9); for (let i = 0; i < 14; i++) { const a = i * 2.4, r = k * (16 + (i * 7) % 18); g.fillStyle(i % 3 ? 0xffc629 : 0xffffff, 1 - k * 0.6).fillRect(Math.round(bx + Math.cos(a) * r), Math.round(by + Math.sin(a) * r * 0.7 + k * k * 22), 2, 2); } }
+      if (t > 0.8) for (let i = 0; i < 3; i++) nuvem(g, bx + Math.sin(i * 2 + t * 3) * 4, by - 4 - ((t * 15 + i * 7) % 22), 3 + i, 0.45);
+      if (passou(t, antes, 0.4)) som.pipoco(); if (passou(t, antes, 0.95)) som.amassou();
+    },
+  },
   oleo: embaixo(true), embaixo: embaixo(false),
   fumaca: {
     dur: 2.7, careta: 1.15,
@@ -109,4 +119,4 @@ const ROTEIROS: Record<Cena, Roteiro> = {
     },
   },
 };
-export const roteiroDa = (c: Cena): Roteiro => ROTEIROS[c];
+export const roteiroDa = (c: Cena): Roteiro => ROTEIROS[c === 'choqueMolhado' ? 'choque' : c];

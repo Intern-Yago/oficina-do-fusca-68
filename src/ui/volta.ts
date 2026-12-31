@@ -5,7 +5,7 @@ import type { OrdemServico, Teste } from '../missions/types';
 
 // Volta de teste na rua, vista de lado. Cada trecho mostra o que se confere de verdade.
 interface Trecho { s: number; v: number; txt: string; freia?: true; vira?: true; pe?: true; quica?: true }
-const W = 320, H = 180, RUA = 118, TILE = 640;
+const W = 320, H = 180, RUA = 118; export const TILE = 640;
 
 /** Serviço que só se aprova andando. */
 export const temVolta = (os: OrdemServico): boolean => ['freios', 'cambio'].includes(os.sistema) || /\bvolta (de teste|curta|no)|\bdar uma volta|rodar|manobra|\bandar|ladeira|estrada|frenage|lombada|GPS|velocímetro|esterç/i.test(os.testeFinal);
@@ -24,7 +24,7 @@ export const naRua = (x: Teste): boolean => /volta de teste/i.test(x.ferramenta)
 const sintoma = (x: Teste): Trecho[] => [SAIDA, x.estacao === 'cambio'
   ? { s: 2.8, v: 45, pe: true, txt: 'Terceira a 45 km/h. Agora reduza e engate de novo, primeiro devagar, depois rápido.' }
   : { s: 3, v: 60, pe: true, txt: 'Segure a velocidade e compare o painel com o GPS.' }, { s: 1.8, v: 15, freia: true, txt: 'Reduzindo. Preste atenção se o sintoma muda.' }, { s: 3.2, v: 20, txt: `Você percebeu: ${x.leituraTexto}.` }];
-function cenario(): { longe: HTMLCanvasElement; perto: HTMLCanvasElement } {
+export function cenario(): { longe: HTMLCanvasElement; perto: HTMLCanvasElement } {
   const l = new Pincel(TILE, H), p = new Pincel(TILE, H), cores = ['#d9a07a', '#c9c2a8', '#8fae9b', '#d8b45a', '#b98a94', '#9fb0c4'];
   l.ret('#a9d3dc', 0, 0, TILE, H).ret('#c8e2e0', 0, 60, TILE, 60);
   for (let i = 0; i < 9; i++) { const x = i * 72 + 20; l.circ('#8bb39a', x, 104, 44, 26 + (i * 7) % 16); }

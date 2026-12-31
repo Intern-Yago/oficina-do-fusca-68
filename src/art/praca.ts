@@ -46,3 +46,4 @@ export const seta = (): HTMLCanvasElement => new Pincel(16, 16).ret(AM, 5, 1, 6,
 export const garrafa = (): HTMLCanvasElement => new Pincel(8, 14).ret('#7a4a1e', 1, 5, 6, 8, 1).ret('#7a4a1e', 3, 1, 2, 5).ret(B, 1, 8, 6, 3).pronto(O);
 export const cigarro = (): HTMLCanvasElement => new Pincel(9, 5).ret(B, 2, 2, 5, 1).ret('#ff7a2e', 1, 2, 1, 1).pronto();
 export const coberta = (): HTMLCanvasElement => new Pincel(34, 16).ret('#6a4c8c', 1, 2, 32, 12, 3).ret(AM, 6, 2, 3, 12).ret(AM, 15, 2, 3, 12).ret(AM, 24, 2, 3, 12).pronto(O);
+export const coracao = (): HTMLCanvasElement => new Pincel(13, 12).circ('#e2574d', 4, 4, 3).circ('#e2574d', 9, 4, 3).poli('#e2574d', [1, 5], [12, 5], [6.5, 11]).ret('#ffd0c8', 3, 3, 2, 2).pronto(O);

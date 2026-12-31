@@ -75,5 +75,10 @@ Meu Fusca.
     Noite: a turma da noite, alguém dormindo no banco. Crianças jogam bola e pega-pega e às vezes trombam.
 17. **Golpes**: link estranho no Foto68 custa dinheiro, seguidores ou o site fora do ar. Os sinais são reais.
 18. **Fila**: socorro com o box ocupado fica na garagem esperando a vez.
+19. **Garagem que cresce** (feito): até 4 carros esperando, sofá de 2 lugares, quem fica em pé perde a paciência antes, e o jogador escolhe quem vai para o box.
+20. **Guincho dirigido** (feito): viagem com buracos e lombadas e a ordem certa de prender um Fusca.
+21. **Molhado e tempestade** (feito): escorregão, raio, choque na ignição e curto na bateria. Caixa que cai quebra peça frágil, sem garantia.
+22. **Fusca personalizado, afinidade e presentes** (em andamento): plotagens, amizade com clientes e vizinhos, biscoito e cupom.
+23. **Historinha de abertura** (a decidir com o dono).
 
 Publicação: o dono autorizou subir para o GitHub quando este plano estiver pronto.

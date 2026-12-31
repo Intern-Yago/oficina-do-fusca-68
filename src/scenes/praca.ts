@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import type { Cliente } from '../missions/types';
 import { usaVestido, type Visual } from '../art/personagens';
 import * as arte from '../art/praca';
-import { desenharFusca } from '../art/fusca';
 import { fuscaDoDono, GARAGEM, PAINEL, painel } from '../art/garagem';
 import { clima } from '../core/clima';
 import { estado } from '../core/estado';
@@ -10,15 +9,16 @@ import { som } from '../core/som';
 import { DADOS } from '../data';
 import { PAPO_PESSOA } from '../data/papo';
 import { ADULTOS, BAZAR, CRIANCAS, encontro, NA_CHUVA, NOMES_ADULTOS, VIAJANTE, PEDIDO_SEC, SECUNDARIAS, type No, type SecId } from '../data/praca';
-import { NA_FESTA, RIVAIS, type Conhecido, type Rival } from '../data/prosas';
+import { AMOR, NA_FESTA, RIVAIS, type Conhecido, type Rival } from '../data/prosas';
 import { ui } from '../ui/ui';
 import { Festa, PISTA } from './festa';
+import { Fila } from './fila';
 import { texturaPessoa } from './BootScene';
 
 type XY = [number, number];
-interface Gente { id: string; nome: string; v: Visual; x: number; y: number; im: Phaser.GameObjects.Sprite; sombra: Phaser.GameObjects.Ellipse; rota: XY[]; vel: number; i: number; pausa: number; sec?: SecId; /** Está na pista. */ danca?: boolean; no?: () => No; marca?: Phaser.GameObjects.Image; /** Guarda-chuva, garrafa ou cigarro, com o deslocamento. */ leva?: { im: Phaser.GameObjects.Image; dx: number; dy: number; fumo?: boolean }; dorme?: boolean; /** Brinca na quadra; segundos sentado depois do tombo. */ brinca?: boolean; caiu?: number }
+interface Gente { id: string; nome: string; v: Visual; x: number; y: number; im: Phaser.GameObjects.Sprite; sombra: Phaser.GameObjects.Ellipse; rota: XY[]; vel: number; i: number; pausa: number; sec?: SecId; /** Está na pista. */ danca?: boolean; /** Do casal da praça. */ ama?: boolean; no?: () => No; marca?: Phaser.GameObjects.Image; /** Guarda-chuva, garrafa ou cigarro, com o deslocamento. */ leva?: { im: Phaser.GameObjects.Image; dx: number; dy: number; fumo?: boolean }; dorme?: boolean; /** Brinca na quadra; segundos sentado depois do tombo. */ brinca?: boolean; caiu?: number }
 export interface AlvoPraca { id: string; x: number; y: number; raio: number; rotulo: () => string; ativo: () => boolean; faz: () => void; zona?: { x: number; y: number; w: number; h: number } }
-interface Api { solido: (x: number, y: number, w: number, h: number) => void; vestir: () => void; livre: () => boolean; cair: () => void }
+interface Api { solido: (x: number, y: number, w: number, h: number) => void; vestir: () => void; livre: () => boolean; cair: () => void; guiar: () => void }
 
 const X0 = 960, ARVORE_GATO: XY = [X0 + 160, 190], ESCADA: XY = [632, 142], MIADO: XY = [470, 176];
 const LUGAR_DOCE: XY[] = [[1000, 150], [1035, 330], [1105, 375], [1190, 160], [1170, 270], [1290, 180], [1325, 370], [1400, 190], [1440, 330], [1375, 372], [1030, 520], [1180, 500], [1310, 540], [820, 560], [800, 350], [905, 240]];
@@ -34,7 +34,7 @@ export class Praca {
   falante: Gente | null = null;
   private gente: Gente[] = []; private pombos: { im: Phaser.GameObjects.Image; voa: number; x: number; y: number }[] = [];
   private doces: Phaser.GameObjects.Image[] = []; private gatoArvore: Phaser.GameObjects.Image; private escada: Phaser.GameObjects.Image; private gatinho: Phaser.GameObjects.Image; private bola: Phaser.GameObjects.Image;
-  readonly guincho: Phaser.GameObjects.Image; private quadro!: Phaser.GameObjects.Image; private sombraMeu!: Phaser.GameObjects.Ellipse; private fora = false; private placas = '-';
+  readonly fila: Fila; readonly guincho: Phaser.GameObjects.Image; private quadro!: Phaser.GameObjects.Image; private sombraMeu!: Phaser.GameObjects.Ellipse; private fora = false; private placas = '-';
   private mao: Phaser.GameObjects.Image; private carro: Phaser.GameObjects.Image; private corCarro = '';
   private passaro: { im: Phaser.GameObjects.Image; de: XY; para: XY; k: number; fugas: number } | null = null;
   private seta!: Phaser.GameObjects.Image; private guarda!: Phaser.GameObjects.Image; private coberta!: Phaser.GameObjects.Image; private coberto!: Phaser.GameObjects.Image; private cena = '';
@@ -42,7 +42,7 @@ export class Praca {
   private relogio = 0; private derrete = 0; private barra: Phaser.GameObjects.Graphics; private naPraca = false; private corBone = '';
 
   constructor(private c: Phaser.Scene, private j: Phaser.Physics.Arcade.Sprite, private api: Api) {
-    const tex: Record<string, () => HTMLCanvasElement> = { fonte: arte.fonte, escorregador: arte.escorregador, balanco: arte.balanco, carrinho: arte.carrinho, poste: arte.poste, 'casa-bazar': () => arte.casinha('#c9a24a', 'BAZAR'), 'casa-padaria': () => arte.casinha('#cf8f7c', 'PADARIA'), 'casa-1': () => arte.casinha('#8fb3a4'), 'casa-2': () => arte.casinha('#d3a86a'), 'casa-escola': () => arte.casinha('#b9c7cf', 'ESCOLA'), escada: arte.escada, mingau: () => arte.gato('#e0a04a'), parafuso: () => arte.gato('#8b8e96'), bola: arte.bola, sorvete: arte.sorvete, tomada: arte.tomada, pedido: arte.pedido, 'alvo-seta': arte.seta, 'mesa-dama': () => arte.mesa('dama'), 'mesa-truco': () => arte.mesa('truco'), 'guarda-0': () => arte.guardaChuva('#c2272d'), 'guarda-1': () => arte.guardaChuva('#2c5f86'), 'guarda-2': () => arte.guardaChuva('#3d383f'), garrafa: arte.garrafa, cigarro: arte.cigarro, coberta: arte.coberta, pombo: () => arte.passaro(0, '#8b8e96'), 'pombo-1': () => arte.passaro(1, '#8b8e96'), 'pombo-2': () => arte.passaro(2, '#8b8e96'), ...Object.fromEntries(['#e2574d', '#6a4c8c', '#ffc629', '#5fbf80', '#e58fb0'].map((k, i) => [`doce-${i}`, () => arte.doce(k)])) };
+    const tex: Record<string, () => HTMLCanvasElement> = { fonte: arte.fonte, escorregador: arte.escorregador, balanco: arte.balanco, carrinho: arte.carrinho, poste: arte.poste, 'casa-bazar': () => arte.casinha('#c9a24a', 'BAZAR'), 'casa-padaria': () => arte.casinha('#cf8f7c', 'PADARIA'), 'casa-1': () => arte.casinha('#8fb3a4'), 'casa-2': () => arte.casinha('#d3a86a'), 'casa-escola': () => arte.casinha('#b9c7cf', 'ESCOLA'), escada: arte.escada, mingau: () => arte.gato('#e0a04a'), parafuso: () => arte.gato('#8b8e96'), bola: arte.bola, coracao: arte.coracao, sorvete: arte.sorvete, tomada: arte.tomada, pedido: arte.pedido, 'alvo-seta': arte.seta, 'mesa-dama': () => arte.mesa('dama'), 'mesa-truco': () => arte.mesa('truco'), 'guarda-0': () => arte.guardaChuva('#c2272d'), 'guarda-1': () => arte.guardaChuva('#2c5f86'), 'guarda-2': () => arte.guardaChuva('#3d383f'), garrafa: arte.garrafa, cigarro: arte.cigarro, coberta: arte.coberta, pombo: () => arte.passaro(0, '#8b8e96'), 'pombo-1': () => arte.passaro(1, '#8b8e96'), 'pombo-2': () => arte.passaro(2, '#8b8e96'), ...Object.fromEntries(['#e2574d', '#6a4c8c', '#ffc629', '#5fbf80', '#e58fb0'].map((k, i) => [`doce-${i}`, () => arte.doce(k)])) };
     for (const [k, f] of Object.entries(tex)) if (!c.textures.exists(k)) c.textures.addCanvas(k, f());
     const im = (k: string, x: number, y: number, d = y) => c.add.image(x, y, k).setOrigin(0.5, 1).setDepth(d);
     im('casa-escola', X0 + 66, 84, -4); im('casa-2', X0 + 162, 84, -4);
@@ -70,7 +70,7 @@ export class Praca {
     // Recarregou no meio: o que dependia de relógio recomeça
     if (estado.sec('sorvete').passo) estado.passoSec('sorvete', 0);
     this.festa = new Festa(c, j); this.povoar(); if (estado.sec('doces').passo === 1) this.espalhar(); if (estado.sec('bone').passo) this.soltarPassaro();
-    this.porFila(false); this.sincronizar();
+    this.fila = new Fila(c, j, this.guincho); this.sincronizar();
   }
 
   // ---------- quem está na praça ----------
@@ -106,8 +106,14 @@ export class Praca {
     }
     if (sol || estado.sec('sorvete').passo) this.nova('tiao', 'Tião do sorvete', { ...v('#f2f1e6', '#8e2f35', '#553220', '#17110c'), bone: '#f2f1e6' }, [[X0 + 74, 184]], quer('sorvete') ? { sec: 'sorvete' } : { no: () => ({ falas: estado.assunto('tiao').falas, ops: [{ t: 'Um de uva, por favor (R$ 4)', faz: 'sorvete' }, { t: 'Só estou olhando', vai: { falas: ['Olhar não derrete. Fique à vontade.'] } }] }) });
     if (sol || estado.sec('sorvete').passo) this.nova('alzira', 'Vovó Alzira', v('#2f7d74', '#38405a', '#f0c297', '#e8e8e8', true), [[X0 + 404, 246]], { no: () => estado.assunto('alzira') });
+    // Romance da praça: um capítulo por vez, no banco da fonte
+    if (sol && !quer('gatinho') && estado.progresso.concluidas > 2 && estado.trabalho?.os.cliente.nome !== 'Dona Marta') {
+      const cap = AMOR[estado.capituloAmor()], no = () => { const n = estado.ouvirAmor(); this.coracao(); return n; };
+      if (cap.quem.includes('marta')) { const e = DADOS.clientStyles['Dona Marta']; this.nova('marta', 'Dona Marta', v(e?.shirt ?? '#8e44ad', '#38405a', e?.skin ?? '#f0c297', e?.hair ?? '#e8e8e8', true), [[BANCO[0] - 12, BANCO[1] + 8]], { no, ama: true }); }
+      if (cap.quem.includes('olavo')) this.nova('olavo', 'Seu Olavo', v('#7d8a99', '#4a3226', '#a96b43', '#c9c9c9'), [[BANCO[0] + 14, BANCO[1] + 8]], { no, ama: true });
+    }
     // Clientes que já passaram pela oficina
-    const vistos = [...new Map((estado.progresso.avaliacoes ?? []).map((a) => [a.nome, a])).values()].filter((a) => a.nome !== estado.trabalho?.os.cliente.nome).sort(() => Math.random() - 0.5).slice(0, noite || chove ? 1 : 2);
+    const vistos = [...new Map((estado.progresso.avaliacoes ?? []).map((a) => [a.nome, a])).values()].filter((a) => a.nome !== estado.trabalho?.os.cliente.nome && !this.gente.some((g) => g.nome === a.nome)).sort(() => Math.random() - 0.5).slice(0, noite || chove ? 1 : 2);
     const voltas: XY[][] = [[[X0 + 20, 219], [X0 + 340, 219], [X0 + 372, 340], [X0 + 372, 130]], [[X0 + 98, 120], [X0 + 98, 190], [X0 + 30, 222], [X0 + 98, 270], [X0 + 98, 370]], [[770, 200], [850, 190], [851, 350], [760, 380]], [[X0 + 380, 219], [X0 + 480, 226], [X0 + 480, 340]], [[X0 + 140, 120], [X0 + 340, 116], [X0 + 200, 214]]];
     vistos.forEach((a, i) => { const e = DADOS.clientStyles[a.nome], n = a.nome.length, r = a.rosto ?? { camisa: e?.shirt ?? DADOS.shirts[n % DADOS.shirts.length], pele: e?.skin ?? DADOS.skins[n % DADOS.skins.length], cabelo: e?.hair ?? '#2b2118' }; this.nova(`cli${i}`, a.nome, v(r.camisa, '#38405a', r.pele, r.cabelo, usaVestido(a.nome)), voltas[i], { no: () => encontro(a.nome, a.servico, a.estrelas, sorteia(PAPO_PESSOA[a.nome] ?? [['Vim tomar um ar.']]), !!a.conversado) }); });
     const papos = [...(chove ? NA_CHUVA : ADULTOS)].sort(() => Math.random() - 0.5), nomes = [...NOMES_ADULTOS].sort(() => Math.random() - 0.5);
@@ -158,6 +164,8 @@ export class Praca {
   usarOrelhao(): boolean { if (estado.sec('taxi').passo !== 1) return false; estado.passoSec('taxi', 2); som.telefone(); ui.aviso('"Táxi na praça? Cinco minutinhos!" Avise o Marcão.'); return true; }
   // ---------- conversa ----------
   private pessoa(g: Gente): Cliente { return { nome: g.nome, camisa: g.v.camisa, calca: g.v.calca, pele: g.v.pele, cabelo: g.v.cabelo, vestido: !!g.v.vestido, corCarro: '', falas: [], despedida: '' }; }
+  /** Corações subindo de quem está de namoro. */
+  private coracao(): void { for (const g of this.gente.filter((x) => x.ama)) for (let i = 0; i < 3; i++) { const h = this.c.add.image(g.x + (i - 1) * 9, g.y - 48, 'coracao').setDepth(903).setScale(0.8); this.c.tweens.add({ targets: h, y: h.y - 26 - i * 6, alpha: 0, delay: i * 220, duration: 1300, onComplete: () => h.destroy() }); } }
   private falar(g: Gente): void {
     if (g.sec === 'coberta') { this.cobrir(g); return; }
     this.falante = g; estado.contar('prosas'); g.im.setFrame('baixo-0').setFlipX(false);
@@ -209,9 +217,9 @@ export class Praca {
     const s = (id: SecId) => estado.sec(id).passo, zona = (x: number, y: number, w: number, h: number) => ({ x: x - w / 2, y: y - h, w, h });
     return [...pessoas,
       { id: 'garagem', x: GARAGEM.fusca.x + 84, y: GARAGEM.fusca.y + 10, raio: 74, rotulo: () => (estado.progresso.passeio ? 'Meu Fusca está passeando' : 'Ver o meu Fusca'), ativo: () => true, faz: () => ui.garagem(), zona: { x: GARAGEM.fusca.x, y: GARAGEM.fusca.y - 62, w: 166, h: 66 } },
-      { id: 'fila', x: GARAGEM.fila.x + 84, y: GARAGEM.fila.y + 10, raio: 60, rotulo: () => (estado.trabalho ? `Na fila: ${estado.fila!.cliente.nome}` : 'Levar para o box'), ativo: () => !!estado.fila, faz: () => { if (estado.trabalho) ui.aviso(`${estado.fila!.cliente.nome} espera a vez. Termine o carro do box primeiro.`); else estado.chamarFila(); }, zona: { x: GARAGEM.fila.x, y: GARAGEM.fila.y - 62, w: 166, h: 66 } },
+      ...this.fila.alvos(),
       { id: 'placas', x: PAINEL.x + 35, y: GARAGEM.chao + 6, raio: 34, rotulo: () => 'Ver as placas', ativo: () => true, faz: () => ui.verPlacas(), zona: { ...PAINEL } },
-      { id: 'guincho', x: GARAGEM.guincho.x + 58, y: GARAGEM.guincho.y + 10, raio: 52, rotulo: () => 'Ver o guincho', ativo: () => this.guincho.visible && this.guincho.x === GARAGEM.guincho.x, faz: () => { som.clique(); ui.aviso(estado.progresso.resgates ? `Guincho pronto. Já atendeu ${estado.progresso.resgates === 1 ? '1 chamado' : `${estado.progresso.resgates} chamados`}.` : 'Guincho pronto. Quando o telefone tocar, pode ser um socorro.'); }, zona: { x: GARAGEM.guincho.x, y: GARAGEM.guincho.y - 62, w: 116, h: 66 } },
+      { id: 'guincho', x: GARAGEM.guincho.x + 58, y: GARAGEM.guincho.y + 10, raio: 52, rotulo: () => (estado.buscar ? `Dirigir o guincho até ${estado.buscar.cliente.nome}` : 'Ver o guincho'), ativo: () => this.guincho.visible && this.guincho.x === GARAGEM.guincho.x, faz: () => { if (estado.buscar) { this.api.guiar(); return; } som.clique(); ui.aviso(estado.progresso.resgates ? `Guincho pronto. Já atendeu ${estado.progresso.resgates === 1 ? '1 chamado' : `${estado.progresso.resgates} chamados`}.` : 'Guincho pronto. Quando o telefone tocar, pode ser um socorro.'); }, zona: { x: GARAGEM.guincho.x, y: GARAGEM.guincho.y - 62, w: 116, h: 66 } },
       { id: 'bebidas', x: PISTA.cx - 142, y: PISTA.cy - 10, raio: 34, rotulo: () => 'Pegar uma bebida', ativo: () => this.festa.ativa, faz: () => this.bebidas(), zona: zona(PISTA.cx - 142, PISTA.cy - 20, 48, 34) },
       { id: 'bazar', x: X0 + 262, y: 94, raio: 28, rotulo: () => 'Entrar no Bazar', ativo: () => true, faz: () => this.bazar(), zona: zona(X0 + 262, 84, 104, 84) },
       { id: 'padaria', x: X0 + 372, y: 94, raio: 28, rotulo: () => 'Padaria', ativo: () => true, faz: () => ui.aviso('O pão sai às cinco. O cheiro, o dia inteiro.'), zona: zona(X0 + 372, 84, 104, 84) },
@@ -287,16 +295,6 @@ export class Praca {
     estado.terminarSec('bone'); this.api.vestir(); som.certo(); ui.aviso(estado.roubo === 'bone' ? 'Ele largou o boné! Um pouco bicado, mas é seu.' : 'Ele largou a chave de fenda! Pesada demais para fazer ninho.');
   }
 
-  /** O guincho traz o carro da fila até a vaga e volta para a dele. */
-  private carroFila: Phaser.GameObjects.Image | null = null; private idFila = '';
-  private porFila(chegando: boolean): void {
-    const os = estado.fila, { fila: f, guincho: gg } = GARAGEM; if ((os?.id ?? '') === this.idFila) return; this.idFila = os?.id ?? '';
-    if (!os) { const c = this.carroFila; this.carroFila = null; if (c) this.c.tweens.add({ targets: c, alpha: 0, duration: 450, onComplete: () => c.destroy() }); return; }
-    if (this.c.textures.exists('fusca-fila')) this.c.textures.remove('fusca-fila'); this.c.textures.addCanvas('fusca-fila', desenharFusca({ cor: os.cliente.corCarro }));
-    const c = this.carroFila = this.c.add.image(f.x, f.y, 'fusca-fila').setOrigin(0, 0.97).setDepth(f.y - 4), g = this.guincho; if (!chegando) return;
-    c.setX(640).setAlpha(0); this.c.tweens.add({ targets: c, alpha: 1, duration: 300 }); g.setX(790);
-    this.c.tweens.add({ targets: c, x: f.x, duration: 3400, ease: 'Sine.easeInOut', onUpdate: () => g.setX(c.x + 154), onComplete: () => { som.ferramenta(); this.c.tweens.add({ targets: g, x: gg.x, duration: 800, delay: 400 }); } });
-  }
   /** O carro do dono sai de ré pelo portão e volta de frente. */
   private levarMeu(anima: boolean): void {
     const fora = !!estado.progresso.passeio; if (fora === this.fora) return; this.fora = fora; const m = this.carro, { x, y } = GARAGEM.fusca; this.c.tweens.killTweensOf(m); this.sombraMeu.setVisible(false);
@@ -306,7 +304,7 @@ export class Praca {
     this.c.tweens.add({ targets: m, x: fora ? 700 : x, duration: 3000, ease: fora ? 'Sine.easeIn' : 'Sine.easeOut', onComplete: fim });
   }
   sincronizar(): void {
-    this.porFila(true); this.levarMeu(this.relogio > 1);
+    this.fila.sincronizar(this.relogio > 0); this.levarMeu(this.relogio > 1);
     const pl = (estado.progresso.placas ?? []).join(); if (pl !== this.placas) { this.placas = pl; const k = `placas-${Phaser.Math.RND.uuid()}`, v = this.quadro.texture.key; this.c.textures.addCanvas(k, painel(estado.progresso.placas ?? [])); this.quadro.setTexture(k); if (v.startsWith('placas-')) this.c.textures.remove(v); }
     const s = (id: SecId) => estado.sec(id), cor = estado.meuFusca().cor;
     if (cor !== this.corCarro) { this.corCarro = cor; if (this.c.textures.exists('meu-carro')) this.c.textures.remove('meu-carro'); this.c.textures.addCanvas('meu-carro', fuscaDoDono({ cor })); this.carro.setTexture('meu-carro'); }
@@ -315,7 +313,7 @@ export class Praca {
     this.mao.setVisible(!!leva); if (leva) this.mao.setTexture(leva);
   }
   atualizar(dt: number): void {
-    this.relogio += dt; estado.andarPasseio(dt); const j = this.j, dentro = j.x > 730;
+    this.relogio += dt; this.fila.atualizar(dt); estado.andarPasseio(dt); const j = this.j, dentro = j.x > 730;
     if (dentro !== this.naPraca) { this.naPraca = dentro; if (dentro && !this.falante && !(Object.keys(SECUNDARIAS) as SecId[]).some((k) => estado.sec(k).passo)) this.povoar(); }
     if (this.cena !== this.cenario() && !this.falante && !ui.ocupado()) this.povoar();
     if (!this.falante && !ui.ocupado()) this.ofertar(dt);

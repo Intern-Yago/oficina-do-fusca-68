@@ -71,6 +71,7 @@ export const som = {
   suspiro: () => { ruido(0.55, 900, 'bandpass', 0, 0.22); ruido(0.4, 500, 'lowpass', 0.12, 0.12); },
   /** Pneu cantando: chiado agudo com um apito que desce. */
   pneu: (dur = 0.7) => { ruido(dur, 2600, 'bandpass', 0, 0.35); nota(1150, dur, 'sawtooth', 0, 0.03, 760); nota(1320, dur * 0.8, 'triangle', 0.03, 0.03, 880); },
+  vidro: () => { ruido(0.12, 5200, 'highpass', 0, 0.35); [2637, 3520, 2093, 3136].forEach((f, i) => nota(f, 0.14, 'triangle', 0.03 + i * 0.05, 0.05)); },
   amassou: () => { ruido(0.1, 500, 'lowpass', 0, 0.6); nota(240, 0.22, 'sine', 0.02, 0.16, 60); },
   desamassou: () => { nota(180, 0.28, 'triangle', 0, 0.14, 720); nota(720, 0.18, 'triangle', 0.26, 0.08, 430); },
   passo: () => ruido(0.05, 600, 'lowpass', 0, 0.05),

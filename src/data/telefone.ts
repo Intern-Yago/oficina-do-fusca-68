@@ -6,6 +6,10 @@ const TROTES: string[][] = [
   ['Alô, é da oficina? O seu Fusca está correndo?', '> Está, por quê?', 'Então corre atrás que ele está fugindo!'],
   ['Bom dia, aqui é da companhia de água. Tem água aí?', '> Tem.', 'Então toma banho!'],
   ['Alô? O Jacinto está?', '> Que Jacinto?', 'Jacinto muito, foi engano!'],
+  ['Vocês trocam óleo aí?', '> Trocamos, sim.', 'Que bom, porque faz um ano que ninguém troca o meu.', '> A senhora está falando do carro?', 'Do carro, claro! ...Do carro também.'],
+  ['Quanto custa para dar uma olhada na minha traseira?', '> Do Fusca?', 'Ué, o motor não fica lá? O que foi que você pensou?'],
+  ['Meu escapamento soltou um barulho feio no meio do jantar.', '> A senhora estava jantando no carro?', 'Eu falei em carro?'],
+  ['Alô, o meu marido está embaixo de um Fusca aí?', '> Aqui não tem ninguém.', 'Então ele está embaixo de quem?'],
   ['Moço, vocês consertam disco voador?', '> Só se for arrefecido a ar.', 'Ah... É, sim. Vou ver com o piloto.'],
   ['Alô! Você ganhou um carro zero!', '> Ganhei nada. Eu nem me inscrevi.', 'Pois é, por isso ganhou outro. Tchau!'],
 ];
@@ -22,7 +26,7 @@ const OUTROS: string[][] = [
 ];
 const PEDIDOS = {
   anda: ['Alô, é da oficina do Fusca? O meu está com defeito e queria levar aí.', '> É aqui mesmo. Ele está andando?', 'Está, mas não está normal.', '> Pode trazer. Venha devagar, que eu olho agora.'],
-  guincho: ['Alô, socorro! Meu Fusca me deixou na rua e não pega de jeito nenhum.', '> Calma. Você está em lugar seguro?', 'Estou na calçada, com o triângulo na rua.', '> Fique aí fora do carro. Vou mandar o guincho buscar vocês.'],
+  guincho: ['Alô, socorro! Meu Fusca me deixou na rua e não pega de jeito nenhum.', '> Calma. Você está em lugar seguro?', 'Estou na calçada, com o triângulo na rua.', '> Fique aí fora do carro, longe dos outros. O guincho já vai.'],
 };
 export const PEDIDO = PEDIDOS;
 export const CHANCE: Record<Aparelho, number> = { orelhao: 0.4, telefone: 0.85, celular: 0.92 };

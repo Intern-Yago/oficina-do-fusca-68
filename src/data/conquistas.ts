@@ -1,6 +1,7 @@
 import type { SecId } from './praca';
+import { AMOR } from './prosas';
 /** O que as conquistas olham no progresso. */
-export interface Placar { festas: number; trofeus: number; passeios: number; concluidas: number; tres: number; campanha: number; totalCampanha: number; chefoes: number; resgates: number; ajudas: number; sec: Partial<Record<SecId, number>>; itens: number; totalItens: number; seguidores: number; trotes: number; amassado: number; meuResolvidos: number; limpas: number; faxinas: number; papos: number; espertezas: number; damas: number; trucos: number; ensopado: number; cochilos: number; tombos: number; noites: number }
+export interface Placar { derrubadas: number; escorregoes: number; raios: number; amor: number; festas: number; trofeus: number; passeios: number; concluidas: number; tres: number; campanha: number; totalCampanha: number; chefoes: number; resgates: number; ajudas: number; sec: Partial<Record<SecId, number>>; itens: number; totalItens: number; seguidores: number; trotes: number; amassado: number; meuResolvidos: number; limpas: number; faxinas: number; papos: number; espertezas: number; damas: number; trucos: number; ensopado: number; cochilos: number; tombos: number; noites: number }
 export type Grupo = 'Secretas' | 'Oficina' | 'Campanha' | 'Resgates' | 'Praça' | 'Vida de mecânico';
 export interface Conquista { nome: string; faz: string; grupo: Grupo; premio: number; de: (p: Placar) => number; ate: number | ((p: Placar) => number) }
 const c = (nome: string, faz: string, grupo: Grupo, premio: number, ate: Conquista['ate'], de: Conquista['de']): Conquista => ({ nome, faz, grupo, premio, de, ate });
@@ -38,6 +39,10 @@ export const CONQUISTAS: Record<string, Conquista> = {
   chave: c('Amigo de verdade', 'Não deixe um amigo dirigir depois de beber.', 'Secretas', 80, 1, (p) => p.sec.taxi ?? 0),
   coruja: c('Coruja de oficina', 'Entregue 3 carros de noite.', 'Secretas', 80, 3, (p) => p.noites),
   tombo: c('Dois no chão', 'Trombe com uma criança e caiam os dois sentados.', 'Secretas', 30, 1, (p) => p.tombos),
+  caixa: c('Este lado para cima', 'Corra até cansar com a caixa na mão e deixe cair.', 'Secretas', 20, 1, (p) => p.derrubadas),
+  escorrega: c('Chão molhado', 'Corra pingando e escorregue 3 vezes.', 'Secretas', 30, 3, (p) => p.escorregoes),
+  raio: c('Para-raios de macacão', 'Fique na rua durante a tempestade até levar um raio. Só no jogo!', 'Secretas', 60, 1, (p) => p.raios),
+  cupido: c('Cupido de macacão', 'Acompanhe até o fim a história de dois corações da praça.', 'Secretas', 120, AMOR.length, (p) => p.amor),
   festa: c('Embalos de graxa', 'Entre na festa da praça e veja o globo descer.', 'Secretas', 60, 1, (p) => p.festas),
   soneca: c('Só cinco minutinhos', 'Cochile 5 vezes no sofá.', 'Secretas', 30, 5, (p) => p.cochilos),
   passeio: c('Fusca passeador', 'Mande o seu Fusca passear ou expor 5 vezes.', 'Vida de mecânico', 80, 5, (p) => p.passeios),

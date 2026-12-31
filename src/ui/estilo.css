@@ -181,6 +181,8 @@ dialog.conquistas { width: min(720px, calc(100vw - 24px)); height: min(760px, ca
 @media (max-width: 480px) { .ficha-m { grid-template-columns: 1fr; gap: 4px; justify-items: center; text-align: center; } .atalhos-m { grid-template-columns: 1fr 1fr; } .atalhos-m button:nth-child(3) { border-left: 0; } .atalhos-m button:nth-child(n+3) { border-top: 1px solid var(--pauta); } }
 .guia-teste { font-weight: 700; color: var(--esmalte) !important; } .desenho .vareta { z-index: 2; }
 .volta canvas { width: 100%; display: block; image-rendering: pixelated; } .legenda { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 12px 18px; min-height: 84px; } .legenda p { margin: 0; font-size: 18px; } .kmh { font: 400 28px var(--titulo); min-width: 5.2em; }
+dialog.guincho { width: min(960px, calc(100vw - 24px), calc((100dvh - 250px) * 8 / 3)); min-width: min(340px, calc(100vw - 24px)); } .viagem .legenda p { min-height: 3.2em; } .viagem .trancos { font: 400 22px var(--titulo); white-space: nowrap; } .comandos-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 0 18px 16px; min-height: 64px; } .comandos-g button { touch-action: none; user-select: none; } .comandos-g .feito { text-decoration: line-through; } .comandos-g:has([data-n]) { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+@media (max-width: 600px) { .viagem .legenda { grid-template-columns: 1fr auto; } .comandos-g { grid-template-columns: 1fr 1fr; padding: 0 12px 12px; } .comandos-g:has([data-n]) { grid-template-columns: 1fr; } }
 dialog.volta { width: min(960px, calc(100vw - 32px), calc((100dvh - 130px) * 16 / 9)); }
 @media (max-width: 600px) { .legenda { grid-template-columns: 1fr auto; } .legenda p { grid-column: 1 / -1; grid-row: 1; min-height: 3em; } }
 .prova p { margin: 0; } .sacode { animation: sacode 0.09s 7 alternate; } @keyframes sacode { from { transform: translate(-3px, 1px); } to { transform: translate(3px, -1px); } }
@@ -301,3 +303,5 @@ canvas, img { -webkit-user-drag: none; }
 
 .placas { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; } .placas li { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border: 2px solid #00000022; border-radius: 6px; } .placas i canvas { display: block; width: 54px; image-rendering: pixelated; } .placas li:not(.tem) i { filter: grayscale(1) brightness(0.55); opacity: 0.5; } .placas small, .passeio small { display: block; }
 .passeio { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #00000022; } .passeio button { flex: none; min-height: 44px; }
+
+.quebrada .foto { position: relative; } .racha { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); pointer-events: none; }
