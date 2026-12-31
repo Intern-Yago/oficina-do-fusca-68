@@ -1,9 +1,10 @@
 import { Pincel } from './pincel';
+import { desenharServico, ferramentaPesada } from './servicos';
 import { REPAROS, type Ferr, type Gesto, type IdReparo, type Ponto } from '../data/reparos';
 
 const O = '#1d1519', G = '#3d383f', M = '#5c5a63', C = '#8b8e96', L = '#c3c8cc', B = '#f2f1e6', AM = '#ffc629', VM = '#c2272d', VD = '#5fbf80', MA = '#7a4a2c', PELE = '#d99a6c';
 /** `k`: andamento do gesto (0 a 1, passa de 1 se apertar demais). `pos`: peça que está na mão. */
-export interface Visao { i: number; k: number; ang: number; pos: Ponto | null; mm: number; came: number; ferr: Ferr; cursor: Ponto | null; lamina: '' | 'solta' | 'presa' | 'justa'; marca: boolean }
+export interface Visao { i: number; k: number; ang: number; pos: Ponto | null; mm: number; came: number; ferr: Ferr; cursor: Ponto | null; lamina: '' | 'solta' | 'presa' | 'justa'; marca: boolean; /** Pontos já tocados. */ feitos: number[]; /** Calços entre as metades da polia. */ n: number; pego: boolean }
 /** Abertura do platinado pelo ângulo do eixo: quatro ressaltos. */
 export const abertura = (came: number): number => Math.max(0, Math.cos(came * 4));
 const roda = (x: number, y: number, r: number, a: number): Ponto => [x + Math.cos(a) * r, y + Math.sin(a) * r];
@@ -11,16 +12,16 @@ const roda = (x: number, y: number, r: number, a: number): Ponto => [x + Math.co
 export function desenharReparo(c: HTMLCanvasElement, id: IdReparo, v: Visao): void {
   const p = new Pincel(320, 180), gs = REPAROS[id].gestos, g: Gesto | undefined = gs[v.i], feito = (n: string) => gs.findIndex((x) => x.id === n) < v.i && gs.some((x) => x.id === n), agora = (n: string) => g?.id === n;
   const no = (n: string, em: Ponto): Ponto => (agora(n) && v.pos ? v.pos : em);
-  if (id === 'velas') velas(p, v, g, feito, agora, no); else distribuidor(p, v, feito, agora, no);
-  if (g && v.marca) {
+  if (id === 'velas') velas(p, v, g, feito, agora, no); else if (id.startsWith('platinado')) distribuidor(p, v, feito, agora, no); else desenharServico(p, id, v, g, feito, agora);
+  if (g && v.marca && g.t !== 'toca' && g.t !== 'calco') {
     const alvo: Ponto = g.t === 'leva' ? (v.pos ? g.para : g.de) : g.em;
     if (g.t !== 'folga' || v.ferr !== 'lamina') p.anel(B, ...alvo, 30, 4).anel(AM, ...alvo, 30, 2);
     if (g.t === 'gira') { const s = g.sentido, a = s > 0 ? 0.2 : -0.2 + Math.PI, q = roda(...alvo, 30, a), d = 8; p.poli(O, [q[0] - d, q[1] - 3], [q[0] + d, q[1] - 3], [q[0], q[1] + 10]).poli(AM, [q[0] - d + 3, q[1] - 2], [q[0] + d - 3, q[1] - 2], [q[0], q[1] + 7]); }
   }
-  if (g?.t === 'gira' && g.zona) {
+  if ((g?.t === 'gira' || g?.t === 'enche') && g.zona) {
     // Relógio do aperto
     p.ret(O, 268, 16, 22, 130, 3).ret(G, 270, 18, 18, 126, 2); const y = (k: number) => 144 - Math.min(1, k) * 126;
-    p.ret(VM, 270, 18, 18, y(g.zona[1]) - 18).ret(VD, 270, y(g.zona[1]), 18, y(g.zona[0]) - y(g.zona[1])).poli(O, [262, y(v.k) - 6], [262, y(v.k) + 6], [274, y(v.k)]).poli(B, [264, y(v.k) - 3], [264, y(v.k) + 3], [271, y(v.k)]).texto(B, 'aperto', 279, 158, 8);
+    p.ret(VM, 270, 18, 18, y(g.zona[1]) - 18).ret(VD, 270, y(g.zona[1]), 18, y(g.zona[0]) - y(g.zona[1])).poli(O, [262, y(v.k) - 6], [262, y(v.k) + 6], [274, y(v.k)]).poli(B, [264, y(v.k) - 3], [264, y(v.k) + 3], [271, y(v.k)]).texto(B, g.t === 'enche' ? 'nível' : 'aperto', 279, 158, 8);
   }
   if (v.cursor) ferramenta(p, v.ferr, v.cursor, !!v.pos);
   const x = c.getContext('2d')!; x.clearRect(0, 0, 320, 180); x.drawImage(p.pronto(), 0, 0);
@@ -79,6 +80,7 @@ function distribuidor(p: Pincel, v: Visao, feito: Teste, agora: Teste, no: No): 
   for (let i = 0; i < 5; i++) { const q = i ? roda(...t, 40 * k, 0.8 + (i * Math.PI) / 2) : t; p.circ(O, ...q, 14 * k).circ(MA, ...q, 12 * k).circ(G, ...q, 7 * k); }
 }
 function ferramenta(p: Pincel, f: Ferr, [x, y]: Ponto, segura: boolean): void {
+  if (ferramentaPesada(p, f, [x, y])) return;
   if (f === 'mao') { p.linha(O, 13, [x + 4, y + 7], [x + 16, y + 24]).ret(O, x + 8, y + 16, 38, 34, 9).linha(PELE, 9, [x + 5, y + 8], [x + 16, y + 24]).ret(PELE, x + 10, y + 18, 34, 30, 8); for (const k of [20, 28, 36]) p.linha('#b87950', 1.5, [x + k, y + (segura ? 18 : 22)], [x + k, y + 32]); return; }
   if (f === 'fenda') { p.linha(O, 6, [x, y], [x + 24, y + 24]).linha(L, 3, [x + 1, y + 1], [x + 24, y + 24]).linha(O, 15, [x + 24, y + 24], [x + 48, y + 48]).linha(VM, 11, [x + 26, y + 26], [x + 46, y + 46]); return; }
   if (f === 'vela' || f === 'boca') { p.linha(O, 12, [x, y], [x + 56, y + 30]).linha(L, 8, [x, y], [x + 54, y + 29]).circ(O, x, y, 14).circ(C, x, y, 12).circ(G, x, y, 6); return; }

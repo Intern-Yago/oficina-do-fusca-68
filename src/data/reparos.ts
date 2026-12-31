@@ -1,8 +1,9 @@
 import type { Passo } from '../missions/types';
+import { PESADOS } from './servicosMao';
 // Reparos feitos com a mão: cada gesto pede a ferramenta certa. Desenho em src/art/reparo.ts,
 // interação em src/ui/reparoVivo.ts. Pontos na tela de 320x180.
-export type Ferr = 'mao' | 'fenda' | 'vela' | 'boca' | 'lamina' | 'alicate';
-export const NOME_FERR: Record<Ferr, string> = { mao: 'Mão', fenda: 'Chave de fenda', vela: 'Chave de vela 21 mm', boca: 'Chave 21 mm na polia', lamina: 'Lâmina de folga', alicate: 'Alicate de bico' };
+export type Ferr = 'mao' | 'fenda' | 'vela' | 'boca' | 'lamina' | 'alicate' | 'roda' | 'macaco' | 'torque' | 'bujao' | 'dez' | 'sangra' | 'pincel' | 'regua' | 'frasco' | 'pe';
+export const NOME_FERR: Record<Ferr, string> = { mao: 'Mão', fenda: 'Chave de fenda', vela: 'Chave de vela 21 mm', boca: 'Chave 21 mm na polia', lamina: 'Lâmina de folga', alicate: 'Alicate de bico', roda: 'Chave de roda', macaco: 'Macaco', torque: 'Torquímetro', bujao: 'Chave do bujão', dez: 'Chave 10 mm', sangra: 'Chave do sangrador', pincel: 'Pincel', regua: 'Régua e polegar', frasco: 'Frasco novo', pe: 'Pé de quem ajuda' };
 export type Ponto = [number, number];
 interface Base { id: string; faz: string; porque: string; f: Ferr; /** O que dizer quando a ferramenta escolhida é outra. */ nao?: Partial<Record<Ferr, string>> }
 export type Gesto = Base & (
@@ -12,9 +13,16 @@ export type Gesto = Base & (
   | { t: 'came'; em: Ponto }
   /** Regula com `f` e confere com a lâmina. Medidas em mm. */
   | { t: 'folga'; em: Ponto; inicio: number; min: number; max: number }
+  /** Toca nos pontos: na ordem da lista, pulando o vizinho (estrela) ou em qualquer ordem. `ja`: já feitos. */
+  | { t: 'toca'; pontos: Ponto[]; regra: 'ordem' | 'estrela' | 'livre'; erro?: string; ja?: number[] }
+  /** Segura para despejar e solta na faixa certa do nível. */
+  | { t: 'enche'; em: Ponto; zona: [number, number] }
+  | { t: 'esfrega'; em: Ponto }
+  /** Calços entre as metades da polia: toca para mudar de lado, confere com a régua. */
+  | { t: 'calco'; dentro: Ponto; fora: Ponto; inicio: number; certo: number }
 );
-export type IdReparo = 'velas' | 'platinado' | 'platinado-novo';
-export interface Reparo { nome: string; treino: string; fim: string; gestos: Gesto[] }
+export type IdReparo = 'velas' | 'platinado' | 'platinado-novo' | keyof typeof PESADOS;
+export interface Reparo { /** Ferramentas que não servem, para escolher de verdade. */ extras?: Ferr[]; nome: string; treino: string; fim: string; gestos: Gesto[] }
 
 const C: Ponto = [118, 90], PANO: Ponto = [226, 128];
 export const VELAS: Reparo = {
@@ -46,6 +54,7 @@ const REGULA = (novo: boolean): Gesto[] => [
   { id: 'tampa2', t: 'leva', f: 'mao', de: [222, 134], para: C, faz: 'Volte a tampa e prenda as duas presilhas.', porque: 'Mexeu na folga, mexeu no ponto. Acerte o ponto de ignição em seguida.' },
 ];
 export const REPAROS: Record<IdReparo, Reparo> = {
+  ...PESADOS,
   velas: VELAS,
   platinado: { nome: 'Regular o platinado', treino: 'Platinado: regular a folga', fim: 'Platinado regulado em 0,40 mm. Agora confira o ponto de ignição.', gestos: [...PRIMEIROS, ...REGULA(false)] },
   'platinado-novo': { nome: 'Trocar o platinado', treino: 'Platinado: trocar e regular', fim: 'Platinado novo regulado em 0,40 mm. Agora confira o ponto de ignição.', gestos: [...PRIMEIROS, ...TROCA, ...REGULA(true)] },
@@ -54,5 +63,11 @@ export function reparoDo(p: Passo): IdReparo | null {
   if (p.requer !== 'off') return null;
   if (p.peca === 'velas' && /velas?\b/i.test(p.nome) && !/^cabos/i.test(p.nome)) return 'velas';
   if (p.peca === 'distribuidor' && /platinado/i.test(p.nome) && /folga|regular/i.test(p.nome)) return /troc/i.test(p.nome) ? 'platinado-novo' : 'platinado';
+  if (p.peca === 'correia' && /^trocar a correia/i.test(p.nome)) return 'correia';
+  if (p.peca === 'varetaOleo' && /^(trocar o óleo|drenar)/i.test(p.nome)) return 'oleo';
+  if (/^(sangrar|trocar o fluido e sangrar|fluido novo e sangria)/i.test(p.nome)) return 'sangria';
+  if (/adaptador|tambor/i.test(p.nome)) return null;
+  if (p.peca === 'rodaFrente' && /^levantar.*remover.*rodas/i.test(p.nome)) return 'roda-tira';
+  if (p.peca === 'parafusoRoda' && /em cruz/i.test(p.nome)) return 'roda-cruz';
   return null;
 }

@@ -52,7 +52,7 @@ export class Tempo {
     }
   }
   private molhar(dt: number, f: number, sai: boolean): void {
-    const j = this.j, antes = this.molhado, abrigo = estado.sec('guarda').passo === 2;
+    const j = this.j, antes = this.molhado, abrigo = estado.sec('guarda').passo === 2 || estado.veste.casaco === 'capa';
     this.molhado = Math.max(0, Math.min(1, this.molhado + (sai && f > 0.2 && !abrigo ? (dt * f) / 6 : -dt / (sai ? 28 : 40))));
     if (this.molhado >= 1 && !this.encharcou) { this.encharcou = true; estado.contar('ensopado'); ui.aviso('Você ficou encharcado! Vai pingar pela oficina toda.'); } if (this.molhado < 0.3) this.encharcou = false;
     if (this.molhado !== antes && !this.tostado) { const k = this.molhado, c = Phaser.Display.Color.GetColor(255 - 95 * k, 255 - 62 * k, 255 - 22 * k); if (k > 0.02) j.setTint(c); else j.clearTint(); }

@@ -79,6 +79,11 @@ Meu Fusca.
 20. **Guincho dirigido** (feito): viagem com buracos e lombadas e a ordem certa de prender um Fusca.
 21. **Molhado e tempestade** (feito): escorregão, raio, choque na ignição e curto na bateria. Caixa que cai quebra peça frágil, sem garantia.
 22. **Fusca personalizado, afinidade e presentes** (feito): 12 plotagens, teto, amizade com clientes e vizinhos, três clientes difíceis, presentes na porta e cupom.
-23. **Historinha de abertura** (a decidir com o dono).
+23. **Historinha de abertura e tela inicial viva** (feito): serve de tutorial e pode ser pulada. A Dona Marta é a avó da rua.
+24. **Histórias dos personagens** (feito): capítulos em visitas à oficina, lembranças na parede e presentes de todos os amigos.
+25. **Copa Besouro** (feito): convite no Foto68 para o box, inscrição como piloto, parada nos boxes com panes reais, equipe que cresce com vitórias.
+26. **Roupas, serviços especiais e caramelo** (feito): 8 peças, revisão de viagem, dois defeitos, segunda opinião, garantia, avaliação de compra, socorro na rua e aula do Rafa.
+27. **Falta**: carro do mecânico, cliente que esconde o que fez, rádio tocando, foto nas anotações do Meu Fusca.
+28. **Serviços com a mão** (feito): tirar e montar a roda, correia, troca de óleo com peneira e sangria do freio.
 
 Publicação: o dono autorizou subir para o GitHub quando este plano estiver pronto.

@@ -35,6 +35,7 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Teste feito mexendo no carro (ouvir, vareta, alerta e setas) conta sem o botão: `src/core/natural.ts`.
 - Pneus são medidos e calibrados um por um, estepe junto: `src/data/rodas.ts` e `estado.pneus()`.
 - Plano aprovado pelo dono, em ordem: `docs/PLANO.md`.
+- Roda em estrela, correia, óleo e sangria com a mão: `src/data/servicosMao.ts`, desenho em `src/art/servicos.ts` (mesmos gestos de `reparoVivo.ts`; ligação com as missões em `reparoDo()`).
 - Reparo com a mão: passos em `src/data/reparos.ts`, desenho `src/art/reparo.ts`, gestos `src/ui/reparoVivo.ts`.
 - Caixa da oficina, compras, perfil, avaliações e jeito de dirigir: `src/data/melhorias.ts` (desenhos em `src/art/melhorias.ts`).
   Telefone, trotes e rede social fictícia: `src/data/telefone.ts`. Conversa de espera: `src/data/papo.ts`.
@@ -50,6 +51,10 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Romance da praça em capítulos: `AMOR` em `src/data/prosas.ts`. Piada de duplo sentido só com adulto, nunca criança.
 - Pintura, plotagem e teto do Fusca do dono: preços em `src/data/plotagens.ts`, desenho em `src/art/plotagem.ts` (`fuscaDoDono`), `estado.visual` e `estado.pintar()`.
 - Afinidade, clientes difíceis (`GENIOS`), presentes na porta e bolsa: `src/data/afinidade.ts`; `estado.gostar()`, `estado.abrirCesta()`. Cupom do Tico: `estado.progresso.cupom`.
+- Tela inicial viva e cenas da abertura: `src/ui/vitrine.ts`. Histórias, visitas, lembranças e tutorial: `src/data/vidas.ts` (`estado.visita`, `estado.receberVisita()`), arte em `src/art/lembrancas.ts`.
+- Copa Besouro: provas, equipe e panes reais em `src/data/corrida.ts`, pista e box em `src/ui/corrida.ts`, regras em `estado.copa`, `podeCorrer()`, `largar()` e `chegada()`.
+- Serviços especiais: `src/data/especiais.ts`; dois defeitos no mesmo carro usam `os.segundo` (`osEspecial()` no gerador, troca em `estado.testeFinal()`). Uma estrela volta em garantia (`progresso.garantia`).
+- Roupas compradas: `src/data/roupas.ts`, `perfil.veste`, desenho em `pessoa()`. Caramelo: `src/art/cao.ts` e `estado.cao`.
 - Logos e cores dos sites do PC: `src/art/sites.ts`. Ícones do menu: `src/art/icones.ts`.
 - O mundo tem a rua e a pracinha à direita: `MUNDO` em `src/art/oficina.ts`. Carros viram na esquina: `daRua`/`praRua`.
 - Cenas curtas depois do serviço: quando em `src/core/cenas.ts`, desenho em `src/scenes/encenar.ts`.

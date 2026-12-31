@@ -6,15 +6,15 @@ import assert from 'node:assert/strict';
 const memoria = new Map();
 globalThis.localStorage = { getItem: (k) => memoria.get(k) ?? null, setItem: (k, v) => memoria.set(k, v) };
 const { outputFiles } = await build({
-  stdin: { contents: `export * from './src/core/estado'; export { cenaMolhado } from './src/core/cenas'; export * as espera from './src/core/espera'; export { AMOR } from './src/data/prosas'; export { FRAGEIS } from './src/data/frageis'; export * as afin from './src/data/afinidade'; export { PLOTAGENS, TETOS, PINTURA } from './src/data/plotagens'; import * as suj from './src/core/sujeira'; import { avaliar } from './src/data/melhorias'; export const sujeira = { ...suj, avaliar }; export { ESCOLHAS } from './src/data/escolhas'; export * from './src/missions/gerador'; export * from './src/data'; export * from './src/data/provas'; export { reacoes } from './src/core/comandos'; export * from './src/core/multimetro'; export * from './src/data/falas'; export * from './src/data/papo'; export * from './src/data/reparos'; export * as damas from './src/core/damas'; export * as carga from './src/core/carga'; export * as truco from './src/core/truco'; export * from './src/data/praca'; export { PROSA, RIVAIS, NA_FESTA } from './src/data/prosas'; export { PASSEIOS, PLACAS } from './src/data/passeios'; export * from './src/data/golpes'; export * from './src/data/conquistas'; export { clima, escuroEm } from './src/core/clima';`, resolveDir: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), loader: 'ts' },
+  stdin: { contents: `export * from './src/core/estado'; export { cenaMolhado } from './src/core/cenas'; export * as espera from './src/core/espera'; export { AMOR } from './src/data/prosas'; export { FRAGEIS } from './src/data/frageis'; export * as afin from './src/data/afinidade'; export * as vid from './src/data/vidas'; export * as copa from './src/data/corrida'; export { osEspecial } from './src/missions/gerador'; export * as esp from './src/data/especiais'; export { ROUPAS } from './src/data/roupas'; export { PLOTAGENS, TETOS, PINTURA } from './src/data/plotagens'; import * as suj from './src/core/sujeira'; import { avaliar } from './src/data/melhorias'; export const sujeira = { ...suj, avaliar }; export { ESCOLHAS } from './src/data/escolhas'; export * from './src/missions/gerador'; export * from './src/data'; export * from './src/data/provas'; export { reacoes } from './src/core/comandos'; export * from './src/core/multimetro'; export * from './src/data/falas'; export * from './src/data/papo'; export * from './src/data/reparos'; export * as damas from './src/core/damas'; export * as carga from './src/core/carga'; export * as truco from './src/core/truco'; export * from './src/data/praca'; export { PROSA, RIVAIS, NA_FESTA } from './src/data/prosas'; export { PASSEIOS, PLACAS } from './src/data/passeios'; export * from './src/data/golpes'; export * from './src/data/conquistas'; export { clima, escuroEm } from './src/core/clima';`, resolveDir: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), loader: 'ts' },
   bundle: true, write: false, format: 'esm', logLevel: 'error',
 });
-const { afin, PLOTAGENS, TETOS, PINTURA, FRAGEIS, cenaMolhado, espera, AMOR, PROSA, RIVAIS, NA_FESTA, PASSEIOS, PLACAS, sujeira, ESCOLHAS, estado, gerarOS, osDaCampanha, DADOS, PECAS, item, FALAS_QUEIXA, FALAS_CAMPANHA, PROVAS, reacoes, escalas, medir, MODOS, PAPO_PESSOA, proximoPapo, REPAROS, reparoDo, damas, truco, carga, SECUNDARIAS, PEDIDO_SEC, MENSAGENS, CONQUISTAS, ABAS, alvoDe, clima, escuroEm } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
+const { osEspecial, esp, ROUPAS, copa, vid, afin, PLOTAGENS, TETOS, PINTURA, FRAGEIS, cenaMolhado, espera, AMOR, PROSA, RIVAIS, NA_FESTA, PASSEIOS, PLACAS, sujeira, ESCOLHAS, estado, gerarOS, osDaCampanha, DADOS, PECAS, item, FALAS_QUEIXA, FALAS_CAMPANHA, PROVAS, reacoes, escalas, medir, MODOS, PAPO_PESSOA, proximoPapo, REPAROS, reparoDo, damas, truco, carga, SECUNDARIAS, PEDIDO_SEC, MENSAGENS, CONQUISTAS, ABAS, alvoDe, clima, escuroEm } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
 
 const ligar = (r) => { if (r !== 'any') { const x = estado.girarChave(r); assert(x.ok, `chave ${r}: ${x.texto}`); } };
-function jogar(os, nome, caminho) {
+function jogar(os, nome, caminho, parte2) {
   try {
-    estado.iniciar(os);
+    if (!parte2) estado.iniciar(os);
     const t = () => estado.trabalho;
     for (const p of [...os.testes, ...os.passos]) assert.equal(PECAS[p.peca]?.estacao, p.estacao, `peça ${p.peca} fora da estação ${p.estacao}`);
     assert.equal(new Set(os.testes.map((x) => x.id)).size, os.testes.length, 'teste repetido');
@@ -72,6 +72,10 @@ function jogar(os, nome, caminho) {
     if (ruim) assert(estado.curado());
     assert.equal(t().fase, 'testeFinal');
     assert(estado.testeFinal().ok, 'teste final travado');
+    if (os.segundo) {
+      const n = t().os; assert.equal(t().fase, 'investigar'); assert.equal(n.cliente.nome, os.cliente.nome); assert.equal(n.orcamento, os.orcamento); assert(!n.segundo && n.inicio.segundo); assert.equal(t().feitos.length, 0); assert(!estado.curado());
+      return jogar(n, `${nome} (segundo defeito)`, undefined, true);
+    }
     const r = estado.entregar();
     assert(r.nota > 0 && r.nota <= 100 && r.xp > 0); assert(r.meta <= os.prazo && r.tempo <= r.meta + 60, 'meta de tempo impossível');
     estado.desistir();
@@ -113,6 +117,7 @@ for (const nome of DADOS.clientNames) {
 // Reparo com a mão: faixas possíveis e ligação com os passos certos.
 for (const r of Object.values(REPAROS)) for (const g of r.gestos) {
   if (g.t === 'gira' && g.zona) assert.ok(g.zona[0] < g.zona[1] && g.zona[1] < 1 && g.estourou);
+  if (g.t === 'enche') assert.ok(g.zona[0] < g.zona[1] && g.zona[1] < 1); if (g.t === 'calco') assert.ok(g.inicio !== g.certo); assert.ok(g.faz && g.porque);
   if (g.t === 'folga') assert.ok(g.min < g.max && (g.inicio < g.min || g.inicio > g.max));
 }
 const ligados = {};
@@ -231,8 +236,9 @@ console.log(Object.entries(ligados).map(([k, v]) => `${k}: ${[...v].join(' | ')}
 
 { // Afinidade, presentes, cupom e visual do Fusca
   const P = estado.progresso, novo = () => { estado.trabalho = null; Object.assign(P, { afeto: {}, prosaEm: {}, amoleceu: [], bolsa: {}, cesta: undefined, cestas: 0, ultimaCesta: undefined, cupom: undefined, dicaLivre: 0, visual: undefined, temVisual: [], dinheiro: 5000, concluidas: 5, sec: {}, espera: [], buscar: undefined }); }; novo();
-  estado.prosear('Dona Marta'); estado.prosear('Dona Marta'); assert.equal(estado.afeto('Dona Marta'), 1, 'conversa conta uma vez por entrega'); P.concluidas++; estado.prosear('Dona Marta'); assert.equal(estado.afeto('Dona Marta'), 2);
-  const c0 = DADOS.complaints[0], os = gerarOS({ queixaId: c0.id, causaId: c0.causes[0].id }); os.cliente.nome = 'Dona Marta'; estado.iniciar(os); Object.assign(estado.trabalho, { fase: 'entregar', tempo: 5 }); estado.entregar(); assert.equal(estado.afeto('Dona Marta'), 5); assert.equal(P.cesta?.de, 'Dona Marta', 'primeiro presente vem logo');
+  estado.prosear('Vovó Alzira'); estado.prosear('Vovó Alzira'); assert.equal(estado.afeto('Vovó Alzira'), 1, 'conversa conta uma vez por entrega'); P.concluidas++; estado.prosear('Vovó Alzira'); assert.equal(estado.afeto('Vovó Alzira'), 2);
+  estado.gostar('Dona Marta', -50); assert.equal(estado.grau('Dona Marta'), 4, 'o carinho da vó não cai');
+  const c0 = DADOS.complaints[0], os = gerarOS({ queixaId: c0.id, causaId: c0.causes[0].id }); os.cliente.nome = 'Dona Marta'; estado.iniciar(os); Object.assign(estado.trabalho, { fase: 'entregar', tempo: 5 }); estado.entregar(); assert.equal(P.cesta?.de, 'Dona Marta', 'primeiro presente vem logo');
   estado.trabalho = null; assert.equal(estado.abrirCesta().item, 'biscoito'); assert.equal(P.bolsa.biscoito, 3); assert(estado.usarPresente('biscoito').ok); assert.equal(P.bolsa.biscoito, 2); assert(!estado.usarPresente('cafe').ok); assert.equal(estado.abrirCesta(), null);
   P.bolsa.gabarito = 1; assert(estado.usarPresente('gabarito').ok); const o2 = gerarOS({ queixaId: c0.id, causaId: c0.causes[0].id }); estado.iniciar(o2); estado.trabalho.fase = 'investigar'; estado.dica(); assert.equal(estado.trabalho.dicasLivres, 1); if (o2.dicas.length > 1) estado.dica(); Object.assign(estado.trabalho, { fase: 'entregar', tempo: 5 }); assert.equal(estado.entregar().nota, o2.dicas.length > 1 ? 97 : 100); estado.trabalho = null;
   for (const [n, g] of Object.entries(afin.GENIOS)) { assert(DADOS.clientNames.includes(n) && DADOS.clientStyles[n]); assert(g.chega.includes(estado.saudacao(n)[0])); assert.equal(estado.amolecer(n), null); estado.gostar(n, 5); assert(g.amigo.includes(estado.saudacao(n)[0])); assert.equal(estado.amolecer(n), g.vira); assert.equal(estado.amolecer(n), null, 'amolece uma vez só'); }
@@ -241,4 +247,43 @@ console.log(Object.entries(ligados).map(([k, v]) => `${k}: ${[...v].join(' | ')}
   const o3 = osDaCampanha(DADOS.campaign[0]); estado.iniciar(o3); const t = estado.trabalho; t.fase = 'reparo'; delete t.aCombinar; const errada = 'oleo-motor', preco = item(errada).price; estado.comprar(errada, 15); assert.equal(t.gasto, Math.round(preco * 0.85)); const uid = t.pecas[0].uid; t.pecas[0].local = 'bancada'; assert(/não libera esta OS/.test(estado.conferir(uid).texto)); assert.equal(t.gasto, Math.round(Math.round(preco * 0.85) * 0.2), 'devolução usa o preço pago'); estado.trabalho = null;
   const v = estado.visual; assert.equal(v.plot, 'poli'); assert.equal(estado.custoVisual(v), 0); const d0 = estado.dinheiro, w = { ...v, plot: 'taxi', cor: PLOTAGENS.taxi.cor, teto: 'escada' }; assert.equal(estado.custoVisual(w), PLOTAGENS.taxi.preco + TETOS.escada.preco, 'a cor vem no pacote'); assert(estado.pintar(w).ok); assert.equal(estado.dinheiro, d0 - 290); assert.equal(estado.visual.cor, '#ffc629'); assert.equal(estado.custoVisual({ ...estado.visual, cor: '#c2272d' }), PINTURA); assert.equal(estado.custoVisual({ ...estado.visual, plot: 'limpo', teto: 'nada' }), 0); P.dinheiro = 0; assert(!estado.pintar({ ...estado.visual, plot: 'chamas' }).ok); novo();
   console.log('Afinidade, presentes, cupom e plotagem: ok');
+}
+
+{ // Historinha, visitas e lembranças
+  const P = estado.progresso; estado.trabalho = null; Object.assign(P, { historia: undefined, afeto: {}, vidas: {}, visita: undefined, visitaEm: undefined, lembrancas: [], bolsa: {}, cesta: undefined, concluidas: 5, campanha: [], amoleceu: [], sec: {}, espera: [], buscar: undefined });
+  const c0 = DADOS.complaints[0], entrega = (nome) => { const os = gerarOS({ queixaId: c0.id, causaId: c0.causes[0].id }); os.cliente.nome = nome; estado.iniciar(os); Object.assign(estado.trabalho, { fase: 'entregar', tempo: 5 }); estado.entregar(); estado.trabalho = null; };
+  assert.equal(estado.receberVisita(), null); entrega('Carlos'); assert.equal(estado.visita, 'Dona Marta', 'a primeira visita é da vó'); assert.equal(estado.receberVisita().deixa.lembranca, 'foto'); assert.deepEqual(P.lembrancas, ['foto']); entrega('Carlos'); assert.equal(estado.visita, undefined, 'visita não vem uma atrás da outra');
+  const vistas = new Set(), falas = [], nomes = Object.keys(vid.VIDAS); P.campanha = DADOS.campaign.map((m) => m.id); P.amoleceu = ['Dr. Régis']; for (const n of nomes) { assert(DADOS.clientNames.includes(n) || afin.VIZINHOS[n], n); estado.gostar(n, 24); }
+  for (let i = 0; i < 400; i++) { entrega('Carlos'); if (estado.visita) { const q = estado.visita, c = estado.receberVisita(); assert.equal(c, vid.VIDAS[q][estado.capitulo(q) - 1]); vistas.add(c.lembra); } }
+  assert.equal(vistas.size + 1, nomes.reduce((s, n) => s + vid.VIDAS[n].length, 0), 'toda história chega ao fim'); assert.deepEqual([...P.lembrancas].sort(), Object.keys(vid.LEMBRANCAS).sort(), 'cada lembrança vem uma vez');
+  for (const n of nomes) for (const c of vid.VIDAS[n]) { assert(!c.depois || DADOS.campaign.some((m) => m.id === c.depois), c.depois); assert(c.no.ops?.length >= 2 && c.no.ops.every((o) => o.vai?.falas.length)); falas.push(...c.no.falas, ...c.no.ops.flatMap((o) => o.vai.falas), c.lembra); }
+  assert.equal(new Set(falas.filter((f) => f.length > 24)).size, falas.filter((f) => f.length > 24).length, 'fala repetida'); assert(!falas.some((f) => /\p{Extended_Pictographic}/u.test(f)));
+  P.campanha = []; estado.comecarHistoria(); assert(estado.naGaragem); entrega('Dona Marta'); assert.equal(P.historia, 'abrir'); assert.match(estado.objetivo(), /Dona Marta/); estado.abriuOficina(); assert.equal(P.historia, 'fim'); assert(!estado.naGaragem);
+  console.log('Historinha, visitas e lembranças: ok, ' + falas.length + ' falas');
+}
+{ // Copa Besouro
+  const P = estado.progresso, { PROVAS_COPA, PANES, EQUIPE } = copa; estado.trabalho = null; estado.premiando = true; /* sem prêmio de conquista no meio da conta */ Object.assign(P, { copa: undefined, convidado: undefined, seguidores: 10, dinheiro: 1000, itens: ['celular'], passeio: undefined, concluidas: 5 });
+  for (const p of PANES) for (const l of [p.olhar, p.fazer]) { assert.equal(l.filter((x) => x.ok).length, 1, p.id); assert(l.length >= 3 && l.every((x) => x.diz)); }
+  assert(!estado.podeCorrer('bairro', 'mecanico').ok); assert(estado.podeCorrer('bairro', 'piloto').ok); assert(!estado.podeCorrer('serra', 'piloto').ok);
+  let chamou = 0; estado.addEventListener('copa', () => chamou++); P.seguidores = 45; estado.mudou(); estado.mudou(); assert.equal(chamou, 1, 'convite chega uma vez'); assert(estado.podeCorrer('bairro', 'mecanico').ok);
+  let d = estado.dinheiro; estado.largar('bairro', 'mecanico'); assert.equal(estado.dinheiro, d, 'convidado não paga'); assert(!estado.podeCorrer('bairro', 'piloto').ok, 'uma etapa por entrega'); assert.equal(estado.chegada('bairro', 'mecanico', 1, false).dinheiro, PROVAS_COPA.bairro.cache + 78); assert.equal(estado.copa.vitorias, 1);
+  P.concluidas++; d = estado.dinheiro; estado.largar('bairro', 'piloto'); assert.equal(estado.dinheiro, d - 60); assert.deepEqual(estado.chegada('bairro', 'piloto', 3, true), { dinheiro: 0, fas: 0 }); assert.equal(estado.copa.podios, 1);
+  P.concluidas++; estado.largar('serra', 'piloto'); estado.chegada('serra', 'piloto', 1, false); assert(!estado.temEquipe); P.concluidas++; estado.largar('serra', 'piloto'); assert.equal(estado.chegada('serra', 'piloto', 1, false).subiu, EQUIPE[2].nome); assert(estado.temEquipe);
+  P.concluidas++; P.seguidores = 0; assert(estado.podeCorrer('noturna', 'mecanico').ok, 'com equipe não precisa de convite'); P.dinheiro = 0; assert(!estado.podeCorrer('noturna', 'mecanico').ok);
+  console.log('Copa Besouro: ok, ' + PANES.length + ' panes');
+}
+{ // Serviços especiais, roupas e caramelo
+  const P = estado.progresso; for (const id of ['revisao', 'dois', 'segunda']) for (let i = 0; i < 60; i++) { estado.trabalho = null; P.dinheiro = 5000; const os = osEspecial(id, 500, ['alinhamento-pneu']); assert.equal(!!os.segundo, id !== 'segunda'); jogar(os, id); }
+  assert.deepEqual(erros, []); estado.trabalho = null;
+  for (const e of esp.TROCA_PNEU) assert.equal(e.ops.filter((x) => x.ok).length, 1); const piores = new Set(); for (let i = 0; i < 200; i++) { const a = esp.avaliacaoDeCompra(); piores.add(a.pior); assert.equal(a.etapas.length, 7); assert.equal(Math.max(...a.etapas.slice(0, 6).map((e) => e.ops.findIndex((x) => x.ok))), a.pior, 'o veredito combina com os pontos'); for (const e of a.etapas) assert.equal(e.ops.filter((x) => x.ok).length, 1); } assert.equal(piores.size, 3, 'os três vereditos acontecem');
+  P.concluidas = 9; P.dinheiro = 500; P.roteiros = undefined; assert(estado.podeRoteiro('compra').ok); assert.equal(estado.fimRoteiro('compra', 2, 90).dinheiro, 60); assert(!estado.podeRoteiro('compra').ok); P.concluidas++; assert(estado.podeRoteiro('compra').ok);
+  P.dinheiro = 200; P.perfil = { ...estado.perfil, veste: undefined }; P.roupas = undefined; assert(estado.usarRoupa('capa').ok); assert.equal(estado.dinheiro, 20); assert.equal(estado.veste.casaco, 'capa'); assert(!estado.usarRoupa('palha').ok); assert(estado.usarRoupa('capa').ok); assert(!estado.veste.casaco); assert.equal(estado.dinheiro, 20, 'tirar não custa');
+  P.historia = 'fim'; P.cao = undefined; assert.equal(estado.cao, 'rua'); for (let i = 0; i < 3; i++) { estado.cuidarCao(); estado.cuidarCao(); assert.equal(P.cao.vezes, i + 1, 'come uma vez por entrega'); P.concluidas++; } assert.equal(estado.cao, 'casa');
+  // Serviço de uma estrela volta em garantia, sem mão de obra
+  estado.trabalho = null; P.garantia = undefined; let o = gerarOS({ queixaId: 'buzina-morta', dificuldade: 'facil' }); estado.iniciar(o); estado.trabalho.errosDiag = 4; estado.entregar(); assert(P.garantia); estado.trabalho = null; estado.iniciarAvulsa(); const g = estado.trabalho.os; assert(g.garantia); assert.equal(g.cliente.nome, o.cliente.nome); assert(!P.garantia); jogar({ ...g }, 'garantia'); assert.deepEqual(erros, []);
+  console.log('Especiais, roupas, garantia e caramelo: ok');
+}
+{ // Dois botões com o mesmo nome interno: o segundo nunca funcionaria.
+  const { readFileSync } = await import('node:fs'), ui = readFileSync(new URL('../src/ui/ui.ts', import.meta.url), 'utf8'), ini = ui.search(/^  (private )?acao\(/m), nomes = [...ui.slice(ini).matchAll(/^      case '(\w+)'/gm)].map((m) => m[1]);
+  assert(ini > 0 && nomes.length > 50); assert.deepEqual(nomes.filter((n, i) => nomes.indexOf(n) !== i), [], 'ação repetida na interface'); console.log(`Botões: ok (${nomes.length})`);
 }

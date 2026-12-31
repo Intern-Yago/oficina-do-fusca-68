@@ -1,3 +1,4 @@
+import type { Veste } from './roupas';
 import { QUEIXA_SUJEIRA } from '../core/sujeira';
 import { QUEIXA_ESPERA } from '../core/espera';
 // O que o lucro das OS compra. "util" muda o jogo, "enfeite" só alegra a oficina.
@@ -38,7 +39,7 @@ export const paciencia = (tem: MelhoriaId[]): number => 1 + tem.reduce((s, k) =>
 export const rapidez = (tem: MelhoriaId[], estacao: string, peca: string): number => ((tem.includes('elevador') && ['rodas', 'cambio'].includes(estacao)) || (tem.includes('luz') && peca === 'distribuidor') ? 0.7 : 1);
 
 // ---------- nome, roupa e cor da oficina ----------
-export interface Perfil { nome: string; oficina: string; cor: string; bone: string; macacao: string; camisa: string; pele: string; cabelo: string }
+export interface Perfil { nome: string; oficina: string; cor: string; bone: string; macacao: string; camisa: string; pele: string; cabelo: string; /** Peças compradas que estão vestidas. */ veste?: Veste }
 export const PERFIL: Perfil = { nome: 'Mecânico', oficina: 'OFICINA DO FUSCA', cor: '#2c5f86', bone: '#c2272d', macacao: '#2456a6', camisa: '#e9e2cf', pele: '#c98a5a', cabelo: '#2b2118' };
 export const CORES: Record<'cor' | 'bone' | 'macacao' | 'camisa' | 'pele' | 'cabelo', [string, string][]> = {
   cor: [['#2c5f86', 'Azul'], ['#2e7d6b', 'Verde'], ['#9c3b31', 'Tijolo'], ['#6a4c8c', 'Roxo'], ['#b0671e', 'Laranja'], ['#4c545e', 'Grafite']],
@@ -48,8 +49,8 @@ export const CORES: Record<'cor' | 'bone' | 'macacao' | 'camisa' | 'pele' | 'cab
   pele: [['#f0c297', 'Clara'], ['#e8a87c', 'Bege'], ['#c98a5a', 'Morena'], ['#a96b43', 'Marrom'], ['#7c4a2d', 'Marrom-escura'], ['#553220', 'Escura']],
   cabelo: [['#17110c', 'Preto'], ['#2b2118', 'Castanho-escuro'], ['#7a4a2c', 'Castanho'], ['#c98f3d', 'Loiro'], ['#a8432a', 'Ruivo'], ['#c9c9c9', 'Grisalho']],
 };
-const TAXA: Record<keyof Perfil, number> = { nome: 50, oficina: 150, cor: 300, bone: 40, macacao: 120, camisa: 60, pele: 0, cabelo: 30 };
-export const custoPerfil = (de: Perfil, para: Perfil): number => (Object.keys(TAXA) as (keyof Perfil)[]).reduce((s, k) => s + (de[k] === para[k] ? 0 : TAXA[k]), 0);
+const TAXA: Record<Exclude<keyof Perfil, 'veste'>, number> = { nome: 50, oficina: 150, cor: 300, bone: 40, macacao: 120, camisa: 60, pele: 0, cabelo: 30 };
+export const custoPerfil = (de: Perfil, para: Perfil): number => (Object.keys(TAXA) as (keyof typeof TAXA)[]).reduce((s, k) => s + (de[k] === para[k] ? 0 : TAXA[k]), 0);
 
 // ---------- avaliações no site ----------
 export interface Avaliacao { nome: string; estrelas: number; texto: string; servico: string; /** Aparência de quem avaliou e cor do carro. */ rosto?: { camisa: string; pele: string; cabelo: string }; cor?: string; /** Já conversou com o cliente na praça sobre isto. */ conversado?: boolean }

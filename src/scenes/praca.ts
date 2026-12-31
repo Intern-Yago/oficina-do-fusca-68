@@ -109,13 +109,13 @@ export class Praca {
     if (sol || estado.sec('sorvete').passo) this.nova('tiao', 'Tião do sorvete', { ...v('#f2f1e6', '#8e2f35', '#553220', '#17110c'), bone: '#f2f1e6' }, [[X0 + 74, 184]], quer('sorvete') ? { sec: 'sorvete' } : { no: () => ({ falas: estado.assunto('tiao').falas, ops: [{ t: 'Um de uva, por favor (R$ 4)', faz: 'sorvete' }, { t: 'Só estou olhando', vai: { falas: ['Olhar não derrete. Fique à vontade.'] } }] }) });
     if (sol || estado.sec('sorvete').passo) this.nova('alzira', 'Vovó Alzira', v('#2f7d74', '#38405a', '#f0c297', '#e8e8e8', true), [[X0 + 404, 246]], { no: () => estado.assunto('alzira') });
     // Romance da praça: um capítulo por vez, no banco da fonte
-    if (sol && !quer('gatinho') && estado.progresso.concluidas > 2 && estado.trabalho?.os.cliente.nome !== 'Dona Marta') {
+    if (sol && !quer('gatinho') && estado.progresso.concluidas > 2 && estado.trabalho?.os.cliente.nome !== 'Dona Marta' && estado.visita !== 'Dona Marta') {
       const cap = AMOR[estado.capituloAmor()], no = () => { const n = estado.ouvirAmor(); this.coracao(); return n; };
       if (cap.quem.includes('marta')) { const e = DADOS.clientStyles['Dona Marta']; this.nova('marta', 'Dona Marta', v(e?.shirt ?? '#8e44ad', '#38405a', e?.skin ?? '#f0c297', e?.hair ?? '#e8e8e8', true), [[BANCO[0] - 12, BANCO[1] + 8]], { no, ama: true }); }
       if (cap.quem.includes('olavo')) this.nova('olavo', 'Seu Olavo', v('#7d8a99', '#4a3226', '#a96b43', '#c9c9c9'), [[BANCO[0] + 14, BANCO[1] + 8]], { no, ama: true });
     }
     // Clientes que já passaram pela oficina
-    const vistos = [...new Map((estado.progresso.avaliacoes ?? []).map((a) => [a.nome, a])).values()].filter((a) => a.nome !== estado.trabalho?.os.cliente.nome && !this.gente.some((g) => g.nome === a.nome)).sort(() => Math.random() - 0.5).slice(0, noite || chove ? 1 : 2);
+    const vistos = [...new Map((estado.progresso.avaliacoes ?? []).map((a) => [a.nome, a])).values()].filter((a) => a.nome !== estado.trabalho?.os.cliente.nome && a.nome !== estado.visita && !this.gente.some((g) => g.nome === a.nome)).sort(() => Math.random() - 0.5).slice(0, noite || chove ? 1 : 2);
     const voltas: XY[][] = [[[X0 + 20, 219], [X0 + 340, 219], [X0 + 372, 340], [X0 + 372, 130]], [[X0 + 98, 120], [X0 + 98, 190], [X0 + 30, 222], [X0 + 98, 270], [X0 + 98, 370]], [[770, 200], [850, 190], [851, 350], [760, 380]], [[X0 + 380, 219], [X0 + 480, 226], [X0 + 480, 340]], [[X0 + 140, 120], [X0 + 340, 116], [X0 + 200, 214]]];
     vistos.forEach((a, i) => { const e = DADOS.clientStyles[a.nome], n = a.nome.length, r = a.rosto ?? { camisa: e?.shirt ?? DADOS.shirts[n % DADOS.shirts.length], pele: e?.skin ?? DADOS.skins[n % DADOS.skins.length], cabelo: e?.hair ?? '#2b2118' }; this.nova(`cli${i}`, a.nome, v(r.camisa, '#38405a', r.pele, r.cabelo, usaVestido(a.nome)), voltas[i], { no: () => encontro(a.nome, a.servico, a.estrelas, sorteia(PAPO_PESSOA[a.nome] ?? [['Vim tomar um ar.']]), !!a.conversado) }); });
     const papos = [...(chove ? NA_CHUVA : ADULTOS)].sort(() => Math.random() - 0.5), nomes = [...NOMES_ADULTOS].sort(() => Math.random() - 0.5);

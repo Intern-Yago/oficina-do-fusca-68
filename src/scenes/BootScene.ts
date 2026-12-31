@@ -1,3 +1,5 @@
+import { caramelo } from '../art/cao';
+import { LEMBRANCA_ART } from '../art/lembrancas';
 import Phaser from 'phaser';
 import { fundo, caixa, pecaNaMao, balde, rodo, MOVEIS } from '../art/oficina';
 import { mecanicoDe, QUADRO, pessoa, type Direcao, type Visual } from '../art/personagens';
@@ -50,7 +52,7 @@ export function texturaFusca(cena: Phaser.Scene, cor: string, dono = false): voi
 export function texturaOficina(cena: Phaser.Scene): void {
   const p = estado.perfil, m = mecanicoDe(p);
   if (cena.textures.exists('fundo')) cena.textures.remove('fundo');
-  cena.textures.addCanvas('fundo', fundo(p.cor, p.oficina));
+  cena.textures.addCanvas('fundo', fundo(p.cor, ['primeiro', 'abrir'].includes(estado.progresso.historia ?? '') ? 'GARAGEM' : p.oficina));
   texturaPessoa(cena, 'mecanico', m); texturaPessoa(cena, 'mecanico-sujo', { ...m, sujo: true }); texturaPessoa(cena, 'mecanico-sem', { ...m, bone: undefined });
 }
 
@@ -59,8 +61,10 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     void document.fonts.load('14px "Jersey 10"').catch(() => undefined).then(() => {
       texturaOficina(this); for (const [k, f] of Object.entries({ cesta, bagageiro, guincho, arvore, banco, orelhao: () => orelhao(), 'orelhao-solto': () => orelhao(true), 'loja-casa': () => fachada('CASA & CIA', '#14406b', 'moveis'), 'loja-roupas': () => fachada('ROUPAS', '#8e2f35', 'roupas') })) this.textures.addCanvas(k, f());
+      for (const [k, f] of Object.entries({ 'cao-0': () => caramelo(0, false), 'cao-1': () => caramelo(1, false), 'cao-2': () => caramelo(2, false), 'caoc-0': () => caramelo(0, true), 'caoc-1': () => caramelo(1, true), 'caoc-2': () => caramelo(2, true) })) this.textures.addCanvas(k, f());
       for (const [k, f] of Object.entries(DESENHO)) this.textures.addCanvas(`m-${k}`, f());
       for (const [k, f] of Object.entries(MOVEIS)) this.textures.addCanvas(k, f());
+      for (const [k, f] of Object.entries(LEMBRANCA_ART)) this.textures.addCanvas(`lb-${k}`, f());
       this.textures.addCanvas('caixa', caixa());
       this.textures.addCanvas('peca', pecaNaMao());
       this.textures.addCanvas('rodo-balde', balde(true)); this.textures.addCanvas('balde', balde(false)); this.textures.addCanvas('rodo', rodo());

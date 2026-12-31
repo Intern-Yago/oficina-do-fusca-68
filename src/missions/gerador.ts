@@ -1,3 +1,4 @@
+import { EM_DUPLA, NA_REVISAO } from '../data/especiais';
 import { LADOS, MARCHAS, OUVIDO } from '../data/triagem';
 import { DADOS, PECAS, item, pecaPerto, type Causa, type Dificuldade, type MissaoCampanha, type MissaoPronta, type Queixa, type TesteBruto } from '../data';
 import { FALAS_CAMPANHA, FALAS_DIFICULDADE, FALAS_QUEIXA, type Fala } from '../data/falas';
@@ -147,6 +148,22 @@ export function gerarOS(o: Opcoes = {}): OrdemServico {
       ? cliente(m.clientName, FALAS_CAMPANHA[m.id])
       : cliente(sorteia(DADOS.clientNames), FALAS_QUEIXA[q.id], dura ? [sorteia(FALAS_DIFICULDADE[dif])] : [], c.delivery),
   };
+}
+
+const seguro = (q: Queixa): boolean => !q.boss && !q.project && !['nao-pega', 'nao-gira-arranque'].includes(q.id);
+const doCliente = (os: OrdemServico, c: Cliente): OrdemServico => ({ ...os, cliente: { ...os.cliente, ...c, falas: os.cliente.falas } });
+/** Carro com história: revisão, dois defeitos ou peça trocada à toa em outra oficina. */
+export function osEspecial(id: 'revisao' | 'dois' | 'segunda', xpJogador = 0, fora: string[] = []): OrdemServico {
+  const causas = (q: Queixa): Causa[] => q.causes.filter((c) => !fora.includes(c.id));
+  if (id === 'segunda') {
+    // Só vale quando a peça trocada à toa é diferente da que resolve.
+    const op = DADOS.complaints.filter(seguro).flatMap((q) => causas(q).flatMap((c) => q.causes.filter((k) => k.id !== c.id && k.part && ![c.part, ...(c.parts ?? [])].some((p) => p?.itemId === k.part!.itemId)).map((k) => ({ q, c, k })))), { q, c, k } = sorteia(op), os = gerarOS({ queixaId: q.id, causaId: c.id, dificuldade: 'media' });
+    return { ...os, id: `segunda-${os.id}`, capitulo: 'Segunda opinião', titulo: `Já trocaram e não resolveu: ${os.titulo.toLowerCase()}`, orcamento: os.orcamento + 40, cliente: { ...os.cliente, falas: [`Já passei em outra oficina. Puseram ${(item(k.part!.itemId)?.name ?? k.part!.label).toLowerCase()} e continua igual.`, '> Eles testaram antes de trocar?', 'Disseram que "costuma ser isso".', '> Aqui a gente mede primeiro.', os.sintoma] } };
+  }
+  const ids = id === 'revisao' ? ['revisao-pre-viagem'] : EM_DUPLA, acha = (x: string): Queixa => DADOS.complaints.find((q) => q.id === x)!, q1 = acha(sorteia(ids)), a = gerarOS({ queixaId: q1.id, causaId: sorteia(causas(q1)).id, xpJogador, dificuldade: 'media' });
+  const q2 = acha(sorteia((id === 'revisao' ? NA_REVISAO : EM_DUPLA).filter((x) => x !== q1.id && (id !== 'dois' || acha(x).system !== q1.system)))), b = doCliente(gerarOS({ queixaId: q2.id, causaId: sorteia(causas(q2)).id, dificuldade: 'facil' }), a.cliente);
+  const nome = id === 'revisao' ? 'Revisão antes da viagem' : 'Dois defeitos', fim = { capitulo: nome, orcamento: a.orcamento + b.orcamento, prazo: a.prazo + b.prazo, xp: a.xp + b.xp + 30, chefao: false };
+  return { ...a, ...fim, id: `${id}-${a.id}`, titulo: `${nome}: ${a.titulo}`, segundo: { ...b, ...fim, titulo: `${nome}: ${b.titulo}` }, cliente: { ...a.cliente, falas: id === 'revisao' ? ['Vou pegar estrada com a família. Quero o Fusca inteiro, sem susto.', '> Quantos quilômetros?', 'Uns quatrocentos, com serra no meio.', '> Então eu reviso, conserto o que aparecer e reviso de novo.'] : [...a.cliente.falas, 'E tem mais uma coisinha, mas essa eu lembro depois.'] } };
 }
 
 /** Missões escritas à mão no protótipo (tutoriais longos). */

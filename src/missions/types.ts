@@ -70,6 +70,9 @@ export interface OrdemServico {
   vaga?: number; esperou?: number; emPe?: boolean;
   /** Treino no carro do próprio jogador (modo Meu Fusca). */
   meu?: boolean;
+  /** Segundo defeito: aparece no teste final do primeiro. `inicio` é o serviço inteiro, para recomeçar. */
+  segundo?: OrdemServico; inicio?: OrdemServico; metaBase?: number;
+  /** Voltou porque o serviço ficou ruim. */ garantia?: boolean;
   minTestes: number;
   testes: Teste[];
   hipoteses: Hipotese[];
