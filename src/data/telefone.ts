@@ -42,7 +42,7 @@ export function atender(a: Aparelho, f: number, ultima: string, soBesteira = fal
 export type Cenario = 'oficina' | 'praia' | 'garagem' | 'serra' | 'rua';
 export interface Comentario { de: string; texto: string }
 export interface Post { id: string; de: string; cor: string; cena: Cenario; quando: string; texto: string; curtidas: number; comentarios: Comentario[] }
-export interface MeuPost { titulo: string; cor: string; curtidas: number; id?: string; texto?: string; /** Móveis da oficina no dia da foto. */ itens?: MelhoriaId[]; /** Publicação automática. */ auto?: boolean; foco?: MelhoriaId; /** Foto fora da oficina. */ cena?: Cenario; comentarios?: Comentario[] }
+export interface MeuPost { /** Foto tirada com a câmera do celular. */ img?: string; titulo: string; cor: string; curtidas: number; id?: string; texto?: string; /** Móveis da oficina no dia da foto. */ itens?: MelhoriaId[]; /** Publicação automática. */ auto?: boolean; foco?: MelhoriaId; /** Foto fora da oficina. */ cena?: Cenario; comentarios?: Comentario[] }
 export const PESSOAS: Record<string, { nome: string; camisa: string; pele: string; cabelo: string; vestido?: boolean }> = {
   'fuscao.do.bairro': { nome: 'Fuscão do Bairro', camisa: '#b03a2e', pele: '#a96b43', cabelo: '#2b2118' }, garagem_da_bia: { nome: 'Garagem da Bia', camisa: '#2f7d74', pele: '#e8a87c', cabelo: '#a8432a', vestido: true },
   'oficina.do.concorrente': { nome: 'Oficina do Concorrente', camisa: '#38323a', pele: '#f0c297', cabelo: '#c9c9c9' }, 'fusca.na.praia': { nome: 'Fusca na Praia', camisa: '#ffc629', pele: '#7c4a2d', cabelo: '#17110c' },

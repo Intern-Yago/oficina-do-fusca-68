@@ -1,3 +1,5 @@
+import { fotografar } from './fotografar';
+import { FALTOU } from '../data/celular';
 import { ABRIR, LEMBRANCAS } from '../data/vidas';
 import { LUGAR_LEMBRANCA } from '../art/lembrancas';
 import type { Cliente } from '../missions/types';
@@ -20,6 +22,7 @@ import { carroRua, CORES_RUA, MODELOS } from '../art/transito';
 import { roteiroDa } from './encenar';
 import type { Estacao } from '../missions/types';
 import { ui } from '../ui/ui';
+import { Correria } from './correria';
 import { Praca } from './praca';
 import { LUGARES } from './fila';
 import { MOTORISTA } from '../core/espera';
@@ -79,6 +82,7 @@ export class WorkshopScene extends Phaser.Scene {
   private relogioPasso = 0;
   private parado = 0;
   private barra!: Phaser.GameObjects.Graphics;
+  private correria!: Correria;
   private folego = 1;
   private cansado = false;
   private achatado = false;
@@ -163,7 +167,14 @@ export class WorkshopScene extends Phaser.Scene {
     this.tempo.pisou = (x, y) => { if (this.chao.dentro(x, y)) this.chao.marcar('barro', x, y, 8, 4); };
     this.tempo.raioEm = () => this.levarRaio();
     this.vestir(false);
-    this.montarAlvos(); this.alvos.push(...this.praca.alvos());
+    this.correria = new Correria(this, this.jogador, {
+      caminho: (de, ate) => { let [x, y] = de, d = 0; for (const p of this.grade.rota(x, y, ...ate)) { d += Math.hypot(p.x - x, p.y - y); x = p.x; y = p.y; } return d; },
+      preparar: () => { this.folego = 1; this.cansado = false; this.arfa = 0; this.tempo.molhado = 0; this.rota = []; this.aoChegar = null; this.proximoCarro = 45000; this.silencio = Math.max(this.silencio, 60); if (clima.chove) clima.por(clima.hora, false); },
+      livre: () => !this.animando && !this.achatado && !this.encenando && !this.toca && !this.praca.falante && !this.praca.festa.ativa && !estado.visita,
+    });
+    ui.fone.aoAbrir = () => { this.jogador.setVelocity(0, 0).setFrame('baixo-0').setFlipX(false); this.rota = []; return fotografar(this, this.jogador, () => Math.max(this.scale.width / MUNDO.w, this.scale.height / MUNDO.h)); };
+    ui.aoCorreria = (id) => this.correria.chamar(id);
+    this.montarAlvos(); this.alvos.push(...this.praca.alvos(), ...this.correria.alvos());
     this.marcas = this.alvos.map((a) => this.add.circle(a.x, a.y, 2.5, 0xffc629).setStrokeStyle(1, 0x1d1519).setDepth(900).setVisible(false));
     this.refazGrade();
 
@@ -176,6 +187,9 @@ export class WorkshopScene extends Phaser.Scene {
     window.addEventListener('keydown', (e) => { if (!ui.ocupado()) this.teclas.add(e.code); });
     window.addEventListener('keyup', (e) => this.teclas.delete(e.code));
     window.addEventListener('blur', () => this.teclas.clear());
+    // Agachado com Ctrl, um W a mais fecharia a aba: o navegador pergunta antes.
+    window.addEventListener('beforeunload', (e) => { if (!ui.ocupado() && this.teclas.has('ControlLeft') && this.teclas.size > 1) e.preventDefault(); });
+    window.addEventListener('keydown', (e) => { if (e.ctrlKey && !ui.ocupado() && ['KeyS', 'KeyD', 'KeyA', 'KeyE'].includes(e.code)) e.preventDefault(); });
     ui.aoInteragir = () => this.interagir();
     ui.aoTestarNaRua = (fim) => this.testarNaRua(fim);
     ui.aoCena = (c, fim) => this.encenar(c, fim);
@@ -767,7 +781,8 @@ export class WorkshopScene extends Phaser.Scene {
     } else k.clear();
     const carga = estado.carregando();
     const quer = livre && (k.has('ShiftLeft') || k.has('ShiftRight') || ui.correndo), corre = quer && !this.cansado;
-    let vel = (corre ? 210 : k.has('ControlLeft') || k.has('KeyC') ? 50 : 140) * (carga ? 0.7 : 1);
+    const agacha = livre && !corre && !carga && (k.has('ControlLeft') || k.has('ControlRight') || k.has('KeyC') || ui.agachado);
+    let vel = (corre ? 210 : agacha ? 55 : 140) * (carga ? 0.7 : 1);
     if (vx || vy) { this.rota = []; this.aoChegar = null; }
     else if (livre && this.rota.length) {
       const p = this.rota[0], d = Math.hypot(p.x - j.x, p.y - j.y);
@@ -782,7 +797,9 @@ export class WorkshopScene extends Phaser.Scene {
     const m = Math.hypot(vx, vy);
     if (m > 1) { vx /= m; vy /= m; }
     if (!this.encenando) j.setVelocity(vx * vel, vy * vel).setDepth(this.achatado ? BOX.y - 6 : j.y);
-    const anda = m > 0.15;
+    if (livre && !this.animando) { const q = estado.progresso.marcado?.quem, a = estado.olharAgenda(); if (a) { som.pista(); ui.aviso(a === 'chegou' ? `${q} chegou! Está esperando você na praça.` : `${q} ${FALTOU}`); } }
+    this.praca.encontro();
+    const anda = m > 0.15; this.correria.atualizar(Math.min(0.1, dt / 1000), agacha);
     this.respirar(dt / 1000, anda && corre, anda, !!carga); this.escorregar(dt / 1000, anda && corre && livre);
     // Um minuto de serviço a cada segundo andando: correndo se chega antes.
     if (anda && (this.andado += dt) >= 1000) { this.andado = 0; estado.andou(1); }
@@ -791,7 +808,7 @@ export class WorkshopScene extends Phaser.Scene {
       if (this.dir === 'lado') j.setFlipX(vx > 0);
       const antes = Math.floor(this.relogioPasso);
       this.relogioPasso += (dt / 1000) * (vel / 14);
-      if (Math.floor(this.relogioPasso) !== antes && Math.floor(this.relogioPasso) % 2) som.passo();
+      if (Math.floor(this.relogioPasso) !== antes && Math.floor(this.relogioPasso) % 2 && !agacha) som.passo();
     } else this.relogioPasso = 0;
     // Quem fala abre e fecha a boca e balança um pouco.
     const fala = ui.falando, abre = Math.floor(this.time.now / 95) % 2 === 1;
@@ -801,7 +818,7 @@ export class WorkshopScene extends Phaser.Scene {
     if (this.noFone && !this.achatado) { this.dir = 'baixo'; j.setFlipX(false).setFrame(fala === 'mecanico' && abre ? 'fone-fala' : 'fone'); }
     else if (fala === 'mecanico' && !carga) { this.dir = 'baixo'; j.setFlipX(false).setFrame(abre ? 'baixo-fala' : 'baixo-0'); }
     else if (!this.achatado && !this.encenando && !this.arfa && this.praca.festa.dancando && !anda && !carga) { this.dir = 'baixo'; j.setFrame(this.praca.festa.passo(0)).setFlipX(false); }
-    else if (!this.achatado && !this.encenando && !this.arfa) j.setFrame(`${this.dir}${carga ? '-carga' : ''}-${anda ? Math.floor(this.relogioPasso) % 4 : 0}`);
+    else if (!this.achatado && !this.encenando && !this.arfa) j.setFrame(`${agacha ? 'agacha-' : ''}${this.dir}${carga ? '-carga' : ''}-${anda ? Math.floor(this.relogioPasso) % 4 : 0}`);
     this.sombra.setPosition(j.x, j.y);
     this.carga.setVisible(!!carga && !this.encenando);
     if (carga) this.carga.setTexture(carga === 'caixa' ? 'caixa' : 'peca').setPosition(j.x + (this.dir === 'lado' ? (j.flipX ? 11 : -11) : 0), j.y - 17).setDepth(j.y + (this.dir === 'cima' ? -1 : 1));

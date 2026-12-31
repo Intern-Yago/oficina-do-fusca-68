@@ -1,7 +1,7 @@
 import type { SecId } from './praca';
 import { AMOR } from './prosas';
 /** O que as conquistas olham no progresso. */
-export interface Placar { cao: number; ensinou: number; roupas: number; corridas: number; vitorias: number; tacas: number; lembrancas: number; amigos: number; amoleceu: number; plotagens: number; derrubadas: number; escorregoes: number; raios: number; amor: number; festas: number; trofeus: number; passeios: number; concluidas: number; tres: number; campanha: number; totalCampanha: number; chefoes: number; resgates: number; ajudas: number; sec: Partial<Record<SecId, number>>; itens: number; totalItens: number; seguidores: number; trotes: number; amassado: number; meuResolvidos: number; limpas: number; faxinas: number; papos: number; espertezas: number; damas: number; trucos: number; ensopado: number; cochilos: number; tombos: number; noites: number }
+export interface Placar { ligacoes: number; fotos: number; correrias: number; cao: number; ensinou: number; roupas: number; corridas: number; vitorias: number; tacas: number; lembrancas: number; amigos: number; amoleceu: number; plotagens: number; derrubadas: number; escorregoes: number; raios: number; amor: number; festas: number; trofeus: number; passeios: number; concluidas: number; tres: number; campanha: number; totalCampanha: number; chefoes: number; resgates: number; ajudas: number; sec: Partial<Record<SecId, number>>; itens: number; totalItens: number; seguidores: number; trotes: number; amassado: number; meuResolvidos: number; limpas: number; faxinas: number; papos: number; espertezas: number; damas: number; trucos: number; ensopado: number; cochilos: number; tombos: number; noites: number }
 export type Grupo = 'Secretas' | 'Oficina' | 'Campanha' | 'Resgates' | 'Praça' | 'Vida de mecânico';
 export interface Conquista { nome: string; faz: string; grupo: Grupo; premio: number; de: (p: Placar) => number; ate: number | ((p: Placar) => number) }
 const c = (nome: string, faz: string, grupo: Grupo, premio: number, ate: Conquista['ate'], de: Conquista['de']): Conquista => ({ nome, faz, grupo, premio, de, ate });
@@ -48,6 +48,9 @@ export const CONQUISTAS: Record<string, Conquista> = {
   cupido: c('Cupido de macacão', 'Acompanhe até o fim a história de dois corações da praça.', 'Secretas', 120, AMOR.length, (p) => p.amor),
   festa: c('Embalos de graxa', 'Entre na festa da praça e veja o globo descer.', 'Secretas', 60, 1, (p) => p.festas),
   soneca: c('Só cinco minutinhos', 'Cochile 5 vezes no sofá.', 'Secretas', 30, 5, (p) => p.cochilos),
+  ligacoes: c('Bom de papo', 'Converse com 15 pessoas pelo celular.', 'Vida de mecânico', 60, 15, (p) => p.ligacoes),
+  fotos: c('Olho de fotógrafo', 'Tire 10 fotos com o celular.', 'Vida de mecânico', 60, 10, (p) => p.fotos),
+  correria: c('Perna para que te quero', 'Resolva a fumaça no motor, a roda fujona e a gata da chave 10.', 'Praça', 90, 3, (p) => p.correrias),
   caramelo: c('Contratado por um caramelo', 'Cuide do vira-lata até ele adotar a oficina.', 'Secretas', 80, 1, (p) => p.cao),
   mestre: c('Quem ensina aprende', 'Ensine o Rafa a trocar um pneu.', 'Vida de mecânico', 60, 1, (p) => p.ensinou),
   estilo: c('Guarda-roupa', 'Compre 4 peças na loja de roupas.', 'Vida de mecânico', 60, 4, (p) => p.roupas),

@@ -55,6 +55,10 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Copa Besouro: provas, equipe e panes reais em `src/data/corrida.ts`, pista e box em `src/ui/corrida.ts`, regras em `estado.copa`, `podeCorrer()`, `largar()` e `chegada()`.
 - Serviços especiais: `src/data/especiais.ts`; dois defeitos no mesmo carro usam `os.segundo` (`osEspecial()` no gerador, troca em `estado.testeFinal()`). Uma estrela volta em garantia (`progresso.garantia`).
 - Roupas compradas: `src/data/roupas.ts`, `perfil.veste`, desenho em `pessoa()`. Caramelo: `src/art/cao.ts` e `estado.cao`.
+- Correrias (fôlego e agachar com C ou Ctrl): regras em `src/data/correrias.ts`, cena em `src/scenes/correria.ts`, `estado.correria`. O primeiro carro não tem relógio (`semRelogio`).
+- Celular do jogador (tecla F): aparelho e câmera em `src/ui/celular.ts`, ligações, encontros e temporada da Copa em `src/data/celular.ts`; agenda em `estado.marcar()` e `estado.olharAgenda()`. A foto sai do jogo por `src/scenes/fotografar.ts`.
+- Site da Copa, igual no PC e no celular: `src/ui/copa.ts` (libera com `estado.inscreverCopa()`).
+- Romance do jogador: opcional, só começa se ele convidar. Falas em `src/data/romance.ts` (só adulto sem par em `papo.ts`), cenas em `src/ui/adois.ts`.
 - Logos e cores dos sites do PC: `src/art/sites.ts`. Ícones do menu: `src/art/icones.ts`.
 - O mundo tem a rua e a pracinha à direita: `MUNDO` em `src/art/oficina.ts`. Carros viram na esquina: `daRua`/`praRua`.
 - Cenas curtas depois do serviço: quando em `src/core/cenas.ts`, desenho em `src/scenes/encenar.ts`.

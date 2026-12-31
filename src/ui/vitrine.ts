@@ -6,17 +6,19 @@ import { hex, shade, toHex } from '../art/pixel';
 import { clima } from '../core/clima';
 import type { HISTORIA } from '../data/vidas';
 // Desenho ao vivo da tela inicial e da historinha de abertura: a frente da oficina, vista da calçada.
-const mix = (a: string, b: string, t: number): string => { const x = hex(a), y = hex(b); return toHex([0, 1, 2].map((i) => Math.round(x[i] + (y[i] - x[i]) * t)) as [number, number, number]); };
-type G = CanvasRenderingContext2D;
+export const mix = (a: string, b: string, t: number): string => { const x = hex(a), y = hex(b); return toHex([0, 1, 2].map((i) => Math.round(x[i] + (y[i] - x[i]) * t)) as [number, number, number]); };
+export type G = CanvasRenderingContext2D;
 export type Cena = (typeof HISTORIA)[number]['cena'];
 export interface Elenco { /** Fusca do dono, já pintado e com o teto. */ carro: (farol: boolean) => HTMLCanvasElement; eu: Roupa; cor: string; passantes: Roupa[]; marta: Roupa; ricardo: Roupa; /** Cor do Fusca da Dona Marta. */ verde: string }
+/** Quem está de boca aberta agora na historinha. */
+export const palco = { quem: '' };
 const LAMPADA = '#ffe9a8', CHAO_CARRO = 2;
 const im = (f: () => HTMLCanvasElement): (() => HTMLCanvasElement) => { let c: HTMLCanvasElement | null = null; return () => (c ??= f()); };
-const R = (g: G, c: string, x: number, y: number, w: number, h: number): void => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-const bola = (g: G, c: string, x: number, y: number, r: number): void => { g.fillStyle = c; for (let i = -r; i <= r; i++) { const l = Math.floor(Math.sqrt(r * r - i * i)); g.fillRect(Math.round(x - l), Math.round(y + i), l * 2 + 1, 1); } };
-const solo = (g: G, c: HTMLCanvasElement, x: number, chao: number, vira = false): void => { if (!vira) { g.drawImage(c, Math.round(x), Math.round(chao - c.height)); return; } g.save(); g.translate(Math.round(x) + c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, Math.round(chao - c.height)); g.restore(); };
-const sombra = (g: G, x: number, y: number, w: number): void => { g.fillStyle = '#1d151966'; g.beginPath(); g.ellipse(x, y, w / 2, 4, 0, 0, 7); g.fill(); };
-const gente = (g: G, v: Roupa, x: number, y: number, d: Direcao = 'baixo', p: 0 | 1 | 2 | 3 = 0, vira = false): void => { sombra(g, x + 13, y - 1, 20); solo(g, pessoa(v, d, p), x, y, vira); };
+export const R = (g: G, c: string, x: number, y: number, w: number, h: number): void => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+export const bola = (g: G, c: string, x: number, y: number, r: number): void => { g.fillStyle = c; for (let i = -r; i <= r; i++) { const l = Math.floor(Math.sqrt(r * r - i * i)); g.fillRect(Math.round(x - l), Math.round(y + i), l * 2 + 1, 1); } };
+export const solo = (g: G, c: HTMLCanvasElement, x: number, chao: number, vira = false): void => { if (!vira) { g.drawImage(c, Math.round(x), Math.round(chao - c.height)); return; } g.save(); g.translate(Math.round(x) + c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, Math.round(chao - c.height)); g.restore(); };
+export const sombra = (g: G, x: number, y: number, w: number): void => { g.fillStyle = '#1d151966'; g.beginPath(); g.ellipse(x, y, w / 2, 4, 0, 0, 7); g.fill(); };
+export const gente = (g: G, v: Roupa, x: number, y: number, d: Direcao = 'baixo', p: 0 | 1 | 2 | 3 = 0, vira = false): void => { sombra(g, x + 13, y - 1, 20); solo(g, pessoa(v, d, p), x, y, vira); };
 
 function ceu(g: G, W: number, H: number, chao: number, t: number, escuro: number, chove: boolean): void {
   const de = (dia: string, noite: string): string => mix(dia, noite, escuro), topo = chove ? de('#7f95a3', '#141b2b') : de('#6fb4cf', '#131a33'), baixo = chove ? de('#b4bec2', '#273044') : escuro > 0.15 && escuro < 0.85 ? '#f0a56a' : de('#dff0ea', '#34406a');
@@ -83,12 +85,12 @@ function quadro(cena: Cena, e: Elenco): (g: G, W: number, H: number, t: number) 
   const c = im(() => e.carro(false)), verde = im(() => desenharFusca({ cor: e.verde })), arv = im(arvore), gui = im(guincho);
   const base = (H: number): number => Math.round(H * 0.6);
   return (g, W, H, t) => {
-    const cx = W / 2, y = base(H), fuma = (x: number, yy: number, n: number): void => { for (let i = 0; i < n; i++) { const f = (t * 0.55 + i / n) % 1; g.fillStyle = `rgba(226,222,212,${0.75 * (1 - f)})`; const l = 3 + f * 9; g.fillRect(Math.round(x + Math.sin(i * 9 + t) * 5 + f * 12), Math.round(yy - f * 44), l, l); } };
+    const diz = (n: string, v: Roupa): Roupa => (palco.quem === n ? { ...v, fala: true } : v), eu = diz('Você', e.eu), ricardo = diz('Ricardo', e.ricardo), marta = diz('Dona Marta', e.marta), cx = W / 2, y = base(H), fuma = (x: number, yy: number, n: number): void => { for (let i = 0; i < n; i++) { const f = (t * 0.55 + i / n) % 1; g.fillStyle = `rgba(226,222,212,${0.75 * (1 - f)})`; const l = 3 + f * 9; g.fillRect(Math.round(x + Math.sin(i * 9 + t) * 5 + f * 12), Math.round(yy - f * 44), l, l); } };
     if (cena === 'quintal' || cena === 'chave') {
       ceu(g, W, H, y - 14, t, 0.32, false); R(g, '#8a5f42', 0, y - 54, W, 40); for (let x = 0; x < W; x += 12) { R(g, '#6e4a35', x, y - 54, 1, 40); R(g, '#9b6f50', x + 3, y - 58, 6, 4); } R(g, '#6d9a58', 0, y - 16, W, H); for (let i = 0; i < W / 3; i++) R(g, i % 3 ? '#5d8a4b' : '#83ad6a', (i * 53) % W, y - 12 + ((i * 37) % (H - y + 12)), 3, 2);
       solo(g, arv(), Math.max(-10, cx - 190), y - 10); const x = cx - 100; sombra(g, x + 83, y + 25, 158); solo(g, c(), x, y + 28); for (let i = 0; i < 22; i++) R(g, i % 2 ? '#4f7a40' : '#6da860', x + 4 + i * 7, y + 21 - (i * 5) % 6, 2, 9);
       if (cena === 'quintal') { R(g, '#6e4a35', x + 70, y + 12, 2, 18); R(g, '#1d1519', x + 47, y - 2, 48, 17); R(g, '#f2f1e6', x + 48, y - 1, 46, 15); g.fillStyle = '#c2272d'; g.font = '10px "Jersey 10", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VENDE-SE', x + 71, y + 7); }
-      const perto = cena === 'chave'; gente(g, e.ricardo, cx + (perto ? 50 : 62), y + 42, 'lado'); gente(g, e.eu, cx + (perto ? 14 : 18), y + 46, 'lado', 0, true);
+      const perto = cena === 'chave'; gente(g, ricardo, cx + (perto ? 50 : 62), y + 42, 'lado'); gente(g, eu, cx + (perto ? 14 : 18), y + 46, 'lado', 0, true);
       if (perto) { const b = Math.sin(t * 3) * 2, kx = cx + 42, ky = y - 18 + b; bola(g, '#ffc629', kx - 5, ky, 5); bola(g, '#7a5a1c', kx - 5, ky, 2); R(g, '#ffc629', kx, ky - 1, 14, 3); R(g, '#ffc629', kx + 8, ky + 2, 2, 3); R(g, '#ffc629', kx + 12, ky + 2, 2, 3); for (let i = 0; i < 4; i++) R(g, '#fff3c0', kx - 14 + i * 11, ky - 13 + ((i * 7 + Math.floor(t * 4)) % 5), 2, 2); }
     } else if (cena === 'guincho') {
       const d = t * 60; ceu(g, W, H, y - 8, t, 0.55, false); for (let i = 0; i < W / 90 + 2; i++) solo(g, arv(), ((i * 90 + d * 0.6) % (W + 120)) - 70, y - 4); R(g, '#a99e8c', 0, y - 8, W, 14); R(g, '#4b4850', 0, y + 6, W, H); for (let i = 0; i < W / 44 + 2; i++) R(g, '#d9cfa0', ((i * 44 + d) % (W + 60)) - 40, y + 50, 24, 3);
@@ -96,18 +98,21 @@ function quadro(cena: Cena, e: Elenco): (g: G, W: number, H: number, t: number) 
     } else if (cena === 'garagem') {
       R(g, '#c9bda3', 0, 0, W, y); for (let yy = 6; yy < y - 14; yy += 9) for (let x = (yy / 9) % 2 ? 0 : 12; x < W; x += 24) R(g, '#b9ac90', x, yy, 11, 1); R(g, '#7d7a74', 0, y - 14, W, H); R(g, '#6f6c66', 0, y - 14, W, 2);
       R(g, '#8a6a48', cx - 118, y - 92, 90, 40); for (let i = 0; i < 7; i++) R(g, '#c3c8cc', cx - 110 + i * 9, y - 86, 2, 28 - i * 3); R(g, '#6e4a35', cx + 34, y - 74, 80, 4); ['#c2272d', '#2c5f86', '#ffc629', '#2f6b4f'].forEach((k, i) => R(g, k, cx + 40 + i * 16, y - 87, 11, 13));
-      R(g, '#3d383f', cx - 1, 0, 2, y - 128); R(g, LAMPADA, cx - 10, y - 128, 20, 4); cone(g, cx, y - 124, 138, 96); const x = cx - 104; sombra(g, x + 83, y + 25, 158); solo(g, c(), x, y + 28); fuma(x + 146, y - 16, 6); gente(g, e.eu, x + 170, y + 34, 'lado', Math.floor(t * 2) % 2 ? 1 : 0); R(g, '#a23b2e', x + 196, y + 14, 22, 18); R(g, '#c3c8cc', x + 200, y + 20, 14, 1);
+      R(g, '#3d383f', cx - 1, 0, 2, y - 128); R(g, LAMPADA, cx - 10, y - 128, 20, 4); cone(g, cx, y - 124, 138, 96); const x = cx - 104; sombra(g, x + 83, y + 25, 158); solo(g, c(), x, y + 28); fuma(x + 146, y - 16, 6); gente(g, eu, x + 170, y + 34, 'lado', Math.floor(t * 2) % 2 ? 1 : 0); R(g, '#a23b2e', x + 196, y + 14, 22, 18); R(g, '#c3c8cc', x + 200, y + 20, 14, 1);
     } else {
       const W2 = W; ceu(g, W2, H, y - 14, t, 0.4, false); const cor = '#c9b48a'; R(g, cor, cx - 130, y - 120, 260, 106); R(g, '#8e4a34', cx - 138, y - 128, 276, 12); for (let x = cx - 138; x < cx + 138; x += 12) R(g, '#76392a', x, y - 128, 1, 12);
       R(g, '#5c5a63', cx - 70, y - 88, 156, 74); R(g, '#5b5145', cx - 66, y - 84, 148, 70); R(g, LAMPADA, cx - 4, y - 80, 18, 3); cone(g, cx + 5, y - 77, 62, 56); R(g, '#8a6a48', cx - 54, y - 70, 50, 20); for (let i = 0; i < 5; i++) R(g, '#c3c8cc', cx - 49 + i * 8, y - 67, 2, 14 - i); R(g, '#f2f1e6', cx - 118, y - 88, 32, 28); R(g, '#a9d3dc', cx - 116, y - 86, 28, 24); R(g, '#f2f1e6', cx - 103, y - 86, 2, 24);
-      R(g, '#b4aea2', 0, y - 14, W, 60); R(g, '#8b8e96', 0, y + 44, W, 3); R(g, '#4b4850', 0, y + 47, W, H); const f = Math.min(1, t / 1.6), x = cx - 62 + (1 - f) * (1 - f) * 220; sombra(g, x + 83, y + 33, 158); solo(g, verde(), x, y + 36); gente(g, e.eu, cx - 96, y + 14, 'lado', 0, true); if (f === 1) gente(g, e.marta, cx - 70, y + 40, 'lado');
+      R(g, '#b4aea2', 0, y - 14, W, 60); R(g, '#8b8e96', 0, y + 44, W, 3); R(g, '#4b4850', 0, y + 47, W, H); const f = Math.min(1, t / 1.6), x = cx - 62 + (1 - f) * (1 - f) * 220; sombra(g, x + 83, y + 33, 158); solo(g, verde(), x, y + 36); gente(g, eu, cx - 96, y + 14, 'lado', 0, true); if (f === 1) gente(g, marta, cx - 70, y + 40, 'lado');
     }
   };
 }
 
 /** Liga o desenho ao canvas e acompanha o tamanho da tela. Para sozinho quando o canvas sai da página. */
 export function acender(tela: HTMLCanvasElement, e: Elenco, cena: Cena | 'titulo', aoMedir?: (escala: number, W: number, H: number) => void, botoes?: HTMLElement): void {
-  const pinta = cena === 'titulo' ? telaInicial(e) : quadro(cena, e), g = tela.getContext('2d')!, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches; let lw = 0, lh = 0, ultimo = -1, t0 = 0;
+  rodarTela(tela, cena === 'titulo' ? telaInicial(e) : quadro(cena, e), aoMedir, botoes);
+}
+export function rodarTela(tela: HTMLCanvasElement, pinta: (g: G, W: number, H: number, t: number) => void, aoMedir?: (escala: number, W: number, H: number) => void, botoes?: HTMLElement): void {
+  const g = tela.getContext('2d')!, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches; let lw = 0, lh = 0, ultimo = -1, t0 = 0;
   const passo = (ms: number): void => {
     if (!tela.isConnected) return; t0 ||= ms; const w = tela.clientWidth, h = tela.clientHeight;
     if (w && h && (w !== lw || h !== lh)) { lw = w; lh = h; ultimo = -1; const s = Math.max(1, Math.min(Math.round(h / 270), Math.floor(w / 182)) || 1); tela.width = Math.ceil(w / s); tela.height = Math.ceil(h / s); coberto = botoes ? (botoes.offsetHeight - 14) / s : 0; aoMedir?.(s, tela.width, tela.height); }

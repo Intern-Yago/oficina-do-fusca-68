@@ -2,8 +2,13 @@ import { avaliacaoDeCompra, ESPECIAIS, TROCA_PNEU, type EspecialId, type Etapa a
 import { ROUPAS, type RoupaId, type Vaga } from '../data/roupas';
 import { alivio, type Escolha, CHEGADA, EQUIPE, equipeDe, PANES, PROVAS_COPA, REAL, type Papel, type ProvaId } from '../data/corrida';
 import { HTML_CORRIDA, ORDEM, rodarCorrida } from './corrida';
+import { Celular } from './celular';
+import { hCopaSite, type AbaCopa } from './copa';
+import { passeioADois } from './adois';
+import { fala as falaDe, JUNTOS, ROMANCE, type CenaPasseio, type FalaPasseio } from '../data/romance';
+import { CORRERIAS, type CorreriaId } from '../data/correrias';
 import { HISTORIA, LEMBRANCAS, LICAO, VIDAS, VO } from '../data/vidas';
-import { acender, placaDe, type Elenco } from './vitrine';
+import { acender, palco, placaDe, rodarTela, type Elenco } from './vitrine';
 import { type Visual as Roupa } from '../art/personagens';
 import { falaAceita, falaCalada, falaDecidida, falaDuvida, jeitoDe } from '../data/escolhas';
 import { TEM_FUNDO, TEM_VIDA, desenharEstacao, desenharVivo } from '../art/estacoes';
@@ -60,11 +65,13 @@ import type { Cliente, Estacao, EstadoChave, Leitura, Teste } from '../missions/
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const num = (v: number, l: Leitura) => !isFinite(v) ? 'OL' : v.toLocaleString('pt-BR', { minimumFractionDigits: l.decimals, maximumFractionDigits: l.decimals });
 const estrelas = (n: number) => `<span class="estrelas" role="img" aria-label="${n} de 3 estrelas">${[1, 2, 3].map((i) => `<svg viewBox="0 0 12 12" class="${i <= n ? 'cheia' : ''}"><path d="M5 0h2v3h5v2h-2v2h1v3h1v2H9v-1H7V9H5v2H3v1H0v-2h1V7h1V5H0V3h5z"/></svg>`).join('')}</span>`;
+/** Foto guardada em texto vira desenho, sem segurar a tela. */
+const quadroDe = (url: string): HTMLCanvasElement => { const c = document.createElement('canvas'), i = new Image(); c.className = 'minha-foto'; i.onload = () => { c.width = i.width; c.height = i.height; c.getContext('2d')!.drawImage(i, 0, 0); }; i.src = url; return c; };
 const tecla = (t: string) => `<kbd class="atalho" aria-hidden="true">${t}</kbd>`;
 const ESTRELA = '<svg viewBox="0 0 12 12" class="meta" role="img" aria-label="Tempo para 3 estrelas"><path d="M5 0h2v3h5v2h-2v2h1v3h1v2H9v-1H7V9H5v2H3v1H0v-2h1V7h1V5H0V3h5z"/></svg>';
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 
-type Tela = 'titulo' | 'servico' | 'corrida' | 'chegada' | 'historia' | 'estacao' | 'loja' | 'caderno' | 'quadro' | 'resultado' | 'menu' | 'controles' | 'volta' | 'reparo' | 'save' | 'web' | 'perfil' | 'meu' | 'conquistas' | 'partida' | 'placas' | 'guincho' | 'visual' | 'amigos' | 'bolsa';
+type Tela = 'celular' | 'adois' | 'aprendeu' | 'titulo' | 'servico' | 'corrida' | 'chegada' | 'historia' | 'estacao' | 'loja' | 'caderno' | 'quadro' | 'resultado' | 'menu' | 'controles' | 'volta' | 'reparo' | 'save' | 'web' | 'perfil' | 'meu' | 'conquistas' | 'partida' | 'placas' | 'guincho' | 'visual' | 'amigos' | 'bolsa';
 const ESTACOES_CARRO = DADOS.stations.filter((s) => s.id !== 'bancada');
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -121,6 +128,9 @@ class Interface {
   private hEspeciais(): string {
     if (estado.trabalho) return ''; return `<details class="especiais"><summary>Serviços especiais <small>carros com história</small></summary><ul class="lista">${(Object.keys(ESPECIAIS) as EspecialId[]).map((id) => { const e = ESPECIAIS[id], p = estado.podeRoteiro(id), os = ['revisao', 'dois', 'segunda'].includes(id), ok = os ? estado.progresso.concluidas >= e.pede : p.ok; return `<li class="${ok ? '' : 'trancada'}"><div><b>${e.nome}</b><small>${ok ? e.texto : p.ok ? '' : esc(p.texto)}</small></div>${ok ? `<button data-a="especial:${id}">Aceitar</button>` : ''}</li>`; }).join('')}</ul></details>`;
   }
+  private hCorrerias(): string {
+    if (estado.trabalho) return ''; const r = estado.podeCorreria(); return `<details class="especiais"><summary>Correria e silêncio <small>para usar as pernas</small></summary>${r.ok ? '' : `<p>${esc(r.texto)}</p>`}<ul class="lista">${(Object.keys(CORRERIAS) as CorreriaId[]).map((id) => `<li class="${r.ok ? '' : 'trancada'}"><div><b>${CORRERIAS[id].nome}</b><small>${CORRERIAS[id].texto}</small></div>${r.ok ? `<button data-a="correria:${id}">${estado.progresso.correrias?.[id] ? 'De novo' : 'Aceitar'}</button>` : ''}</li>`).join('')}</ul></details>`;
+  }
   private hRoupas(): string {
     if (this.batismo || this.depois) return ''; const grupo = (v: Vaga, t: string): string => `<fieldset><legend>${t}</legend><div class="cabide">${(Object.keys(ROUPAS) as RoupaId[]).filter((k) => ROUPAS[k].vaga === v).map((k) => { const r = ROUPAS[k], tem = estado.roupas.includes(k), usa = estado.veste[v] === k; return `<button data-a="roupa:${k}" aria-pressed="${usa}" style="--c:${r.cor}"><i></i><b>${r.nome}</b><small>${r.faz}</small><span>${usa ? 'Vestindo' : tem ? 'É sua' : reais(r.preco)}</span></button>`; }).join('')}</div></fieldset>`;
     return `<h3>Guarda-roupa</h3><p>Toque para comprar. Depois é só vestir ou tirar, sem pagar de novo.</p>${grupo('casaco', 'Por cima do macacão')}${grupo('cabeca', 'Na cabeça')}${grupo('pes', 'Nos pés')}`;
@@ -136,10 +146,29 @@ class Interface {
     const c = this.cheg!, frase = CHEGADA[c.lugar === 1 ? 'p1' : c.lugar <= 3 ? 'podio' : c.lugar < 6 ? 'meio' : 'fim'], panes = PANES.filter((p) => c.panes.includes(p.id));
     return `<header class="topo"><h2>${PROVAS_COPA[c.prova].nome}</h2></header><div class="menu" data-rola><p class="lugar">${c.desistiu ? 'Abandonou' : `${ORDEM[c.lugar - 1]} lugar`}</p><p>${c.desistiu ? 'Parar com o carro inteiro também é decisão de mecânico. Sem prêmio desta vez.' : frase[c.erros % frase.length]}</p>${c.desistiu ? '' : `<p><b>${reais(c.dinheiro)}</b> no caixa e <b>${c.fas}</b> seguidores novos.</p>`}${c.subiu ? `<div class="cartao destaque"><h3>${c.subiu}</h3><p>${EQUIPE.find((e) => e.nome === c.subiu)!.texto}</p></div>` : ''}${panes.length ? `<div><h3>O que a pista ensinou</h3><ul>${panes.map((p) => `<li>${esc(p.ensina)}</li>`).join('')}</ul></div>` : ''}<p><small>${REAL}</small></p><button class="forte" autofocus data-a="fechar">Voltar para a oficina</button></div>`;
   }
-  private hCopa(): string {
-    const c = estado.copa, q = equipeDe(c.vitorias), prox = EQUIPE[q + 1], ids = Object.keys(PROVAS_COPA) as ProvaId[], abre = ids.filter((id) => c.vitorias >= PROVAS_COPA[id].vitorias), fechada = ids.find((id) => c.vitorias < PROVAS_COPA[id].vitorias);
-    const bt = (id: ProvaId, papel: Papel, t: string): string => { const r = estado.podeCorrer(id, papel); return `<div><button data-a="correr:${id}:${papel}" ${r.ok ? '' : 'disabled'}>${t}</button>${r.ok ? '' : `<small>${esc(r.texto)}</small>`}</div>`; };
-    return `<section class="copa" aria-label="Copa Besouro"><h3>Copa Besouro</h3><p>Corrida de Fusca no autódromo. ${c.corridas ? `Você disputou ${c.corridas}, venceu ${c.vitorias} e subiu no pódio ${c.podios} ${c.podios === 1 ? 'vez' : 'vezes'}.` : 'Eles procuram mecânico para o box e piloto com Fusca próprio.'}</p><div class="equipe"><b>${EQUIPE[q].nome}</b><br>${EQUIPE[q].texto}${prox ? `<br><small>Próximo passo com ${prox.pede} ${prox.pede === 1 ? 'vitória' : 'vitórias'}: ${prox.nome}.</small>` : ''}</div>${abre.reverse().map((id) => { const p = PROVAS_COPA[id], e = estado.temEquipe; return `<div class="etapa"><div><b>${p.nome}</b><small>${p.texto} ${p.voltas} voltas.</small><small>Prêmio: ${p.premio.map((v, i) => `${['primeiro', 'segundo', 'terceiro'][i]} ${reais(v)}`).join(', ')}. Inscrição: ${reais(p.inscricao)}.${e ? '' : ` Mecânico convidado não paga e recebe ${reais(p.cache)}, mais parte do prêmio.`}</small></div><div class="linha">${bt(id, 'piloto', e ? 'Correr, com o Rafa no box' : 'Inscrever meu Fusca')}${bt(id, 'mecanico', e ? 'Ficar no box, com o Rafa correndo' : 'Aceitar convite de mecânico')}</div></div>`; }).join('')}${fechada ? `<p><small>${PROVAS_COPA[fechada].nome} abre com ${PROVAS_COPA[fechada].vitorias} ${PROVAS_COPA[fechada].vitorias === 1 ? 'vitória' : 'vitórias'}.</small></p>` : ''}</section>`;
+  private abaCopa: AbaCopa = 'provas';
+  private hCopa(): string { return hCopaSite(this.abaCopa, this.hLogo('copa'), this.recado ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="status">${esc(this.recado)}</p>` : ''); }
+  private hConviteCopa(): string { return `<section class="copa" aria-label="Copa Besouro"><h3>Copa Besouro</h3><p>${estado.copaInscrito ? 'Corridas, classificação e resultados ficam no site da Copa.' : 'Eles procuram mecânico para o box e piloto com Fusca próprio.'}</p><button class="comprar" data-a="ircopa">${estado.copaInscrito ? 'Abrir a Copa' : 'Ver a inscrição'}</button></section>`; }
+  // ---------- celular ----------
+  fone!: Celular;
+  private abrirFone(): void {
+    if (!estado.temCelular) { this.aviso('Você ainda não tem celular. Ele vende na Fala Fácil, pelo PC da oficina.'); return; } if (estado.correria) return; this.recado = ''; this.fone.inicio(); som.clique(); this.abrir('celular');
+  }
+  // ---------- passeio a dois ----------
+  private par: { quem: string; cena: CenaPasseio; falas: FalaPasseio[]; i: number; bons: number; decidiu?: 'namorar' | 'amizade' } | null = null;
+  passear(): void {
+    const P = estado.progresso, m = P.marcado, r = P.romance; if (!m || !r) return; const j = m.junto !== undefined ? JUNTOS[m.junto] : null, p = j ? { cena: j.cena, falas: j.falas(m.quem) } : ROMANCE[m.quem][Math.min(2, r.cap)];
+    this.par = { quem: m.quem, cena: p.cena, falas: [...p.falas], i: 0, bons: 0 }; this.abrir('adois');
+  }
+  private hADois(): string {
+    const p = this.par!, f = p.falas[p.i], foto = !f.quem ? '' : f.quem === 'Você' ? '<i class="avatar" data-rosto="eu"></i>' : this.hRosto(this.rosto(f.quem));
+    return `<canvas class="cena-t" aria-hidden="true"></canvas><button class="pular-hq" data-a="fotopar">Tirar foto</button><div class="fala-hq ${f.quem ? '' : 'narra'} ${f.ops ? 'escolhe' : ''}">${foto}<div>${f.quem ? `<b>${esc(f.quem)}</b>` : ''}<p>${esc(f.t)}</p></div><button class="forte" autofocus data-n data-a="par">Continuar</button>${f.ops ? `<div class="ops-par">${f.ops.map((o, i) => `<button data-a="par:${i}">${esc(o.t)}</button>`).join('')}</div>` : ''}<i style="--p:${Math.round(((p.i + 1) / p.falas.length) * 100)}%" aria-hidden="true"></i></div>`;
+  }
+  private andarPar(v: string): void {
+    const p = this.par!, f = p.falas[p.i]; if (this.completarHq) { this.completarHq(); if (!v) return; } if (f.ops && !v) return;
+    if (f.ops) { const o = f.ops[Number(v)]; if (o.bom) { p.bons++; som.brilho(); } if (o.faz) p.decidiu = o.faz; p.falas.splice(p.i + 1, 0, ...falaDe(p.quem, o.r)); }
+    som.clique(); if (p.i + 1 < p.falas.length) { p.i++; this.trocarFala(); return; }
+    const { quem, bons, decidiu } = p; this.par = null; estado.passeou(bons, decidiu); this.fechar(); this.aviso(decidiu === 'namorar' ? `Você e ${quem} estão namorando!` : decidiu ? `A amizade com ${quem} ficou ainda mais forte.` : `Que passeio bom! ${quem} gostou de sair com você.`);
   }
   manche = { x: 0, y: 0 };
   private raiz = $('#ui');
@@ -162,6 +191,15 @@ class Interface {
   private fala: { c: Cliente; falas: string[]; i: number; fim?: () => void; ops?: { t: string; f: () => void }[] } | null = null;
   /** Botão de correr do celular. */
   correndo = false;
+  /** Agachado pelo botão do celular: liga e desliga. */
+  agachado = false;
+  aoCorreria: (id: CorreriaId) => void = () => undefined;
+  botaoAgachar(mostra: boolean): void { const b = $('#b-agachar'); b.hidden = !mostra; b.setAttribute('aria-pressed', 'false'); this.agachado = false; if (!mostra) this.correria(null); }
+  /** Faixa de tempo, distância ou silêncio das correrias. */
+  correria(d: { t: string; k: number } | null): void { const e = $('#correria'); e.hidden = !d || this.ocupado(); if (!d) return; const b = $('b', e); if (b.textContent !== d.t) b.textContent = d.t; e.style.setProperty('--k', String(Math.max(0, d.k))); e.classList.toggle('pouco', d.k < 0.3); }
+  /** O que levar da correria para o Fusca de verdade. */
+  lembrar(titulo: string, texto: string): void { this.lembrete = [titulo, texto]; this.abrir('aprendeu'); }
+  private lembrete: [string, string] = ['', ''];
   private avisoT = 0;
   private obs = '';
 
@@ -170,16 +208,19 @@ class Interface {
       <header id="hud" hidden>
         <button id="objetivo" data-a="caderno" aria-label="Objetivo atual. Abrir a ordem de serviço"><span id="obj-txt"></span></button>
         <div id="conta" aria-live="off"></div>
+        <button id="b-fone" data-a="fone" aria-label="Abrir o celular" hidden></button>
         <button id="b-menu" data-a="menu" aria-label="Menu e pausa"><i></i><i></i><i></i></button>
       </header>
-      <p id="licao" role="status" hidden></p>
+      <p id="licao" role="status" hidden></p><div id="correria" hidden><b></b><i></i></div>
       <div id="placa" hidden aria-hidden="true"></div>
       <div id="aviso" role="status" hidden></div>
       <div id="conquista" role="status" popover="manual"></div>
       <section id="conversa" hidden aria-live="polite"><canvas width="26" height="26"></canvas><div><b></b><p></p></div><button data-a="falar">Continuar</button></section>
-      <div id="toque"><div id="manche" aria-hidden="true"><i></i></div><button id="b-correr">Correr</button><button id="b-acao" data-a="agir">Agir</button></div>
+      <div id="toque"><div id="manche" aria-hidden="true"><i></i></div><button id="b-correr">Correr</button><button id="b-agachar" aria-pressed="false" hidden>Agachar</button><button id="b-acao" data-a="agir">Agir</button></div>
       <dialog id="tela"></dialog>`;
     this.dlg = $('#tela') as HTMLDialogElement;
+    const cel = icone('fone', estado.perfil); cel.setAttribute('aria-hidden', 'true'); $('#b-fone').append(cel);
+    this.fone = new Celular({ dlg: this.dlg, raiz: this.raiz, pintar: () => this.pintar(), abrir: () => this.abrir('celular'), fechar: () => this.fechar(), aviso: (t) => this.aviso(t), rosto: (n) => this.hRosto(this.rosto(n)), logo: (k) => this.hLogo(k), telas: { foto: () => this.hFoto(), copa: () => this.hCopa(), conquistas: () => `<div class="conq-fone" data-rola>${this.hConquistas()}</div>` } });
     this.raiz.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]');
       if (b && !(b as HTMLButtonElement).disabled) { const [a, ...r] = b.dataset.a!.split(':'); this.acao(a, r.join(':')); }
@@ -217,7 +258,7 @@ class Interface {
     window.addEventListener('keyup', (e) => { if (e.code === 'Space' && this.noCarro() && estado.trabalho?.chave === 'running') e.preventDefault(); if (['KeyV', 'Space', 'Enter'].includes(e.code)) solta(); });
     window.addEventListener('pointermove', (e) => { this.prova?.mesa.mover(e); this.mao?.mesa.mover(e); if (this.tela === 'reparo') this.rep?.mover(e); });
     for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, (e) => { this.prova?.mesa.soltar(); this.mao?.mesa.soltar(); if (this.tela === 'reparo') this.rep?.soltar(e); });
-    const cor = $('#b-correr');
+    const cor = $('#b-correr'), aga = $('#b-agachar'); aga.addEventListener('click', () => { this.agachado = !this.agachado; aga.setAttribute('aria-pressed', String(this.agachado)); });
     cor.addEventListener('pointerdown', (e) => { cor.setPointerCapture(e.pointerId); this.correndo = true; });
     for (const ev of ['pointerup', 'pointercancel']) cor.addEventListener(ev, () => { this.correndo = false; });
     this.montarManche();
@@ -227,10 +268,11 @@ class Interface {
   private toque(): void { this.licao(); $('#toque').hidden = this.ocupado(); this.manche = { x: 0, y: 0 }; this.correndo = false; }
   /** Menu de pausa aberto, ou uma tela que se abre por ele: o jogo inteiro espera. */
   get pausado(): boolean { return !this.travado && ['menu', 'controles', 'save', 'conquistas'].includes(this.tela ?? ''); }
-  ocupado(): boolean { return this.travado || !!this.tela || !!this.fala; }
+  ocupado(): boolean { return this.travado || this.fone.fotografando || !!this.tela || !!this.fala; }
 
   // ---------- teclado e toque ----------
   private tecla(e: KeyboardEvent): void {
+    if (this.fone.fotografando) { this.fone.tecla(e); return; }
     const a = e.target as HTMLElement;
     if (a.matches('input:not([type=checkbox]), select, textarea')) return; // regra 5: nunca roubar tecla de campo de texto
     if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !e.altKey && estado.trabalho?.chave === 'running') { som.acelerar(true); return; }
@@ -249,11 +291,12 @@ class Interface {
       if (e.code === 'KeyF' && this.tela === 'loja' && !e.ctrlKey && !e.metaKey) { const b = this.dlg.querySelector<HTMLElement>('#busca'); if (b) { e.preventDefault(); b.focus(); } }
       if (/^Digit[1-9]$/.test(e.code)) { const b = this.dlg.querySelectorAll<HTMLButtonElement>('[data-n]')[Number(e.code[5]) - 1]; if (b) { e.preventDefault(); b.click(); } }
       if (this.noCarro() && estado.trabalho && !e.ctrlKey && !e.metaKey && !e.altKey && this.atalho(e)) return;
-      if ((e.code === 'KeyQ' && this.tela === 'caderno') || (e.code === 'KeyM' && this.tela === 'quadro') || (e.code === 'KeyB' && this.tela === 'bolsa')) this.voltar();
+      if ((e.code === 'KeyQ' && this.tela === 'caderno') || (e.code === 'KeyM' && this.tela === 'quadro') || (e.code === 'KeyB' && this.tela === 'bolsa')) this.voltar(); else if (e.code === 'KeyF' && this.tela === 'celular') this.fechar();
       return;
     }
+    if (e.ctrlKey && !this.travado && !e.repeat && ['KeyE', 'Space'].includes(e.code)) { e.preventDefault(); this.aoInteragir(); return; } // agachado com Ctrl
     if (this.travado || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    const m: Record<string, () => void> = { KeyE: () => this.aoInteragir(), Space: () => this.aoInteragir(), Enter: () => this.aoInteragir(), KeyQ: () => this.caderno(), KeyM: () => this.quadro(), KeyB: () => this.abrir('bolsa'), Escape: () => this.abrir('menu'), Tab: () => $('#objetivo').classList.toggle('aberto') };
+    const m: Record<string, () => void> = { KeyE: () => this.aoInteragir(), Space: () => this.aoInteragir(), Enter: () => this.aoInteragir(), KeyQ: () => this.caderno(), KeyM: () => this.quadro(), KeyB: () => this.abrir('bolsa'), KeyF: () => this.abrirFone(), Escape: () => this.abrir('menu'), Tab: () => $('#objetivo').classList.toggle('aberto') };
     if (m[e.code]) { e.preventDefault(); m[e.code](); }
   }
   /** Atalhos dos comandos, com a cara no carro. As setas do teclado andam uma posição por vez, como a alavanca. */
@@ -295,7 +338,8 @@ class Interface {
   private hud(): void {
     const t = estado.trabalho;
     $('#obj-txt').textContent = estado.objetivo(); this.licao();
-    $('#conta').innerHTML = t ? `<span>Orçamento <b>${reais(t.os.orcamento - t.gasto)}</b></span><span class="${t.tempo > t.os.prazo ? 'estourou' : ''}" title="${t.tempo <= meta(t.os) ? 'Entregando até aqui, dá para ganhar 3 estrelas' : 'Prazo do cliente'}">${t.tempo <= meta(t.os) ? `${ESTRELA} ` : 'Prazo '}<b>${t.tempo}/${t.tempo <= meta(t.os) ? meta(t.os) : t.os.prazo} min</b></span>` : `<span>Nível <b>${nivel(estado.progresso.xp).n}</b></span><span>Caixa <b>${reais(estado.dinheiro)}</b></span>`;
+    $('#b-fone').hidden = !estado.temCelular;
+    $('#conta').innerHTML = t ? `<span>Orçamento <b>${reais(t.os.orcamento - t.gasto)}</b></span>${estado.naGaragem && !t.os.meu ? '' : `<span class="${t.tempo > t.os.prazo ? 'estourou' : ''}" title="${t.tempo <= meta(t.os) ? 'Entregando até aqui, dá para ganhar 3 estrelas' : 'Prazo do cliente'}">${t.tempo <= meta(t.os) ? `${ESTRELA} ` : 'Prazo '}<b>${t.tempo}/${t.tempo <= meta(t.os) ? meta(t.os) : t.os.prazo} min</b></span>`}` : `<span>Nível <b>${nivel(estado.progresso.xp).n}</b></span><span>Caixa <b>${reais(estado.dinheiro)}</b></span>`;
   }
   placa(txt: string | null, x = 0, y = 0): void {
     const p = $('#placa');
@@ -352,7 +396,6 @@ class Interface {
     // O resto do texto já ocupa o lugar, invisível: a caixa não pula enquanto preenche.
     const p = $('p', s), dito = document.createElement('span'), resto = document.createElement('span'); resto.className = 'resto'; p.replaceChildren(dito, resto);
     const botao = $('button', s), pronto = f.i < f.falas.length - 1 ? 'Continuar' : 'Certo', tom = minha ? 330 : usaVestido(c.nome) ? 560 : 400 - (c.nome.length % 4) * 28;
-    let n = 0, t0 = performance.now(), espera = 0, boca = -1;
     const fim = () => { dito.textContent = texto; resto.textContent = ''; this.completar = null; this.falando = null; botao.textContent = pronto; cara('quieto'); if (f.ops && f.i === f.falas.length - 1) this.oferecer(f.ops); };
     const segue = () => this.fala === f && !s.hidden && p.contains(dito);
     // Terminou de falar: pisca de vez em quando enquanto espera.
@@ -360,17 +403,21 @@ class Interface {
     botao.textContent = 'Pular'; botao.focus();
     if (calmo.matches) { fim(); return; }
     this.falando = minha ? 'mecanico' : 'cliente'; this.completar = () => { fim(); setTimeout(piscar, 1200); };
-    dito.textContent = ''; resto.textContent = texto;
+    this.digitar(texto, dito, resto, tom, () => !!this.completar && segue(), (b) => cara(b ? 'fala' : 'quieto', b ? -1 : 0), () => this.completar?.());
+  }
+  /** Letra por letra, com a voz e a boca mexendo. Serve à conversa e à historinha. `tom` 0: narrador, sem voz. */
+  private digitar(texto: string, dito: HTMLElement, resto: HTMLElement, tom: number, vivo: () => boolean, boca: (aberta: number) => void, fim: () => void): void {
+    let n = 0, t0 = performance.now(), espera = 0, era = -1; dito.textContent = ''; resto.textContent = texto;
     const passo = (agora: number) => {
-      if (!this.completar || !segue()) return;
+      if (!vivo()) return;
       const dt = agora - t0; t0 = agora; if ((espera -= dt) <= 0) {
         // Umas 42 letras por segundo, com respiro na pontuação.
         const antes = n; while (espera <= 0 && n < texto.length) { const l = texto[n++]; espera += /[.!?]/.test(l) && texto[n] === ' ' ? 260 : l === ',' ? 120 : 24; }
         dito.textContent = texto.slice(0, n); resto.textContent = texto.slice(n);
-        if (Math.floor(n / 3) !== Math.floor(antes / 3) && /\p{L}/u.test(texto[n - 1])) som.fala(tom);
+        if (tom && Math.floor(n / 3) !== Math.floor(antes / 3) && /\p{L}/u.test(texto[n - 1])) som.fala(tom);
       }
-      const b = espera > 60 ? 0 : Math.floor(agora / 95) % 2; if (b !== boca) { boca = b; cara(b ? 'fala' : 'quieto', b ? -1 : 0); }
-      if (n >= texto.length) this.completar(); else requestAnimationFrame(passo);
+      const b = espera > 60 ? 0 : Math.floor(agora / 95) % 2; if (b !== era) { era = b; boca(b); }
+      if (n >= texto.length) fim(); else requestAnimationFrame(passo);
     };
     requestAnimationFrame(passo);
   }
@@ -399,9 +446,19 @@ class Interface {
   /** Quadro e fala da historinha, e o que fazer no fim. */
   private hq: [number, number] = [0, 0]; private depoisHq: () => void = () => undefined;
   private hHistoria(): string {
-    const [q, i] = this.hq, f = HISTORIA[q].falas[i], total = HISTORIA.reduce((s, h) => s + h.falas.length, 0), ja = HISTORIA.slice(0, q).reduce((s, h) => s + h.falas.length, 0) + i + 1, foto = f.quem && f.quem !== 'Você' ? this.hRosto(this.rosto(f.quem)) : '';
+    const [q, i] = this.hq, f = HISTORIA[q].falas[i], total = HISTORIA.reduce((s, h) => s + h.falas.length, 0), ja = HISTORIA.slice(0, q).reduce((s, h) => s + h.falas.length, 0) + i + 1, foto = !f.quem ? '' : f.quem === 'Você' ? '<i class="avatar" data-rosto="eu"></i>' : this.hRosto(this.rosto(f.quem));
     return `<canvas class="cena-t" aria-hidden="true"></canvas><button class="pular-hq" data-a="pularhq">Pular a historinha</button><div class="fala-hq ${f.quem ? '' : 'narra'}">${foto}<div>${f.quem ? `<b>${f.quem}</b>` : ''}<p>${esc(f.t)}</p></div><button class="forte" autofocus data-n data-a="hq">Continuar</button><i style="--p:${Math.round((ja / total) * 100)}%" aria-hidden="true"></i></div>`;
   }
+  /** Faz a fala da historinha aparecer aos poucos, com a boca mexendo no retrato e na cena. */
+  private falarHq(): void {
+    const f = this.par ? this.par.falas[this.par.i] : HISTORIA[this.hq[0]].falas[this.hq[1]], outro = (n: string): Roupa => { const r = this.rosto(n); return { camisa: r.camisa, calca: '#38405a', pele: r.pele, cabelo: r.cabelo, vestido: r.vestido ?? usaVestido(n) }; }, p = $('.fala-hq p', this.dlg), botao = $('.fala-hq .forte', this.dlg), g = (this.dlg.querySelector('.fala-hq .avatar canvas') as HTMLCanvasElement | null)?.getContext('2d'), e = this.elenco(), v = f.quem === 'Você' ? e.eu : this.par ? outro(f.quem ?? '') : f.quem === 'Ricardo' ? e.ricardo : e.marta;
+    const rosto = [pessoa(v, 'baixo', 0), pessoa({ ...v, fala: true }, 'baixo', 0)], cara = (b: number) => { palco.quem = b ? f.quem ?? '' : ''; if (g) { g.clearRect(0, 0, 26, 26); g.drawImage(rosto[b], 0, b ? -1 : 0); } };
+    const dito = document.createElement('span'), resto = document.createElement('span'); resto.className = 'resto'; palco.quem = ''; this.completarHq = null;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; p.replaceChildren(dito, resto); botao.textContent = 'Pular';
+    const fim = () => { dito.textContent = f.t; resto.textContent = ''; this.completarHq = null; cara(0); botao.textContent = 'Continuar'; }; this.completarHq = fim;
+    this.digitar(f.t, dito, resto, !f.quem ? 0 : f.quem === 'Você' ? 330 : f.quem === 'Dona Marta' ? 560 : 288, () => this.completarHq === fim && p.isConnected && p.contains(dito), cara, fim);
+  }
+  private completarHq: (() => void) | null = null;
   private contarHistoria(fim: () => void): void { this.hq = [0, 0]; this.depoisHq = fim; this.abrir('historia'); }
   /** Lição do primeiro carro, abaixo do objetivo. */
   private licao(): void {
@@ -429,22 +486,24 @@ class Interface {
 
   private abrir(t: Tela): void {
     this.tela = t; this.dlg.className = t === 'reparo' ? 'estacao reparo' : t === 'web' ? 'loja web' : t; this.toque();
-    $('#hud').hidden = t === 'titulo' || t === 'historia';
+    $('#hud').hidden = t === 'titulo' || t === 'historia' || t === 'adois';
     this.placa(null); this.pintar(true);
     if (!this.dlg.open) this.dlg.showModal();
     ($('[autofocus]', this.dlg) ?? $('.abas [aria-current]', this.dlg) ?? $('button', this.dlg))?.focus();
   }
   private fechar(): void { this.jogo?.sair(); this.jogo = null; this.borrifador = this.molhou = false; if (this.tela === 'resultado') estado.lido(); som.acelerar(false); this.tela = null; this.toque(); this.dlg.close(); $('#hud').hidden = false; (document.activeElement as HTMLElement)?.blur(); }
-  private voltar(): void { if (this.tela === 'titulo') return; if (this.tela === 'historia') { this.acao('pularhq', ''); return; } if (this.tela === 'perfil' && this.batismo) return; if (this.tela === 'volta' || this.tela === 'guincho' || this.tela === 'corrida') { this.pular(); return; } if (this.tela === 'loja' && this.ficha) { this.acao('ficha', ''); return; } if (this.tela === 'perfil' && this.depois) { this.depois = null; this.titulo(); return; } if (['controles', 'save', 'perfil', 'conquistas', 'amigos'].includes(this.tela ?? '')) this.abrir('menu'); else this.fechar(); }
+  private voltar(): void { if (this.tela === 'titulo' || this.tela === 'adois') return; if (this.tela === 'celular') { this.fone.voltar(); return; } if (this.tela === 'historia') { this.acao('pularhq', ''); return; } if (this.tela === 'perfil' && this.batismo) return; if (this.tela === 'volta' || this.tela === 'guincho' || this.tela === 'corrida') { this.pular(); return; } if (this.tela === 'loja' && this.ficha) { this.acao('ficha', ''); return; } if (this.tela === 'perfil' && this.depois) { this.depois = null; this.titulo(); return; } if (['controles', 'save', 'perfil', 'conquistas', 'amigos'].includes(this.tela ?? '')) this.abrir('menu'); else this.fechar(); }
 
   private pintar(novo = false): void {
     const foco = novo ? null : (document.activeElement as HTMLElement)?.dataset?.a;
     const rolagem = novo ? [] : [...this.dlg.querySelectorAll('[data-rola]')].map((x) => x.scrollTop);
-    const html: Record<Tela, () => string> = { servico: () => this.hRoteiro(), corrida: () => HTML_CORRIDA, chegada: () => this.hChegada(), historia: () => this.hHistoria(), titulo: () => this.hTitulo(), estacao: () => this.hEstacao(), loja: () => this.hLoja(), caderno: () => this.hCaderno(), quadro: () => this.hQuadro(), resultado: () => this.hResultado(), menu: () => this.hMenu(), controles: () => this.hControles(), save: () => this.hSave(), web: () => this.hWeb(), perfil: () => this.hPerfil(), meu: () => this.hMeu(), placas: () => this.hPlacas(), visual: () => this.hVisual(), amigos: () => this.hAmigos(), bolsa: () => this.hBolsa(), guincho: () => HTML_GUINCHO, conquistas: () => this.hConquistas(), partida: () => this.hPartida(), reparo: () => this.hReparo(), volta: () => '<div class="volta"><canvas width="320" height="180" role="img" aria-label="Fusca em volta de teste na rua"></canvas><div class="legenda"><b class="kmh"></b><p role="status"></p><button autofocus data-n data-a="pular">Pular a volta</button></div></div>' };
+    const html: Record<Tela, () => string> = { celular: () => this.fone.html(), adois: () => this.hADois(), aprendeu: () => `<header class="topo"><h2>${esc(this.lembrete[0])}</h2></header><div class="menu"><h3>Para o seu Fusca</h3><p>${esc(this.lembrete[1])}</p><button class="forte" autofocus data-n data-a="fechar">Entendi</button></div>`, servico: () => this.hRoteiro(), corrida: () => HTML_CORRIDA, chegada: () => this.hChegada(), historia: () => this.hHistoria(), titulo: () => this.hTitulo(), estacao: () => this.hEstacao(), loja: () => this.hLoja(), caderno: () => this.hCaderno(), quadro: () => this.hQuadro(), resultado: () => this.hResultado(), menu: () => this.hMenu(), controles: () => this.hControles(), save: () => this.hSave(), web: () => this.hWeb(), perfil: () => this.hPerfil(), meu: () => this.hMeu(), placas: () => this.hPlacas(), visual: () => this.hVisual(), amigos: () => this.hAmigos(), bolsa: () => this.hBolsa(), guincho: () => HTML_GUINCHO, conquistas: () => this.hConquistas(), partida: () => this.hPartida(), reparo: () => this.hReparo(), volta: () => '<div class="volta"><canvas width="320" height="180" role="img" aria-label="Fusca em volta de teste na rua"></canvas><div class="legenda"><b class="kmh"></b><p role="status"></p><button autofocus data-n data-a="pular">Pular a volta</button></div></div>' };
     this.dlg.innerHTML = html[this.tela!]();
     [...this.dlg.querySelectorAll('[data-rola]')].forEach((x, i) => { x.scrollTop = rolagem[i] ?? 0; });
     if (this.tela === 'titulo') acender($('.cena-t', this.dlg) as HTMLCanvasElement, this.elenco(), 'titulo', (s, W, H) => { const p = placaDe(W, H), l = $('.letreiro', this.dlg); Object.assign(l.style, { left: `${p.x * s}px`, top: `${p.y * s}px`, width: `${p.w * s}px`, height: `${p.h * s}px`, fontSize: `${Math.min(p.h, p.w * 0.25) * s}px` }); }, $('.acoes', this.dlg));
-    if (this.tela === 'historia') { acender($('.cena-t', this.dlg) as HTMLCanvasElement, this.elenco(), HISTORIA[this.hq[0]].cena); this.ilustrar(); }
+    if (this.tela === 'historia') { acender($('.cena-t', this.dlg) as HTMLCanvasElement, this.elenco(), HISTORIA[this.hq[0]].cena); this.ilustrar(); this.falarHq(); }
+    if (this.tela === 'celular') { this.fone.pronto(); this.ilustrar(); }
+    if (this.tela === 'adois') { const e = this.elenco(), p = this.par!, r = this.rosto(p.quem); rodarTela($('.cena-t', this.dlg) as HTMLCanvasElement, passeioADois(p.cena, { eu: e.eu, par: { camisa: r.camisa, calca: '#38405a', pele: r.pele, cabelo: r.cabelo, vestido: r.vestido ?? usaVestido(p.quem) }, quem: p.quem, carro: e.carro(p.cena === 'lua'), juntos: !!estado.progresso.romance?.namoro })); this.ilustrar(); this.falarHq(); }
     if (this.tela === 'estacao') { this.desenho(); this.animar(); const aba = this.dlg.querySelector<HTMLElement>('.abas [aria-current]'), n = aba?.parentElement; if (aba && n) n.scrollLeft += aba.getBoundingClientRect().left - n.getBoundingClientRect().left - (n.clientWidth - aba.offsetWidth) / 2; }
     if (this.tela === 'loja') this.listaLoja();
     if (this.tela === 'web' || this.tela === 'loja') { this.ilustrar(); const b = this.dlg.querySelector<HTMLElement>('.guias-pc [aria-current]'); if (b) b.parentElement!.scrollLeft = b.offsetLeft - (b.parentElement!.clientWidth - b.offsetWidth) / 2; }
@@ -475,7 +534,7 @@ class Interface {
       </div>`;
   }
   /** Troca só o texto da historinha, sem recomeçar o desenho. */
-  private trocarFala(): void { const x = document.createElement('div'); x.innerHTML = this.hHistoria(); $('.fala-hq', this.dlg).replaceWith($('.fala-hq', x)); this.ilustrar(); $('.fala-hq .forte', this.dlg).focus(); }
+  private trocarFala(): void { const x = document.createElement('div'); x.innerHTML = this.par ? this.hADois() : this.hHistoria(); $('.fala-hq', this.dlg).replaceWith($('.fala-hq', x)); this.ilustrar(); ($('.ops-par button', this.dlg) ?? $('.fala-hq .forte', this.dlg)).focus(); this.falarHq(); }
 
   // ---------- inspeção do carro e bancada ----------
   private estadoDaRoda(): ReturnType<typeof estadoRoda> { const t = estado.trabalho; if (!t || estado.curado()) return 'boa'; const e = estadoRoda(this.causa(), this.roda); return ['murcha', 'baixa', 'dura'].includes(e) && estado.pneus().psi[this.roda] === alvoPsi(this.roda) ? 'boa' : e; }
@@ -655,7 +714,7 @@ class Interface {
     if (!feito && this.mao?.id === x.id) return `<div class="teste"><h4>${esc(x.nome)}</h4><p>${esc(e.faz)}</p><p class="guia" role="status">${esc(this.mao.mesa.guia())}</p><button data-n data-a="mostrar:">Mostrar como se faz</button><button data-a="largar:">Guardar a ferramenta</button></div>`;
     return `<div class="teste ${feito ? 'feito' : ''}"><h4>${esc(x.nome)}</h4>${feito
       ? `<dl class="laudo"><dt>Como se faz</dt><dd>${esc(rodasDoTeste(x).length ? 'Meça a pressão das quatro rodas e do estepe, com os pneus frios.' : naRua(x) ? 'Saia para uma volta em lugar seguro e repita a situação em que o defeito aparece.' : e.faz)}</dd><dt>O que apareceu</dt><dd>${esc(x.resultado)}</dd><dt>O que isso ensina</dt><dd>${esc(x.licao)}</dd></dl>`
-      : `<small>${esc(x.ferramenta)} · ${x.minutos} min</small>${x === natural.pendente(this.est) ? '<p class="guia-teste" role="status">Faça no carro.</p>' : ''}${rodasDoTeste(x).length ? '<p class="guia-teste">Meça as quatro rodas e o estepe com o calibrador.</p>' : naRua(x) ? `<button class="forte" data-n data-a="naRua:${x.id}">Sair para a volta de teste</button>` : `<p>${esc(e.faz)}</p><button class="forte" data-n data-a="ferramenta:${x.id}">${e.f === 'mao' ? 'Fazer com a mão' : e.f === 'pe' ? 'Pisar no pedal' : `Pegar ${PEGAR[e.f]}`}</button>`}`}</div>`;
+      : `<small>${esc(x.ferramenta)}${estado.naGaragem ? '' : ` · ${x.minutos} min`}</small>${x === natural.pendente(this.est) ? '<p class="guia-teste" role="status">Faça no carro.</p>' : ''}${rodasDoTeste(x).length ? '<p class="guia-teste">Meça as quatro rodas e o estepe com o calibrador.</p>' : naRua(x) ? `<button class="forte" data-n data-a="naRua:${x.id}">Sair para a volta de teste</button>` : `<p>${esc(e.faz)}</p><button class="forte" data-n data-a="ferramenta:${x.id}">${e.f === 'mao' ? 'Fazer com a mão' : e.f === 'pe' ? 'Pisar no pedal' : `Pegar ${PEGAR[e.f]}`}</button>`}`}</div>`;
   }
   /** Calibrador: mede ou calibra a roda que está na tela e mostra o que falta. */
   private hPneus(): string {
@@ -786,14 +845,14 @@ class Interface {
     por('[data-logo]', (x) => logo(x.dataset.logo as SiteId, estado.perfil.cor));
     por('[data-des]', (x) => DESENHO[x.dataset.des as MelhoriaId]());
     por('[data-foto]', (x) => foto(x.dataset.cor!, x.dataset.foto as Cenario));
-    por('[data-minha]', (x) => { const P = estado.progresso, m = x.dataset.minha === 'nova' ? { cor: P.foto!.cor, itens: estado.itens } : P.posts![Number(x.dataset.minha)]; if ('cena' in m && m.cena) return foto(m.cor, m.cena); return fotoOficina({ itens: m.itens ?? [], carro: m.cor || undefined, foco: 'foco' in m ? m.foco : undefined, festa: 'auto' in m && !!m.auto && !m.foco }, estado.perfil); });
+    por('[data-minha]', (x) => { const P = estado.progresso, m = x.dataset.minha === 'nova' ? { cor: P.foto!.cor, itens: estado.itens } : P.posts![Number(x.dataset.minha)]; if ('img' in m && m.img) return quadroDe(m.img); if ('cena' in m && m.cena) return foto(m.cor, m.cena); return fotoOficina({ itens: m.itens ?? [], carro: m.cor || undefined, foco: 'foco' in m ? m.foco : undefined, festa: 'auto' in m && !!m.auto && !m.foco }, estado.perfil); });
     por('[data-fusca]', (x) => desenharFusca({ cor: x.dataset.fusca! }));
     por('[data-rosto]', (x) => { const c = document.createElement('canvas'); c.width = c.height = 26; const v = x.dataset.rosto === 'eu' ? mecanicoDe(estado.perfil) : { calca: '#38405a', ...JSON.parse(x.dataset.rosto!) }; c.getContext('2d')!.drawImage(pessoa(v, 'baixo', 0), 0, 0); return c; });
   }
   private hGuias(atual: string): string {
-    return `<nav class="guias-pc" aria-label="Sites abertos">${([['loja', 'Peças do Zé'], ['casa', 'Casa & Cia'], ['ferramentas', 'Ferramenta Boa'], ['telefonia', 'Fala Fácil'], ['site', 'Site da oficina'], ['foto', 'Foto68']] as const).map(([k, n]) => `<button data-a="${k === 'loja' ? 'zé' : `web:${k}`}" ${k === atual ? 'aria-current="page"' : ''}>${this.hLogo(k)}${n}</button>`).join('')}</nav>`;
+    return `<nav class="guias-pc" aria-label="Sites abertos">${([['loja', 'Peças do Zé'], ['casa', 'Casa & Cia'], ['ferramentas', 'Ferramenta Boa'], ['telefonia', 'Fala Fácil'], ['site', 'Site da oficina'], ['foto', 'Foto68'], ...(estado.copaInscrito ? [['copa', 'Copa Besouro'] as const] : [])] as const).map(([k, n]) => `<button data-a="${k === 'loja' ? 'zé' : `web:${k}`}" ${k === atual ? 'aria-current="page"' : ''}>${this.hLogo(k)}${n}</button>`).join('')}</nav>`;
   }
-  private pagina: LojaId | 'site' | 'foto' = 'casa';
+  private pagina: LojaId | 'site' | 'foto' | 'copa' = 'casa';
   /** Entrou a pé na loja: sem navegador e sem frete. */
   private aPe = false;
   verPlacas(): void { this.abrir('placas'); }
@@ -826,11 +885,12 @@ class Interface {
     const caixa = msg ? `<section class="post mensagem"><header>${this.hRosto(this.rostoDe(msg.de))}<div><b>Mensagem nova</b><small>@${esc(msg.de)}</small></div></header><p>${esc(msg.texto)}</p><p class="link-falso">${esc(msg.link)}</p><div class="comentar"><button data-a="golpe:clicar">Abrir o link</button><button data-a="golpe:ignorar">Ignorar e bloquear</button></div></section>` : '';
     return `<div class="site foto68" style="--marca:${COR_SITE.foto}" data-rola><div class="faixa"><h2>${this.hLogo('foto')}<span>Foto<b>68</b></span></h2><p>A rede de quem gosta de Fusca</p></div>
       ${this.recado ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="status">${esc(this.recado)}</p>` : ''}
-      <div class="rede">${perfil}<div class="mural">${caixa}${novo}${this.hCopa()}${meus.map((x, i) => post(x.id ?? `m${i}`, eu, estado.perfil.oficina, estado.arroba, x.auto ? 'publicado sozinho' : 'seu post', x.cor, 'oficina', x.texto ?? x.titulo, x.curtidas, x.comentarios ?? [], i)).join('')}${FEED.map((x) => post(x.id, this.hRosto(PESSOAS[x.de]), PESSOAS[x.de].nome, x.de, x.quando, x.cor, x.cena, x.texto, x.curtidas, x.comentarios)).join('')}</div></div></div>`;
+      <div class="rede">${perfil}<div class="mural">${caixa}${novo}${this.hConviteCopa()}${meus.map((x, i) => post(x.id ?? `m${i}`, eu, estado.perfil.oficina, estado.arroba, x.auto ? 'publicado sozinho' : 'seu post', x.cor, 'oficina', x.texto ?? x.titulo, x.curtidas, x.comentarios ?? [], i)).join('')}${FEED.map((x) => post(x.id, this.hRosto(PESSOAS[x.de]), PESSOAS[x.de].nome, x.de, x.quando, x.cor, x.cena, x.texto, x.curtidas, x.comentarios)).join('')}</div></div></div>`;
   }
   private hWeb(): string {
-    const P = estado.progresso, pg = this.pagina, of = estado.perfil.oficina, end = pg === 'site' ? 'suaoficina.exemplo' : pg === 'foto' ? 'foto68.exemplo' : LOJAS[pg].endereco, frete = this.aPe ? 0 : FRETE;
+    const P = estado.progresso, pg = this.pagina, of = estado.perfil.oficina, end = pg === 'site' ? 'suaoficina.exemplo' : pg === 'foto' ? 'foto68.exemplo' : pg === 'copa' ? 'copabesouro.exemplo' : LOJAS[pg].endereco, frete = this.aPe ? 0 : FRETE;
     const topo = this.aPe ? this.topo('Casa & Cia') : this.hNavegador(pg, end);
+    if (pg === 'copa') return `${topo}${this.hCopa()}`;
     if (pg === 'site') {
       const l = P.avaliacoes ?? [], media = l.length ? l.reduce((s, a) => s + a.estrelas, 0) / l.length : 0, est = (n: number) => `<span class="notas" role="img" aria-label="${n} de 5 estrelas">${ESTRELA.repeat(n)}</span>`;
       if (estado.siteFora) return `${topo}<div class="site" data-rola><div class="fora-do-ar"><h2>Este site está fora do ar</h2><p>Alguém invadiu a conta pelo link que você abriu. O pessoal da hospedagem já está arrumando.</p><p><b>Volta depois de ${estado.siteFora} ${estado.siteFora === 1 ? 'serviço entregue' : 'serviços entregues'}.</b> Até lá, a sua nota não traz clientes.</p></div></div>`;
@@ -996,17 +1056,17 @@ class Interface {
     return `${this.topo('Quadro de missões')}<div class="folha" data-rola>
       ${t ? `<div class="cartao destaque"><h3>${esc(t.os.titulo)}</h3><p>Cliente: ${esc(t.os.cliente.nome)}. ${esc(t.os.sintoma)}</p><p>Termine esta OS para chamar outro cliente, ou rejogue um serviço já feito na lista.</p>${pode ? (this.troca === 'atual' ? '<p><b>Recomeçar do zero? O que já foi feito neste carro se perde.</b></p><button class="forte" data-a="recomecar:sim">Sim, recomeçar</button><button data-a="trocar:">Não</button>' : '<button data-a="trocar:atual">Recomeçar este serviço</button>') : ''}</div>` : `<div class="cartao destaque">${prox ? `<h3>${esc(prox.title)}</h3><p>${esc(prox.clientName)}. ${esc(prox.concept)}.</p><button class="forte" autofocus data-a="campanha:${prox.id}">Chamar cliente</button>` : '<h3>Campanha completa</h3><p>Os 48 serviços foram entregues.</p>'}<button data-a="avulsa">Missão aleatória</button></div>`}
       ${estado.buscar ? `<div class="cartao destaque"><h3>Socorro: ${esc(estado.buscar.cliente.nome)}</h3><p>${esc(estado.buscar.sintoma)} Está na rua. Entre no guincho, na garagem.</p></div>` : ''}${estado.espera.length ? `<div class="cartao destaque"><h3>Na garagem: ${estado.espera.length} de ${estado.vagas} ${estado.vagas === 1 ? 'vaga' : 'vagas'}</h3>${estado.espera.map((o) => `<p><b>${esc(o.cliente.nome)}</b>, ${estado.emPe(o.id) ? 'em pé' : 'no sofá'}${['', ', impaciente', ', bravo com a demora'][estado.humor(o)]}. ${esc(o.sintoma)}</p>${t ? '' : `<button data-a="fila:${o.id}">Chamar para o box</button>`}`).join('')}</div>` : ''}
-      ${this.hEspeciais()}<button class="atalho-meu" data-a="meu"><b>Meu Fusca</b><small>Os defeitos do seu carro de verdade, com treino e anotações</small></button>
+      ${this.hEspeciais()}${this.hCorrerias()}<button class="atalho-meu" data-a="meu"><b>Meu Fusca</b><small>Os defeitos do seu carro de verdade, com treino e anotações</small></button>
       <details class="treinos"><summary>Treino livre <small>sem cliente, sem nota</small></summary><ul class="lista">${(Object.keys(REPAROS) as IdReparo[]).map((id) => `<li><div><b>${esc(REPAROS[id].treino)}</b><small>${REPAROS[id].gestos.length} passos com a mão</small></div><button data-a="treinar:${id}">Treinar</button></li>`).join('')}</ul></details>
       ${atos.map((a) => { const ms = DADOS.campaign.filter((m) => m.act === a), f = ms.filter((m) => p.campanha.includes(m.id)).length; return `<details ${ms.includes(prox!) ? 'open' : ''}><summary>${esc(a)} <small>${f}/${ms.length}</small></summary><ul class="lista">${ms.map((m) => { const lib = estado.liberada(m), ok = p.campanha.includes(m.id); return `<li class="${ok ? 'ok' : lib ? 'vez' : 'trancada'}"><div><b>${esc(m.title)}</b><small>${this.troca === m.id ? `Dispensar ${esc(t?.os.cliente.nome ?? '')} e perder o serviço em andamento?` : esc(m.concept)}</small></div>${ok ? estrelas(p.estrelas[m.id] ?? 1) : ''}${lib && !t ? `<button data-a="campanha:${m.id}">${ok ? 'Rejogar' : 'Chamar'}</button>` : ok && pode ? (this.troca === m.id ? `<button class="forte" data-a="campanha:${m.id}">Sim</button><button data-a="trocar:">Não</button>` : `<button data-a="trocar:${m.id}">Rejogar</button>`) : lib ? '' : '<small>Trancada</small>'}</li>`; }).join('')}</ul></details>`; }).join('')}</div>`;
   }
   private hResultado(): string {
     const r = this.res!, o = r.os, n = nivel(estado.progresso.xp), camp = DADOS.campaign.find((m) => m.id === o.campanhaId);
-    const prox = estado.proximaCampanha(), falta = r.estrelas === 3 ? `Nota ${r.nota} e serviço em ${r.tempo} min (meta: ${r.meta} min): 3 estrelas.` : r.nota >= 90 ? `A nota foi ótima, ${r.nota}. Ficou em 2 estrelas pelo tempo: levou ${r.tempo} min e a terceira pedia até ${r.meta} min. Vá direto aos testes ligados ao sintoma e corra entre os lugares.` : r.estrelas === 2 ? `Foram 2 estrelas porque a nota ficou em ${r.nota}. Com 90 ou mais, dentro do tempo, são 3.` : `Foi 1 estrela porque a nota ficou em ${r.nota}. Com 70 são 2 e com 90 são 3.`;
+    const prox = estado.proximaCampanha(), falta = r.semRelogio && r.nota >= 90 ? `Nota ${r.nota}: 3 estrelas. No primeiro carro o tempo não conta. Do próximo em diante, ele aparece no alto da tela.` : r.estrelas === 3 ? `Nota ${r.nota} e serviço em ${r.tempo} min (meta: ${r.meta} min): 3 estrelas.` : r.nota >= 90 ? `A nota foi ótima, ${r.nota}. Ficou em 2 estrelas pelo tempo: levou ${r.tempo} min e a terceira pedia até ${r.meta} min. Vá direto aos testes ligados ao sintoma e corra entre os lugares.` : r.estrelas === 2 ? `Foram 2 estrelas porque a nota ficou em ${r.nota}. Com 90 ou mais, dentro do tempo, são 3.` : `Foi 1 estrela porque a nota ficou em ${r.nota}. Com 70 são 2 e com 90 são 3.`;
     return `<div class="folha resultado" data-rola><div class="carimbo">Entregue</div><p class="concluida">Missão concluída</p><h2>${esc(o.titulo)}</h2>${estrelas(r.estrelas)}
       <section class="analise"><h3>Como saiu a nota</h3><p>${falta}</p><table><tr><td>Serviço completo</td><td>100</td></tr>${r.descontos.map((d) => `<tr><td>${esc(d.motivo)}<small>${esc(d.dica)}</small></td><td>−${d.pontos}</td></tr>`).join('')}<tr class="soma"><td>${r.descontos.length ? 'Nota final' : 'Nenhum ponto perdido'}</td><td>${r.nota}</td></tr></table></section>
       <p>${esc(o.sucesso)}</p>
-      <dl class="contas"><dt>XP</dt><dd>+${r.xp}</dd><dt>Peças</dt><dd>${reais(r.gasto)}</dd><dt>Sobrou da OS</dt><dd>${reais(r.lucro)}</dd>${r.nome ? `<dt>${r.nome > 0 ? 'Fama no Foto68' : 'Avaliações ruins no site'}</dt><dd>${r.nome > 0 ? '+' : '−'}${reais(Math.abs(r.nome))}</dd>` : ''}<dt>Guardado na oficina</dt><dd>${reais(r.guardou ?? 0)}</dd><dt>Tempo</dt><dd>${r.tempo} de ${o.prazo} min</dd></dl>
+      <dl class="contas"><dt>XP</dt><dd>+${r.xp}</dd><dt>Peças</dt><dd>${reais(r.gasto)}</dd><dt>Sobrou da OS</dt><dd>${reais(r.lucro)}</dd>${r.nome ? `<dt>${r.nome > 0 ? 'Fama no Foto68' : 'Avaliações ruins no site'}</dt><dd>${r.nome > 0 ? '+' : '−'}${reais(Math.abs(r.nome))}</dd>` : ''}<dt>Guardado na oficina</dt><dd>${reais(r.guardou ?? 0)}</dd>${r.semRelogio ? '' : `<dt>Tempo</dt><dd>${r.tempo} de ${o.prazo} min</dd>`}</dl>
       ${r.sujo && !o.meu ? `<p class="recado">O chão estava ${r.sujo === 2 ? 'imundo' : 'sujo'} e isso tirou ${r.sujo === 2 ? 'duas estrelas' : 'uma estrela'} da avaliação no site. O rodo fica ao lado do quadro.</p>` : ''}${r.espera ? `<p class="recado">${esc(o.cliente.nome)} esperou demais${r.espera === 'emPe' ? ', e uma parte em pé' : ''}. Isso tirou uma estrela da avaliação no site.</p>` : ''}${o.campanhaId && !prox ? '<p class="recado bom"><b>Você zerou a campanha!</b> A oficina continua aberta: missões aleatórias, chamados por telefone e a vizinhança da praça não acabam.</p>' : ''}${r.subiuNivel ? `<p class="recado bom">Você subiu para o nível ${n.n}: ${n.nome}.</p>` : ''}${camp?.boss ? `<p class="recado bom">${esc(camp.boss.title)}. ${esc(camp.boss.rewardText)}</p>` : ''}
       <h3>O que fica deste serviço</h3><ul>${o.caderno.pontos.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>
       <footer class="rodape">${prox ? '<button class="forte" autofocus data-n data-a="avancar">Próxima missão</button>' : ''}<button data-n data-a="livre">Modo livre</button><button data-n data-a="avulsa">Missão aleatória</button><button data-n data-a="refazer">Reiniciar missão</button><button data-n data-a="titulo">Menu inicial</button></footer>`;
@@ -1031,7 +1091,7 @@ class Interface {
   }
   private hControles(): string {
     const grupos: [string, [string[], string][]][] = [
-      ['Na oficina', [[['W', 'A', 'S', 'D'], 'Andar (ou as setas)'], [['Shift'], 'Correr. Gasta fôlego'], [['Ctrl'], 'Andar devagar'], [['E'], 'Usar o que está perto'], [['Q'], 'Caderno'], [['M'], 'Quadro de missões'], [['B'], 'Bolsa de presentes'], [['Tab'], 'Ver o objetivo inteiro'], [['Esc'], 'Pausar ou voltar']]],
+      ['Na oficina', [[['W', 'A', 'S', 'D'], 'Andar (ou as setas)'], [['Shift'], 'Correr. Gasta fôlego'], [['C'], 'Agachar e andar sem barulho. Ctrl também serve'], [['E'], 'Usar o que está perto'], [['Q'], 'Caderno'], [['M'], 'Quadro de missões'], [['B'], 'Bolsa de presentes'], [['F'], 'Abrir o celular'], [['Tab'], 'Ver o objetivo inteiro'], [['Esc'], 'Pausar ou voltar']]],
       ['Olhando o Fusca', [[['C'], 'Girar a chave'], [['Espaço'], 'Acelerar (segure)'], [['←', '→'], 'Seta'], [['↑', '↓'], 'Lanterna e farol'], [['L'], 'Limpador'], [['X'], 'Pisca-alerta'], [['B'], 'Buzina'], [['G'], 'Borrifador'], [['T'], 'Tampa da frente']]],
       ['Conversas e escolhas', [[['Espaço'], 'Continuar'], [['1', '9'], 'Escolher uma opção']]],
       ['Mouse ou toque', [[[], 'Clique no chão para andar até lá.'], [[], 'Clique numa peça para examinar.'], [[], 'Na bancada, arraste a ferramenta até a peça.'], [[], 'No celular, use o direcional e o botão de ação.']]],
@@ -1074,6 +1134,13 @@ class Interface {
       case 'abac': this.abaC = v; som.clique(); this.pintar(); return;
       case 'golpe': { const r = estado.responder(v === 'clicar'); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.certo() : som.erro(); this.pintar(); return; }
       case 'meu': this.meu = ''; this.abrir('meu'); return;
+      case 'fone': if (!v) this.abrirFone(); else this.fone.acao(v); return;
+      case 'ircopa': this.recado = ''; som.clique(); if (this.tela === 'celular') this.fone.acao('copa'); else this.acao('web', 'copa'); return;
+      case 'inscrever': { const r = estado.inscreverCopa(); this.recado = r.texto; this.recadoBom = true; som.certo(); this.pintar(); return; }
+      case 'abacopa': this.abaCopa = v as AbaCopa; this.recado = ''; som.clique(); this.pintar(); return;
+      case 'par': this.andarPar(v); return;
+      case 'fotopar': { const c = $('.cena-t', this.dlg) as HTMLCanvasElement, k = Math.max(1, Math.round(1200 / c.width)), t = document.createElement('canvas'); t.width = c.width * k; t.height = c.height * k; const g = t.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, t.width, t.height); this.completarHq = null; this.fone.revelar(t, () => this.abrir('adois')); return; }
+      case 'correria': this.fechar(); this.aoCorreria(v as CorreriaId); return;
       case 'especial': this.especial(v as EspecialId); return;
       case 'responde': this.responde(Number(v)); return;
       case 'segue': this.passoRoteiro(); return;
@@ -1093,7 +1160,7 @@ class Interface {
       case 'curtir': this.recado = ''; estado.curtir(v); som.clique(); this.pintar(); return;
       case 'comentar': { const i = this.dlg.querySelector<HTMLInputElement>(`[data-coment="${CSS.escape(v)}"]`)!; if (estado.comentarPost(v, i.value)) { this.recado = ''; som.clique(); this.pintar(); } else i.focus(); return; }
       case 'postar': { const r = estado.publicar(this.dlg.querySelector<HTMLInputElement>('#legenda')?.value); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.certo() : som.erro(); this.pintar(); return; }
-      case 'web': this.aPe = false; this.editando = false; this.pagina = v as LojaId | 'site' | 'foto'; this.recado = ''; som.clique(); this.abrir('web'); $('.guias-pc [aria-current]', this.dlg).focus(); return;
+      case 'web': this.aPe = false; this.editando = false; this.pagina = v as LojaId | 'site' | 'foto' | 'copa'; this.recado = ''; som.clique(); this.abrir('web'); $('.guias-pc [aria-current]', this.dlg).focus(); return;
       case 'melhoria': { const r = estado.comprarMelhoria(v as MelhoriaId, this.aPe ? 0 : FRETE); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.dinheiro() : som.erro(); this.pintar(); return; }
       case 'perfil': this.depois = null; this.personalizar(); return;
       case 'cor': { const [k, c] = v.split(':'); this.rasc![k as keyof typeof CORES] = c ?? ''; som.clique(); this.pintar(); return; }
@@ -1110,7 +1177,7 @@ class Interface {
       case 'som': estado.progresso.som = !estado.progresso.som; if (!estado.progresso.som) som.motor(false); estado.mudou(); som.clique(); this.pintar(); return;
       case 'comecar': this.contarHistoria(() => { this.fechar(); estado.comecarHistoria(); estado.iniciarCampanha(DADOS.campaign[0]); }); return;
       case 'historia': this.contarHistoria(() => this.titulo()); return;
-      case 'hq': { const [q, i] = this.hq; som.clique(); if (i + 1 < HISTORIA[q].falas.length) { this.hq = [q, i + 1]; this.trocarFala(); } else if (q + 1 < HISTORIA.length) { this.hq = [q + 1, 0]; this.pintar(); } else this.depoisHq(); return; }
+      case 'hq': { if (this.completarHq) { this.completarHq(); return; } const [q, i] = this.hq; som.clique(); if (i + 1 < HISTORIA[q].falas.length) { this.hq = [q, i + 1]; this.trocarFala(); } else if (q + 1 < HISTORIA.length) { this.hq = [q + 1, 0]; this.pintar(); } else this.depoisHq(); return; }
       case 'pularhq': this.depoisHq(); return;
       case 'entrar': this.apresentar(() => this.fechar()); return;
       case 'campanha': { const m = DADOS.campaign.find((x) => x.id === v)!; if (this.novato && v === DADOS.campaign[0].id) { this.acao('comecar', ''); return; } this.apresentar(() => { this.fechar(); if (T) estado.desistir(); estado.iniciarCampanha(m); }); return; }

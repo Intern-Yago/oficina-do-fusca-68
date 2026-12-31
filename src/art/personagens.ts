@@ -54,6 +54,7 @@ export function pessoa(v: Visual, dir: Direcao, passo: 0 | 1 | 2 | 3, carregando
   if (dir === 'cima') p.ret(v.cabelo, cx - 7, hy + 1, 14, 13, 5).ret(peleE, cx - 4, hy + 12, 8, 2);
   else if (dir === 'lado') {
     p.ret(v.cabelo, cx - 6, hy, 13, 12, 5).ret(v.pele, cx - 7, hy + 4, 9, 10, 3).ret(v.pele, cx - 8, hy + 8, 2, 2);
+    if (v.fala) p.ret('#5a1f22', cx - 7, hy + 10, 4, 3, 1).ret('#e2574d', cx - 7, hy + 12, 2, 1);
     p.ret('#1d1519', cx - 5, hy + 7, 1, 3).ret(v.cabelo, cx + 2, hy + 4, 4, 7, 1).ret(peleE, cx + 1, hy + 8, 2, 3);
   } else {
     p.ret(v.cabelo, cx - 8, hy, 16, 12, 5).ret(v.pele, cx - 6, hy + 4, 12, 10, 4);

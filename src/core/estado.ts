@@ -3,9 +3,12 @@ import { ROUPAS, type RoupaId, type Veste } from '../data/roupas';
 import { EQUIPE, equipeDe, PROVAS_COPA, type Papel, type ProvaId } from '../data/corrida';
 import { VIDAS, VO, type Capitulo, type LembrancaId } from '../data/vidas';
 import { proximoPapo } from '../data/papo';
-import { clima } from './clima';
+import { clima, type Periodo } from './clima';
 import { alvoDe, CONQUISTAS, type Placar } from '../data/conquistas';
 import { MENSAGENS } from '../data/golpes';
+import { atender, CAFE_CUSTA, classificar, LIGACOES, ordemDe, SEM_TELEFONE, type Etapa, type Linha, type Resposta as Atende } from '../data/celular';
+import { JUNTOS, PEDE_PASSEIO, podeRomance, ROMANCE } from '../data/romance';
+import { CORRERIAS, type CorreriaId } from '../data/correrias';
 import { type No, SECUNDARIAS, type SecId } from '../data/praca';
 import { inicial, vazio, type MeuFusca } from '../data/meuFusca';
 import { type Cesta, DESCONTOS, DOADORES, GENIOS, grau, OLA_AMIGO, OLA_BRAVO, type PresenteId, PRESENTES, TETO_AFETO } from '../data/afinidade';
@@ -46,8 +49,10 @@ export interface Trabalho {
   /** Pressão de cada roda, quais já foram medidas e quais já passaram pelo calibrador (`passo:roda`). */
   pneus?: { psi: Record<Qual, number>; medidos: Qual[]; calibrados: string[] };
 }
-export interface Resultado { nota: number; meta: number; estrelas: number; xp: number; lucro: number; /** Quanto entrou no caixa da oficina. */ guardou?: number; /** Quanto a fama da oficina somou ou tirou, e se o chão estava sujo. */ nome?: number; sujo?: 0 | 1 | 2; /** Esperou demais na fila, e como. */ espera?: 'sentado' | 'emPe'; descontos: { motivo: string; pontos: number; dica: string }[]; subiuNivel: boolean; os: OrdemServico; tempo: number; gasto: number }
-interface Progresso { garantia?: { queixaId: string; causaId: string; cliente: OrdemServico['cliente'] }; roteiros?: Partial<Record<EspecialId, number>>; ensinou?: boolean; roupas?: RoupaId[]; cao?: { vezes: number; em?: number; casa?: boolean }; copa?: { corridas: number; vitorias: number; podios: number; em?: number }; convidado?: boolean; taca?: number; /** Abertura: no primeiro carro, falta batizar a oficina, ou já passou. Saves antigos não têm. */ historia?: 'primeiro' | 'abrir' | 'fim'; vidas?: Record<string, { cap: number; em: number }>; visita?: string; visitaEm?: number; lembrancas?: LembrancaId[]; xp: number; campanha: string[]; estrelas: Record<string, number>; concluidas: number; caderno: { titulo: string; pontos: string[]; checklist: string[]; seguranca: string }[]; checklist: Record<string, boolean>; som: boolean; /** Peças que o jogador já testou na bancada. */ provadas?: string[]; /** Entrega cujo resultado ainda não foi lido. */ resultado?: Resultado; /** Últimas conversas de espera, para o cliente não se repetir. */ papos?: string[]; /** Lucro guardado, em reais. */ dinheiro?: number; itens?: MelhoriaId[]; perfil?: Perfil; avaliacoes?: Avaliacao[]; /** Rede social: seguidores, serviços publicados e a foto que ainda dá para publicar. */ seguidores?: number; posts?: MeuPost[]; /** Último marco de seguidores já comemorado. */ marco?: number; /** O Fusca do dono está fora: quanto falta para voltar. */ passeio?: { id: PasseioId; resta: number }; passeios?: number; trofeus?: number; /** Placas já entregues. */ placas?: string[]; /** Nome de usuário, frase do perfil, posts que curti e o que comentei neles. */ arroba?: string; bio?: string; curti?: string[]; comentei?: Record<string, string[]>; foto?: { titulo: string; cor: string }; /** Missões secundárias: passo atual (0 = parada) e quantas vezes terminou. */ sec?: Partial<Record<SecId, { passo: number; vezes: number }>>; ajudas?: number; resgates?: number; trotes?: number; amassado?: number; limpas?: number; prosas?: number; conquistas?: string[]; /** Mensagens do Foto68: abertas, e serviços entregues até o site voltar. */ msgs?: { id: string; fim?: 'clicou' | 'ignorou' }[]; foraDoAr?: number; /** Pedido da praça esperando, e segundos até o próximo. */ oferta?: SecId; /** Save antigo: um carro só na garagem. */ fila?: OrdemServico; /** Carros esperando a vez, por ordem de chegada. */ espera?: OrdemServico[]; /** Vagas de espera compradas, contando a primeira. */ vagas?: number; /** Socorro aceito: o guincho ainda não foi buscar. */ buscar?: OrdemServico; folga?: number; ultimaSec?: SecId; espertezas?: number; damas?: number; trucos?: number; ensopado?: number; /** Manchas no chão da oficina e quantas vezes ficou limpo. */ sujeira?: Mancha[]; faxinas?: number; roubo?: 'bone' | 'chave'; festas?: number; /** Afinidade por nome, última conversa que contou, quem já amoleceu e presentes. */ afeto?: Record<string, number>; prosaEm?: Record<string, number>; amoleceu?: string[]; bolsa?: Partial<Record<PresenteId, number>>; cesta?: Cesta; cestas?: number; ultimaCesta?: string; dicaLivre?: number; /** Desconto na próxima compra, em %. */ cupom?: number; /** Plotagem, segunda cor e teto do Fusca do dono, e o que já foi comprado. */ visual?: Omit<Visual, 'cor'>; temVisual?: string[]; derrubadas?: number; escorregoes?: number; raios?: number; /** Romance da praça: capítulo, se já foi contado, e quantos carros havia entregues nessa hora. */ amor?: { cap: number; lido: boolean; em: number }; assuntos?: Partial<Record<Conhecido, number[]>>; tombos?: number; cochilos?: number; noites?: number; meuFusca?: MeuFusca }
+export interface Resultado { /** Primeiro carro: o tempo não contou. */ semRelogio?: boolean; nota: number; meta: number; estrelas: number; xp: number; lucro: number; /** Quanto entrou no caixa da oficina. */ guardou?: number; /** Quanto a fama da oficina somou ou tirou, e se o chão estava sujo. */ nome?: number; sujo?: 0 | 1 | 2; /** Esperou demais na fila, e como. */ espera?: 'sentado' | 'emPe'; descontos: { motivo: string; pontos: number; dica: string }[]; subiuNivel: boolean; os: OrdemServico; tempo: number; gasto: number }
+/** Encontro na agenda. `armado`: já houve tempo de se preparar. `pronto`: a pessoa está esperando na praça. */
+export interface Marcado { quem: string; tipo: 'cafe' | 'passeio'; periodo: Periodo; armado?: boolean; pronto?: boolean; /** Qual dos passeios de namoro. */ junto?: number }
+interface Progresso { fotos?: number; copaInscrito?: boolean; etapas?: Etapa[]; temporada?: number; campeoes?: { t: number; nome: string }[]; ligou?: Record<string, number>; ligacoes?: number; marcado?: Marcado; /** Só existe se o jogador quis. */ romance?: { com: string; cap: number; namoro?: boolean; em?: number }; passeiosADois?: number; fotografei?: number; /** Vezes que cada correria deu certo, e a partir de quantas entregas alguém chama de novo. */ correrias?: Partial<Record<CorreriaId, number>>; correriaEm?: number; garantia?: { queixaId: string; causaId: string; cliente: OrdemServico['cliente'] }; roteiros?: Partial<Record<EspecialId, number>>; ensinou?: boolean; roupas?: RoupaId[]; cao?: { vezes: number; em?: number; casa?: boolean }; copa?: { corridas: number; vitorias: number; podios: number; em?: number }; convidado?: boolean; taca?: number; /** Abertura: no primeiro carro, falta batizar a oficina, ou já passou. Saves antigos não têm. */ historia?: 'primeiro' | 'abrir' | 'fim'; vidas?: Record<string, { cap: number; em: number }>; visita?: string; visitaEm?: number; lembrancas?: LembrancaId[]; xp: number; campanha: string[]; estrelas: Record<string, number>; concluidas: number; caderno: { titulo: string; pontos: string[]; checklist: string[]; seguranca: string }[]; checklist: Record<string, boolean>; som: boolean; /** Peças que o jogador já testou na bancada. */ provadas?: string[]; /** Entrega cujo resultado ainda não foi lido. */ resultado?: Resultado; /** Últimas conversas de espera, para o cliente não se repetir. */ papos?: string[]; /** Lucro guardado, em reais. */ dinheiro?: number; itens?: MelhoriaId[]; perfil?: Perfil; avaliacoes?: Avaliacao[]; /** Rede social: seguidores, serviços publicados e a foto que ainda dá para publicar. */ seguidores?: number; posts?: MeuPost[]; /** Último marco de seguidores já comemorado. */ marco?: number; /** O Fusca do dono está fora: quanto falta para voltar. */ passeio?: { id: PasseioId; resta: number }; passeios?: number; trofeus?: number; /** Placas já entregues. */ placas?: string[]; /** Nome de usuário, frase do perfil, posts que curti e o que comentei neles. */ arroba?: string; bio?: string; curti?: string[]; comentei?: Record<string, string[]>; foto?: { titulo: string; cor: string }; /** Missões secundárias: passo atual (0 = parada) e quantas vezes terminou. */ sec?: Partial<Record<SecId, { passo: number; vezes: number }>>; ajudas?: number; resgates?: number; trotes?: number; amassado?: number; limpas?: number; prosas?: number; conquistas?: string[]; /** Mensagens do Foto68: abertas, e serviços entregues até o site voltar. */ msgs?: { id: string; fim?: 'clicou' | 'ignorou' }[]; foraDoAr?: number; /** Pedido da praça esperando, e segundos até o próximo. */ oferta?: SecId; /** Save antigo: um carro só na garagem. */ fila?: OrdemServico; /** Carros esperando a vez, por ordem de chegada. */ espera?: OrdemServico[]; /** Vagas de espera compradas, contando a primeira. */ vagas?: number; /** Socorro aceito: o guincho ainda não foi buscar. */ buscar?: OrdemServico; folga?: number; ultimaSec?: SecId; espertezas?: number; damas?: number; trucos?: number; ensopado?: number; /** Manchas no chão da oficina e quantas vezes ficou limpo. */ sujeira?: Mancha[]; faxinas?: number; roubo?: 'bone' | 'chave'; festas?: number; /** Afinidade por nome, última conversa que contou, quem já amoleceu e presentes. */ afeto?: Record<string, number>; prosaEm?: Record<string, number>; amoleceu?: string[]; bolsa?: Partial<Record<PresenteId, number>>; cesta?: Cesta; cestas?: number; ultimaCesta?: string; dicaLivre?: number; /** Desconto na próxima compra, em %. */ cupom?: number; /** Plotagem, segunda cor e teto do Fusca do dono, e o que já foi comprado. */ visual?: Omit<Visual, 'cor'>; temVisual?: string[]; derrubadas?: number; escorregoes?: number; raios?: number; /** Romance da praça: capítulo, se já foi contado, e quantos carros havia entregues nessa hora. */ amor?: { cap: number; lido: boolean; em: number }; assuntos?: Partial<Record<Conhecido, number[]>>; tombos?: number; cochilos?: number; noites?: number; meuFusca?: MeuFusca }
 interface Save { versao: 1; progresso: Progresso; trabalho: Trabalho | null }
 
 const CHAVE = 'oficina-fusca-68:phaser';
@@ -129,6 +134,18 @@ class Estado extends EventTarget {
   afeto(nome: string): number { return nome === VO ? TETO_AFETO : this.progresso.afeto?.[nome] ?? 0; }
   grau(nome: string): number { return grau(this.afeto(nome)); }
   /** A história de abertura ainda está no primeiro carro. */
+  /** Correria em andamento. Não vai para o save: recarregou, acabou. */
+  correria: { id: CorreriaId; passo: number } | null = null;
+  podeCorreria(): Resposta {
+    const P = this.progresso; if (this.naGaragem || P.historia === 'abrir') return nao('Abre depois do primeiro cliente.'); if (this.trabalho) return nao('Termine o carro do box primeiro.'); if (this.buscar) return nao('Tem gente esperando o guincho.');
+    return (Object.keys(SECUNDARIAS) as SecId[]).some((k) => this.sec(k).passo && !(k === 'gatinho' && this.sec(k).passo === 1)) ? nao('Termine antes o pedido da praça.') : sim('');
+  }
+  /** Quem chama agora: a correria menos feita, com folga de três entregas entre uma e outra. */
+  proximaCorreria(): CorreriaId | null { const P = this.progresso, l = Object.keys(CORRERIAS) as CorreriaId[]; if (this.correria || P.concluidas < (P.correriaEm ?? 2) || !this.podeCorreria().ok || this.espera.length) return null; const n = (k: CorreriaId): number => P.correrias?.[k] ?? 0, m = Math.min(...l.map(n)); return l.find((k) => n(k) === m)!; }
+  chamouCorreria(): void { this.progresso.correriaEm = this.progresso.concluidas + 3; this.mudou(); }
+  /** Paga e conta. Da segunda vez em diante vale metade. */
+  terminarCorreria(id: CorreriaId, limpo: boolean): number { const P = this.progresso, k = CORRERIAS[id], v = P.correrias?.[id] ?? 0, d = Math.round((k.premio + (limpo ? k.capricho : 0)) / (v ? 2 : 1)); (P.correrias ??= {})[id] = v + 1; P.dinheiro = this.dinheiro + d; this.gostar(k.quem, 2); this.mudou(); return d; }
+  /** No primeiro carro não há relógio: é hora de aprender. */
   get naGaragem(): boolean { return this.progresso.historia === 'primeiro'; }
   comecarHistoria(): void { this.progresso.historia = 'primeiro'; this.mudou(); }
   /** A pessoa que está na oficina esperando para contar o próximo pedaço da história dela. */
@@ -184,7 +201,7 @@ class Estado extends EventTarget {
   desculpar(nome: string): void { const a = this.progresso.avaliacoes?.find((x) => x.nome === nome); if (a && !a.conversado) { a.conversado = true; this.gostar(nome, 2); a.estrelas = Math.min(4, a.estrelas + 1); a.texto += ' (Editado: me chamou para conferir de graça. Ponto para ele.)'; this.mudou(); } }
   placar(): Placar {
     const P = this.progresso, s = P.sec ?? {};
-    return { cao: P.cao?.casa ? 1 : 0, ensinou: P.ensinou ? 1 : 0, roupas: this.roupas.length, corridas: this.copa.corridas, vitorias: this.copa.vitorias, tacas: P.taca ?? 0, lembrancas: P.lembrancas?.length ?? 0, amigos: Object.values(P.afeto ?? {}).filter((n) => grau(n) >= 3).length, amoleceu: P.amoleceu?.length ?? 0, plotagens: (P.temVisual ?? []).filter((k) => PLOTAGENS[k as Visual['plot']]?.preco).length, festas: P.festas ?? 0, derrubadas: P.derrubadas ?? 0, escorregoes: P.escorregoes ?? 0, raios: P.raios ?? 0, amor: P.amor ? P.amor.cap + (P.amor.lido ? 1 : 0) : 0, trofeus: P.trofeus ?? 0, passeios: P.passeios ?? 0, concluidas: P.concluidas, tres: Object.values(P.estrelas).filter((n) => n === 3).length, campanha: P.campanha.length, totalCampanha: DADOS.campaign.length, chefoes: DADOS.campaign.filter((m) => m.boss && P.campanha.includes(m.id)).length, resgates: P.resgates ?? 0, ajudas: P.ajudas ?? 0,
+    return { ligacoes: P.ligacoes ?? 0, fotos: P.fotos ?? 0, correrias: Object.keys(P.correrias ?? {}).length, cao: P.cao?.casa ? 1 : 0, ensinou: P.ensinou ? 1 : 0, roupas: this.roupas.length, corridas: this.copa.corridas, vitorias: this.copa.vitorias, tacas: P.taca ?? 0, lembrancas: P.lembrancas?.length ?? 0, amigos: Object.values(P.afeto ?? {}).filter((n) => grau(n) >= 3).length, amoleceu: P.amoleceu?.length ?? 0, plotagens: (P.temVisual ?? []).filter((k) => PLOTAGENS[k as Visual['plot']]?.preco).length, festas: P.festas ?? 0, derrubadas: P.derrubadas ?? 0, escorregoes: P.escorregoes ?? 0, raios: P.raios ?? 0, amor: P.amor ? P.amor.cap + (P.amor.lido ? 1 : 0) : 0, trofeus: P.trofeus ?? 0, passeios: P.passeios ?? 0, concluidas: P.concluidas, tres: Object.values(P.estrelas).filter((n) => n === 3).length, campanha: P.campanha.length, totalCampanha: DADOS.campaign.length, chefoes: DADOS.campaign.filter((m) => m.boss && P.campanha.includes(m.id)).length, resgates: P.resgates ?? 0, ajudas: P.ajudas ?? 0,
       sec: Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v!.vezes])), itens: this.itens.length, totalItens: Object.keys(MELHORIAS).length, seguidores: P.seguidores ?? 0, trotes: P.trotes ?? 0, amassado: P.amassado ?? 0, meuResolvidos: Object.values(P.meuFusca?.lista ?? {}).filter((k) => k.resolvido).length, limpas: P.limpas ?? 0, papos: P.prosas ?? 0, espertezas: P.espertezas ?? 0, damas: P.damas ?? 0, trucos: P.trucos ?? 0, ensopado: P.ensopado ?? 0, cochilos: P.cochilos ?? 0, tombos: P.tombos ?? 0, noites: P.noites ?? 0, faxinas: P.faxinas ?? 0 };
   }
   private premiando = false;
@@ -256,7 +273,60 @@ class Estado extends EventTarget {
     this.premiando = true; this.mudou(); this.premiando = false;
     this.dispatchEvent(new CustomEvent('placa', { detail: id })); this.premiar(); return true;
   }
+  // --- Celular: ligações e agenda ---
+  tirouFoto(): void { this.progresso.fotos = (this.progresso.fotos ?? 0) + 1; this.mudou(); }
+  get temCelular(): boolean { return this.itens.includes('celular'); }
+  contatos(): string[] { const P = this.progresso; return [...new Set([VO, ...Object.keys(P.afeto ?? {}).filter((n) => !SEM_TELEFONE.includes(n)).sort((a, b) => this.afeto(b) - this.afeto(a))])]; }
+  /** Liga e devolve se atenderam. A primeira conversa de cada entrega aproxima. */
+  ligar(nome: string, sorte: () => number = Math.random): { como: Atende; assunto: number; primeira: boolean } {
+    const P = this.progresso, como = atender(this.afeto(nome), clima.hora, sorte(), nome === VO || P.romance?.com === nome), primeira = P.ligou?.[nome] !== P.concluidas;
+    if (como === 'atende') { P.ligacoes = (P.ligacoes ?? 0) + 1; if (primeira) { (P.ligou ??= {})[nome] = P.concluidas; this.gostar(nome, 1); } }
+    this.mudou(); return { como, assunto: (P.ligacoes ?? 0) % LIGACOES.length, primeira };
+  }
+  /** O que dá para combinar por telefone com esta pessoa. */
+  podeMarcar(nome: string, tipo: Marcado['tipo']): Resposta {
+    const P = this.progresso, r = P.romance; if (P.marcado) return nao(`Você já tem um encontro marcado com ${P.marcado.quem}.`);
+    if (tipo === 'cafe') return this.afeto(nome) >= 4 || nome === VO ? sim('') : nao('Ainda não há intimidade para isso.');
+    if (!podeRomance(nome)) return nao(''); if (r?.namoro && r.com !== nome) return nao(''); if (this.afeto(nome) < PEDE_PASSEIO) return nao('');
+    return r?.com === nome && r.em === P.concluidas ? nao('Entregue mais um carro antes do próximo passeio.') : sim('');
+  }
+  marcar(nome: string, tipo: Marcado['tipo'], junto?: number): Marcado {
+    const P = this.progresso, r = P.romance, cap = r?.com === nome ? r.cap : 0; if (tipo === 'passeio' && r?.com !== nome) P.romance = { com: nome, cap: 0 };
+    const periodo: Periodo = tipo === 'cafe' ? 'dia' : junto !== undefined ? JUNTOS[junto].periodo : ROMANCE[nome][Math.min(cap, 2)].periodo;
+    // No mesmo período só dá tempo se faltar bastante para ele acabar
+    const h = clima.hora, sobra = clima.periodo === 'dia' ? 18.5 - h : (h < 6 ? 6 : 30) - h; P.marcado = { quem: nome, tipo, periodo, armado: clima.periodo !== periodo || sobra > 3, ...(junto !== undefined ? { junto } : {}) }; this.mudou(); return P.marcado;
+  }
+  desmarcar(): void { const m = this.progresso.marcado; if (!m) return; if (m.pronto) this.gostar(m.quem, -1); delete this.progresso.marcado; this.mudou(); }
+  /** Acompanha o relógio: chega a hora, a pessoa aparece. Passou o período, ela vai embora chateada. */
+  olharAgenda(): 'chegou' | 'faltou' | null {
+    const m = this.progresso.marcado; if (!m) return null; const agora = clima.periodo === m.periodo, vem = agora && !clima.chove && this.trabalho?.os.cliente.nome !== m.quem && this.visita !== m.quem;
+    if (m.pronto && !agora) { this.gostar(m.quem, -2); delete this.progresso.marcado; this.mudou(); return 'faltou'; }
+    if (!agora && !m.armado) { m.armado = true; this.mudou(); return null; }
+    if (vem && m.armado && !m.pronto) { m.pronto = true; this.mudou(); return 'chegou'; } return null;
+  }
+  tomarCafe(): void { const m = this.progresso.marcado; if (!m) return; this.gastar(Math.min(CAFE_CUSTA, this.dinheiro)); this.gostar(m.quem, 3); delete this.progresso.marcado; this.mudou(); }
+  /** Fim do passeio a dois. `bons`: respostas que tocaram. */
+  passeou(bons: number, decidiu?: 'namorar' | 'amizade'): void {
+    const P = this.progresso, m = P.marcado, r = P.romance; if (!m || !r) return; delete P.marcado; P.passeiosADois = (P.passeiosADois ?? 0) + 1; this.gostar(m.quem, 2 + bons);
+    if (decidiu === 'amizade') delete P.romance; else { r.em = P.concluidas; if (!r.namoro) r.cap = Math.min(3, r.cap + 1); if (decidiu === 'namorar') r.namoro = true; } this.mudou();
+  }
+  terminarNamoro(): void { const P = this.progresso; if (P.marcado?.tipo === 'passeio') delete P.marcado; delete P.romance; this.mudou(); }
+  /** Foto tirada pelo jogador vira post. A primeira de cada entrega rende mais gente. */
+  postarFoto(img: string, legenda: string): Resposta {
+    const P = this.progresso, s = P.seguidores ?? 0, nova = P.fotografei !== P.concluidas, novos = nova ? Math.round(4 + s * 0.03 + Math.random() * 6) : 1; P.fotografei = P.concluidas;
+    P.posts = [{ titulo: 'Foto', texto: legenda.trim().slice(0, 140) || 'Sem legenda. A foto fala.', cor: '', img, itens: [], id: `p${Date.now().toString(36)}`, curtidas: Math.round(10 + s * 0.35 + Math.random() * 25), comentarios: comentar(DADOS.clientNames, s) }, ...(P.posts ?? [])].slice(0, 40);
+    let q = 0; for (const x of P.posts) if (x.img && ++q > 5) delete x.img; // só as últimas cinco guardam a imagem
+    P.seguidores = s + novos; this.mudou(); return sim(`Publicada! ${novos === 1 ? '1 seguidor novo' : `${novos} seguidores novos`}.`);
+  }
   // --- Copa Besouro ---
+  get copaInscrito(): boolean { return !!this.progresso.copaInscrito || this.copa.corridas > 0; }
+  inscreverCopa(): Resposta { this.progresso.copaInscrito = true; this.mudou(); return sim('Inscrição feita! O site da Copa está liberado no PC e no celular.'); }
+  get temporada(): number { return this.progresso.temporada ?? 1; }
+  classificacao(t = this.temporada): Linha[] { return classificar(this.progresso.etapas ?? [], t); }
+  private anotarEtapa(prova: ProvaId, papel: Papel, lugar: number, abandonou: boolean): void {
+    const P = this.progresso, t = this.temporada; P.etapas = [{ prova, papel, temporada: t, ordem: ordemDe(abandonou ? 6 : lugar), ...(abandonou ? { abandonou } : {}) }, ...(P.etapas ?? [])].slice(0, 40);
+    if (prova === 'final') { P.campeoes = [{ t, nome: this.classificacao(t)[0].nome }, ...(P.campeoes ?? [])].slice(0, 12); P.temporada = t + 1; }
+  }
   get copa(): { corridas: number; vitorias: number; podios: number; em?: number } { return this.progresso.copa ?? { corridas: 0, vitorias: 0, podios: 0 }; }
   /** Com equipe formada, dá para escolher o papel e os dois usam o Fusca do dono. */
   get temEquipe(): boolean { return equipeDe(this.copa.vitorias) >= 2; }
@@ -273,7 +343,7 @@ class Estado extends EventTarget {
   largar(id: ProvaId, papel: Papel): Resposta { const r = this.podeCorrer(id, papel); if (!r.ok) return r; const P = this.progresso, c = this.copa; if (papel === 'piloto' || this.temEquipe) P.dinheiro = this.dinheiro - PROVAS_COPA[id].inscricao; P.copa = { ...c, corridas: c.corridas + 1, em: P.concluidas }; this.mudou(); return sim('Boa prova!'); }
   /** Prêmio, seguidores e equipe. Abandonar não rende nada. */
   chegada(id: ProvaId, papel: Papel, lugar: number, desistiu: boolean): { dinheiro: number; fas: number; subiu?: string } {
-    if (desistiu) return { dinheiro: 0, fas: 0 }; const p = PROVAS_COPA[id], P = this.progresso, c = this.copa, convidado = papel === 'mecanico' && !this.temEquipe, premio = p.premio[lugar - 1] ?? 0, antes = equipeDe(c.vitorias);
+    this.anotarEtapa(id, papel, lugar, desistiu); if (desistiu) { this.mudou(); return { dinheiro: 0, fas: 0 }; } const p = PROVAS_COPA[id], P = this.progresso, c = this.copa, convidado = papel === 'mecanico' && !this.temEquipe, premio = p.premio[lugar - 1] ?? 0, antes = equipeDe(c.vitorias);
     const dinheiro = convidado ? p.cache + Math.round(premio * 0.3) : premio, fas = Math.max(3, Math.round((7 - lugar) * 4 * (1 + p.vitorias * 0.3))); P.dinheiro = this.dinheiro + dinheiro; P.seguidores = (P.seguidores ?? 0) + fas;
     P.copa = { ...c, vitorias: c.vitorias + (lugar === 1 ? 1 : 0), podios: c.podios + (lugar <= 3 ? 1 : 0) }; if (id === 'final' && lugar === 1) P.taca = (P.taca ?? 0) + 1; if (lugar <= 3) this.autoPublicar(`${lugar === 1 ? 'VENCEMOS' : `${['', 'Segundo', 'Terceiro'][lugar - 1]} lugar`} na ${p.nome}! Obrigado a quem torceu.`);
     this.mudou(); const depois = equipeDe(this.copa.vitorias); return { dinheiro, fas, subiu: depois > antes ? EQUIPE[depois].nome : undefined };
@@ -441,7 +511,7 @@ class Estado extends EventTarget {
   lido(): void { if (this.progresso.resultado) { delete this.progresso.resultado; this.mudou(); } }
   /** Conversa fiada com o cliente que espera no sofá. */
   papo(sujo: boolean): string[] {
-    const t = this.trabalho!, P = this.progresso, p = proximoPapo({ nome: t.os.cliente.nome, espera: t.os.cliente.espera, vistos: P.papos ?? [], demorou: t.tempo > t.os.prazo * 0.6, sujo, chao: nivelSujeira(this.sujeira), ligado: t.chave === 'running' });
+    const t = this.trabalho!, P = this.progresso, p = proximoPapo({ nome: t.os.cliente.nome, espera: t.os.cliente.espera, vistos: P.papos ?? [], demorou: !this.naGaragem && t.tempo > t.os.prazo * 0.6, sujo, chao: nivelSujeira(this.sujeira), ligado: t.chave === 'running' });
     P.papos = [...(P.papos ?? []).filter((x) => x !== p[0]), p[0]].slice(-60); this.mudou();
     return p;
   }
@@ -669,7 +739,7 @@ class Estado extends EventTarget {
   travaDoTeste(): Resposta | null { const p = this.trabalho!.os.passos; return this.chaveServe(p[p.length - 1].requer); }
   entregar(): Resultado {
     const t = this.trabalho!, P = this.progresso, os = t.os;
-    const atraso = Math.max(0, t.tempo - os.prazo);
+    const semRelogio = this.naGaragem && !os.meu, atraso = semRelogio ? 0 : Math.max(0, t.tempo - os.prazo);
     const dicas = t.dicas - (t.dicasLivres ?? 0), nota = Math.max(10, Math.round(100 - t.errosDiag * 15 - t.errosCompra * 8 - dicas * 3 - (t.errosServico ?? 0) * 4 - Math.min(20, atraso / 6)));
     const vezes = (n: number, um: string, varios: string) => (n === 1 ? um : `${n} ${varios}`);
     const descontos = [
@@ -679,7 +749,7 @@ class Estado extends EventTarget {
       { motivo: vezes(t.errosServico ?? 0, 'Um aperto forçado', 'apertos forçados'), pontos: (t.errosServico ?? 0) * 4, dica: 'Aperte até a faixa verde e solte. Rosca espanada custa peça e tempo.' },
       { motivo: `Atraso de ${atraso} min`, pontos: Math.round(Math.min(20, atraso / 6)), dica: 'Comece pelos testes ligados ao sintoma. Diagnóstico errado também gasta tempo.' },
     ].filter((d) => d.pontos > 0);
-    const estrelas = nota >= 90 && t.tempo <= meta(os) ? 3 : nota >= 70 ? 2 : 1;
+    const estrelas = nota >= 90 && (semRelogio || t.tempo <= meta(os)) ? 3 : nota >= 70 ? 2 : 1;
     const repetida = !!os.refeita || (!!os.campanhaId && P.campanha.includes(os.campanhaId));
     const xp = Math.round((os.xp * nota) / 100 / (repetida ? 4 : 1)), antes = nivel(P.xp).n;
     // Serviço mal feito rende menos: parte do lucro vira desconto para o cliente.
@@ -698,7 +768,7 @@ class Estado extends EventTarget {
     // Serviço ruim volta: o mesmo defeito, sem cobrar mão de obra.
     if (estrelas === 1 && !os.meu && !os.campanhaId && !os.garantia && !os.inicio) P.garantia = { queixaId: DADOS.complaints.find((q) => q.causes.some((c) => c.id === os.hipoteses.find((h) => h.certa)!.id))?.id ?? '', causaId: os.hipoteses.find((h) => h.certa)!.id, cliente: os.cliente };
     t.fase = 'saindo';
-    const r = { nota, meta: meta(os), estrelas, xp, lucro: os.orcamento - t.gasto, guardou, nome, sujo, espera, descontos, subiuNivel: nivel(P.xp).n > antes, os, tempo: t.tempo, gasto: t.gasto };
+    const r = { semRelogio, nota, meta: meta(os), estrelas, xp, lucro: os.orcamento - t.gasto, guardou, nome, sujo, espera, descontos, subiuNivel: nivel(P.xp).n > antes, os, tempo: t.tempo, gasto: t.gasto };
     P.resultado = r; this.mudou();
     return r;
   }
@@ -706,6 +776,7 @@ class Estado extends EventTarget {
   /** Fim da abertura: a garagem vira oficina. */
   abriuOficina(): void { this.progresso.historia = 'fim'; this.progresso.visitaEm = this.progresso.concluidas; this.mudou(); }
   objetivo(): string {
+    if (this.correria) return CORRERIAS[this.correria.id].passos[this.correria.passo];
     const t = this.trabalho; if (!t && this.progresso.historia === 'abrir') return 'A Dona Marta quer falar com você.';
     if (this.buscar && !(t && ['chegando', 'relato', 'entregar', 'saindo'].includes(t.fase))) return `${this.buscar.cliente.nome} espera socorro na rua. Entre no guincho, na garagem.`;
     if (!t) { const e = this.espera; if (e.length) return e.length === 1 ? `Box livre. Chame ${e[0].cliente.nome} para o box.` : `Box livre e ${e.length} esperando. Escolha quem vai: fale com o cliente.`; const s = (Object.keys(SECUNDARIAS) as SecId[]).find((k) => this.sec(k).passo > 0 && !(k === 'gatinho' && this.sec(k).passo === 1)); return s ? SECUNDARIAS[s].passos[this.sec(s).passo - 1] : this.proximaCampanha() ? 'Box livre. Chame o próximo cliente no quadro de missões.' : 'Campanha zerada! Chame um cliente aleatório ou passeie na praça.'; }

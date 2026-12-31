@@ -85,5 +85,7 @@ Meu Fusca.
 26. **Roupas, serviços especiais e caramelo** (feito): 8 peças, revisão de viagem, dois defeitos, segunda opinião, garantia, avaliação de compra, socorro na rua e aula do Rafa.
 27. **Falta**: carro do mecânico, cliente que esconde o que fez, rádio tocando, foto nas anotações do Meu Fusca.
 28. **Serviços com a mão** (feito): tirar e montar a roda, correia, troca de óleo com peneira e sangria do freio.
+29. **Correrias** (feito): fogo no motor, roda fujona e gata da chave 10. Servem para usar o fôlego e o agachar. Tutorial sem relógio.
+30. **Celular, Copa e romance** (feito): ligações com quem atende ou não, encontros, câmera que salva a foto no computador, site da Copa com temporada e romance opcional.
 
 Publicação: o dono autorizou subir para o GitHub quando este plano estiver pronto.

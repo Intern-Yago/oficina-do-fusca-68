@@ -1,10 +1,10 @@
 import { desenharFusca } from './fusca';
 import { Pincel } from './pincel';
 import { shade } from './pixel';
-export type SiteId = 'loja' | 'casa' | 'ferramentas' | 'telefonia' | 'site' | 'foto';
+export type SiteId = 'loja' | 'casa' | 'ferramentas' | 'telefonia' | 'site' | 'foto' | 'copa';
 const O = '#1d1519', B = '#f2f1e6', AM = '#ffc629', VM = '#c2272d', L = '#c3c8cc', C = '#8b8e96';
 /** Cor do cabeçalho de cada site. O da oficina usa a cor escolhida no perfil. */
-export const COR_SITE: Record<Exclude<SiteId, 'site'>, string> = { loja: '#14406b', casa: '#8a3d28', ferramentas: '#2d3138', telefonia: '#1c6347', foto: '#84295f' };
+export const COR_SITE: Record<Exclude<SiteId, 'site'>, string> = { loja: '#14406b', casa: '#8a3d28', ferramentas: '#2d3138', telefonia: '#1c6347', foto: '#84295f', copa: '#1f3f2e' };
 export function logo(s: SiteId, cor: string): HTMLCanvasElement {
   const p = new Pincel(40, 40);
   if (s === 'loja') { // Engrenagem com o Zé de bigode
@@ -15,6 +15,10 @@ export function logo(s: SiteId, cor: string): HTMLCanvasElement {
   if (s === 'ferramentas') return p.ret(AM, 2, 2, 36, 36, 8).linha(O, 7, [11, 30], [28, 12]).linha(L, 4, [11, 30], [28, 12]).circ(O, 29, 11, 7).circ(L, 29, 11, 5).poli(AM, [28, 10], [31, 2], [38, 9]).circ(O, 11, 30, 5).circ(L, 11, 30, 3).pronto(O);
   if (s === 'telefonia') return p.ret(B, 2, 3, 36, 27, 8).poli(B, [9, 28], [20, 28], [9, 38]).linha('#1c6347', 6, [12, 11], [14, 19], [22, 23], [28, 23]).circ('#1c6347', 12, 11, 4).circ('#1c6347', 28, 22, 4).ret(AM, 24, 8, 3, 6, 1).ret(AM, 29, 8, 3, 6, 1).pronto(O);
   if (s === 'foto') return p.ret('#f3a93c', 2, 9, 36, 27, 7).ret('#e2574d', 2, 24, 36, 12, 6).ret('#f3a93c', 12, 4, 15, 8, 2).circ(O, 20, 23, 10).circ(B, 20, 23, 8).circ('#3b7f96', 20, 23, 6).circ('#a9d3dc', 18, 21, 2).ret(B, 30, 13, 4, 3).pronto(O);
+  if (s === 'copa') { // Bandeira quadriculada com o besouro
+    p.ret(B, 3, 3, 34, 34, 7); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) p.ret(O, 4 + i * 8, 4 + j * 8, 8, 8);
+    return p.circ(AM, 20, 20, 12).circ('#2e7d6b', 20, 21, 8).ret('#1f5a4d', 19, 14, 2, 15).circ(O, 20, 13, 4).pronto(O);
+  }
   // Oficina: Fusca de frente num escudo com a cor da casa
   return p.poli(AM, [3, 3], [37, 3], [37, 23], [20, 39], [3, 23]).poli(cor, [6, 6], [34, 6], [34, 22], [20, 35], [6, 22]).ret(B, 12, 9, 16, 10, 5).ret('#a9d3dc', 14, 11, 12, 6, 2).ret(B, 8, 17, 24, 9, 4).circ(AM, 11, 21, 2).circ(AM, 29, 21, 2).ret(C, 9, 26, 22, 2, 1).ret(shade(cor, -0.35), 19, 18, 2, 7).pronto(O);
 }

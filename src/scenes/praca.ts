@@ -1,3 +1,4 @@
+import { CAFES } from '../data/celular';
 import Phaser from 'phaser';
 import type { Cliente } from '../missions/types';
 import { usaVestido, type Visual } from '../art/personagens';
@@ -146,6 +147,7 @@ export class Praca {
   private levar(k: string, dx: number, dy: number, g = this.gente.at(-1)!): void { g.leva?.im.destroy(); g.leva = { im: this.c.add.image(g.x + dx, g.y + dy, k).setOrigin(0.5, 1), dx, dy, fumo: k === 'cigarro' }; }
   /** Um pedido por vez, com um respiro entre eles. */
   private ofertar(dt: number): void {
+    if (estado.correria) return;
     const P = estado.progresso, ids = Object.keys(SECUNDARIAS) as SecId[]; if (ids.some((k) => k !== 'bone' && estado.sec(k).passo)) return;
     const noite = clima.periodo === 'noite', chove = clima.chove, cabe = { sol: !noite && !chove, chuva: chove && !noite, noite: noite && !chove, dia: !noite && !chove }, serve = (k: SecId) => k !== 'bone' && (k !== 'cupom' || !P.cupom) && cabe[SECUNDARIAS[k].quando ?? 'dia'];
     if (P.oferta) { if (!serve(P.oferta)) { P.oferta = undefined; P.folga = 25; } return; }
@@ -168,7 +170,20 @@ export class Praca {
   private pessoa(g: Gente): Cliente { return { nome: g.nome, camisa: g.v.camisa, calca: g.v.calca, pele: g.v.pele, cabelo: g.v.cabelo, vestido: !!g.v.vestido, corCarro: '', falas: [], despedida: '' }; }
   /** Corações subindo de quem está de namoro. */
   private coracao(): void { for (const g of this.gente.filter((x) => x.ama)) for (let i = 0; i < 3; i++) { const h = this.c.add.image(g.x + (i - 1) * 9, g.y - 48, 'coracao').setDepth(903).setScale(0.8); this.c.tweens.add({ targets: h, y: h.y - 26 - i * 6, alpha: 0, delay: i * 220, duration: 1300, onComplete: () => h.destroy() }); } }
+  /** Quem marcou encontro aparece ao lado da fonte e vai embora quando ele acaba. */
+  encontro(): void {
+    const m = estado.progresso.marcado, tem = this.gente.find((g) => g.id === 'encontro');
+    if (!!tem === !!m?.pronto) return; if (tem) { tem.im.destroy(); tem.sombra.destroy(); tem.marca?.destroy(); this.gente = this.gente.filter((g) => g !== tem); return; }
+    for (const g of this.gente.filter((x) => x.nome === m!.quem)) { g.im.destroy(); g.sombra.destroy(); g.marca?.destroy(); g.leva?.im.destroy(); } this.gente = this.gente.filter((g) => g.nome !== m!.quem);
+    const r = ui.rosto(m!.quem), em: XY = [X0 + 152, 262]; this.nova('encontro', m!.quem, { camisa: r.camisa, calca: '#38405a', pele: r.pele, cabelo: r.cabelo, vestido: !!r.vestido }, [em], { ama: m!.tipo === 'passeio', marca: this.c.add.image(em[0], em[1] - 52, m!.tipo === 'passeio' ? 'coracao' : 'pedido').setOrigin(0.5, 1).setDepth(902) });
+  }
+  private encontrar(g: Gente): void {
+    const m = estado.progresso.marcado; if (!m?.pronto) return; this.falante = g; g.im.setFrame('baixo-0').setFlipX(false); const fim = () => { this.falante = null; };
+    if (m.tipo === 'passeio') { ui.conversa(this.pessoa(g), ['Oi! Você veio.', 'Vamos no seu Fusca?'], fim, [{ t: 'Vamos!', f: () => { fim(); ui.passear(); } }, { t: 'Só mais um minuto', f: fim }]); return; }
+    const n = CAFES[(estado.progresso.ligacoes ?? 0) % CAFES.length]; estado.contar('prosas'); const diz = (x: No): void => ui.conversa(this.pessoa(g), x.falas, () => { fim(); estado.tomarCafe(); som.certo(); ui.aviso(`Café tomado. A amizade com ${g.nome} cresceu.`); }, x.ops?.map((o) => ({ t: o.t, f: () => { if (o.vai) diz(o.vai); } }))); diz(n);
+  }
   private falar(g: Gente): void {
+    if (g.id === 'encontro') { this.encontrar(g); return; }
     if (g.sec === 'coberta') { this.cobrir(g); return; }
     this.falante = g; estado.contar('prosas'); g.im.setFrame('baixo-0').setFlipX(false); const fixo = !NOMES_ADULTOS.includes(g.nome) && !g.id.startsWith('fs') && !g.brinca; if (fixo) estado.prosear(g.nome);
     const vira = !g.sec && fixo ? estado.amolecer(g.nome) : null; if (vira) { som.certo(); this.dizer(g, vira); return; }
