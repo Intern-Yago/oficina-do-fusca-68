@@ -1,7 +1,7 @@
 import { Pincel } from '../art/pincel';
 import { desenharFusca, FUSCA } from '../art/fusca';
 import { som } from '../core/som';
-import type { OrdemServico } from '../missions/types';
+import type { OrdemServico, Teste } from '../missions/types';
 
 // Volta de teste na rua, vista de lado. Cada trecho mostra o que se confere de verdade.
 interface Trecho { s: number; v: number; txt: string; freia?: true; vira?: true; pe?: true; quica?: true }
@@ -19,6 +19,11 @@ export function roteiro(os: OrdemServico): Trecho[] {
   return [SAIDA, { s: 2.4, v: 40, pe: true, txt: 'Em linha reta, segure o volante de leve: não pode puxar.' }, { s: 1.6, v: 12, freia: true, txt: 'Lombada à frente: devagar.' }, { s: 1.4, v: 12, quica: true, txt: 'Passou: sobe e desce uma vez só, sem raspar.' }, RETORNO, { s: 1.8, v: 20, txt: 'Voltando. Na oficina, confira o aperto das rodas.' }];
 }
 
+/** Teste de diagnóstico que só dá para fazer andando. */
+export const naRua = (x: Teste): boolean => /volta de teste/i.test(x.ferramenta);
+const sintoma = (x: Teste): Trecho[] => [SAIDA, x.estacao === 'cambio'
+  ? { s: 2.8, v: 45, pe: true, txt: 'Terceira a 45 km/h. Agora reduza e engate de novo, primeiro devagar, depois rápido.' }
+  : { s: 3, v: 60, pe: true, txt: 'Segure a velocidade e compare o painel com o GPS.' }, { s: 1.8, v: 15, freia: true, txt: 'Reduzindo. Preste atenção se o sintoma muda.' }, { s: 3.2, v: 20, txt: `Você percebeu: ${x.leituraTexto}.` }];
 function cenario(): { longe: HTMLCanvasElement; perto: HTMLCanvasElement } {
   const l = new Pincel(TILE, H), p = new Pincel(TILE, H), cores = ['#d9a07a', '#c9c2a8', '#8fae9b', '#d8b45a', '#b98a94', '#9fb0c4'];
   l.ret('#a9d3dc', 0, 0, TILE, H).ret('#c8e2e0', 0, 60, TILE, 60);
@@ -36,8 +41,8 @@ function cenario(): { longe: HTMLCanvasElement; perto: HTMLCanvasElement } {
 }
 
 /** Roda a volta dentro de `tela` e devolve como interromper. */
-export function rodarVolta(tela: HTMLCanvasElement, os: OrdemServico, diz: (txt: string, kmh: number) => void, fim: () => void): () => void {
-  const g = tela.getContext('2d')!, trechos = roteiro(os), { longe, perto } = cenario(), carros = [0, 1, 2, 3].map((i) => desenharFusca({ cor: os.cliente.corCarro, angulo: (i * Math.PI) / 8 }));
+export function rodarVolta(tela: HTMLCanvasElement, os: OrdemServico, diz: (txt: string, kmh: number) => void, fim: () => void, teste?: Teste): () => void {
+  const g = tela.getContext('2d')!, trechos = teste ? sintoma(teste) : roteiro(os), { longe, perto } = cenario(), carros = [0, 1, 2, 3].map((i) => desenharFusca({ cor: os.cliente.corCarro, angulo: (i * Math.PI) / 8 }));
   g.imageSmoothingEnabled = false;
   let i = 0, t = 0, v = 0, x = 0, lado = 1, antes = performance.now(), vivo = true, rodou = 0, pulo = 0;
   const comeca = () => { const k = trechos[i]; som.acelerar(!!k.pe); diz(k.txt, v); };

@@ -1,14 +1,17 @@
 import { Pincel } from './pincel';
+import { shade } from './pixel';
+import { parque } from './praca';
+import { pintarGaragem } from './garagem';
 
-export const MUNDO = { w: 704, h: 400, parede: 76, rua: 612, box: { x: 214, y: 262 } };
+export const MUNDO = { w: 1480, h: 600, oficina: 400, parede: 76, rua: 612, box: { x: 214, y: 262 } };
 
 /** Cenário fixo: parede, piso de ladrilho, vaga demarcada e rua. */
-export function fundo(): HTMLCanvasElement {
+export function fundo(cor = '#2c5f86', nome = 'OFICINA DO FUSCA'): HTMLCanvasElement {
   const { w, h, parede, rua } = MUNDO;
-  const p = new Pincel(w, h);
+  const p = new Pincel(w, h), escura = cor === '#2c5f86' ? '#1e4563' : shade(cor, -0.3);
   // Piso hidráulico gasto, com manchas de óleo
   p.ret('#8f8577', 0, 0, w, h);
-  for (let y = parede; y < h; y += 20) for (let x = 0; x < rua; x += 20) {
+  for (let y = parede; y < MUNDO.oficina; y += 20) for (let x = 0; x < rua; x += 20) {
     if (((x + y - parede) / 20) % 2 === 0) p.ret('#978d7e', x, y, 20, 20);
     if ((x * 7 + y * 13) % 11 === 0) p.ret('#857b6e', x + 5, y + 8, 7, 1).ret('#857b6e', x + 9, y + 12, 3, 1);
   }
@@ -20,7 +23,7 @@ export function fundo(): HTMLCanvasElement {
   for (let y = by; y < by + bh; y += 14) p.ret('#e0a81c', bx, y, 3, 9).ret('#e0a81c', bx + bw - 3, y, 3, 9);
   p.texto('#e0a81c', 'BOX 68', bx + 32, by + 15, 16);
   // Parede azul e branca de oficina antiga
-  p.ret('#dcd8c6', 0, 0, rua, parede).ret('#2c5f86', 0, 44, rua, parede - 44).ret('#ffc629', 0, 42, rua, 2).ret('#1e4563', 0, parede - 5, rua, 5);
+  p.ret('#dcd8c6', 0, 0, rua, parede).ret(cor, 0, 44, rua, parede - 44).ret('#ffc629', 0, 42, rua, 2).ret(escura, 0, parede - 5, rua, 5);
   for (let x = 14; x < rua; x += 58) p.ret('#cfcab6', x, 12, 22, 1).ret('#cfcab6', x + 20, 30, 16, 1);
   // Janela basculante
   for (const x of [166, 548]) {
@@ -28,7 +31,7 @@ export function fundo(): HTMLCanvasElement {
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) p.ret((i + j) % 3 ? '#a9d3dc' : '#d8eef0', x + 2 + i * 10.5, 8 + j * 9, 9, 8);
   }
   // Letreiro pintado
-  p.ret('#1e4563', 226, 6, 152, 30, 3).ret('#2c5f86', 228, 8, 148, 26, 2).texto('#ffc629', 'OFICINA DO FUSCA', 302, 16, 16).texto('#f2f1e6', 'DESDE 1968', 302, 28, 8);
+  p.ret(escura, 226, 6, 152, 30, 3).ret(cor, 228, 8, 148, 26, 2).texto('#ffc629', nome.toUpperCase(), 302, 16, 16).texto('#f2f1e6', 'DESDE 1968', 302, 28, 8);
   // Painel de ferramentas sobre a bancada
   p.ret('#8a6a48', 414, 6, 112, 40).ret('#6e4a35', 414, 44, 112, 2);
   for (let x = 420; x < 522; x += 6) for (let y = 10; y < 42; y += 6) p.ret('#755639', x, y, 1, 1);
@@ -39,15 +42,21 @@ export function fundo(): HTMLCanvasElement {
   p.ret('#f2f1e6', 30, 8, 22, 28).ret('#c2272d', 30, 8, 22, 8);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) p.ret('#8b8e96', 32 + i * 5, 19 + j * 4, 3, 2);
   // Calçada, meio-fio, rua
-  p.ret('#b4aea2', rua, 0, 28, h).ret('#8b8e96', rua + 28, 0, 4, h).ret('#4b4850', rua + 32, 0, w - rua, h);
+  p.ret('#b4aea2', rua, 0, 28, h).ret('#8b8e96', rua + 28, 0, 4, h).ret('#4b4850', rua + 32, 0, 74, h).ret('#8b8e96', rua + 104, 0, 4, h).ret('#b4aea2', rua + 108, 0, w - rua - 108, h);
+  // Pracinha do outro lado
+  for (let y = 84; y < h; y += 26) for (let x = rua + 116; x < w; x += 26) p.ret('#a9a296', x, y, 24, 1).ret('#a9a296', x, y, 1, 24);
+  p.ret('#8a8578', 768, 214, 170, 150, 6).ret('#6d9a58', 771, 217, 164, 144, 5); for (let i = 0; i < 40; i++) p.ret(i % 3 ? '#5d8a4b' : '#83ad6a', 776 + (i * 53) % 152, 224 + (i * 37) % 128, 3, 2);
+  p.ret('#c9b48a', 838, 217, 26, 144);
+  parque(p, 960, w, h);
+  // Faixa de pedestre
+  for (let y = 158; y < 200; y += 10) p.ret('#d8d4cc', rua + 35, y, 66, 5)
   for (let y = 6; y < h; y += 34) p.ret('#a39d91', rua, y, 28, 1);
-  for (let y = 10; y < h; y += 44) p.ret('#d9cfa0', w - 26, y, 4, 22);
+  for (let y = 10; y < h; y += 44) if (y < 130 || y > 205) p.ret('#d9cfa0', rua + 66, y, 4, 22);
   // Parede da direita com o portão aberto
-  p.ret('#1e4563', rua - 10, parede - 5, 12, 78).ret('#2c5f86', rua - 8, 44, 8, 100).ret('#1e4563', rua - 10, 300, 12, h).ret('#2c5f86', rua - 8, 302, 8, h);
+  p.ret(escura, rua - 10, parede - 5, 12, 78).ret(cor, rua - 8, 44, 8, 100).ret(escura, rua - 10, 300, 12, h).ret(cor, rua - 8, 302, 8, h);
   p.ret('#5c5a63', rua - 12, 146, 16, 6).ret('#8b8e96', rua - 12, 148, 16, 2).ret('#5c5a63', rua - 12, 296, 16, 6);
   for (let y = 153; y < 296; y += 12) p.ret('#e0a81c', rua - 8, y, 6, 6);
-  // Rodapé de baixo
-  p.ret('#1e4563', 0, h - 10, rua, 10).ret('#2c5f86', 0, h - 8, rua, 8);
+  pintarGaragem(p, rua, cor, escura);
   return p.pronto();
 }
 

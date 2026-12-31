@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { fundo, caixa, pecaNaMao, MOVEIS } from '../art/oficina';
-import { MECANICO, QUADRO, pessoa, type Direcao, type Visual } from '../art/personagens';
-import { desenharFusca } from '../art/fusca';
+import { mecanicoDe, QUADRO, pessoa, type Direcao, type Visual } from '../art/personagens';
+import { desenharFusca as fuscaComum } from '../art/fusca';
+import { fuscaDoDono } from '../art/garagem';
+import { arvore, bagageiro, banco, DESENHO, fachada, guincho, orelhao } from '../art/melhorias';
+import { estado } from '../core/estado';
 
 const DIRS: Direcao[] = ['baixo', 'lado', 'cima'];
 
@@ -9,7 +12,7 @@ const DIRS: Direcao[] = ['baixo', 'lado', 'cima'];
 export function texturaPessoa(cena: Phaser.Scene, chave: string, v: Visual): void {
   if (cena.textures.exists(chave)) cena.textures.remove(chave);
   const c = document.createElement('canvas');
-  c.width = QUADRO.w * 4; c.height = QUADRO.h * 6;
+  c.width = QUADRO.w * 4; c.height = QUADRO.h * 8;
   const g = c.getContext('2d')!;
   const t = cena.textures.addCanvas(chave, c)!;
   DIRS.forEach((d, i) => [false, true].forEach((carga, k) => ([0, 1, 2, 3] as const).forEach((f) => {
@@ -17,10 +20,21 @@ export function texturaPessoa(cena: Phaser.Scene, chave: string, v: Visual): voi
     g.drawImage(pessoa(v, d, f, carga), x, y);
     t.add(`${d}${carga ? '-carga' : ''}-${f}`, 0, x, y, QUADRO.w, QUADRO.h);
   })));
+  g.drawImage(pessoa({ ...v, fala: true }, 'baixo', 0), 0, 6 * QUADRO.h);
+  t.add('baixo-fala', 0, 0, 6 * QUADRO.h, QUADRO.w, QUADRO.h);
+  g.drawImage(pessoa({ ...v, fone: true }, 'baixo', 0), QUADRO.w, 6 * QUADRO.h); t.add('fone', 0, QUADRO.w, 6 * QUADRO.h, QUADRO.w, QUADRO.h);
+  g.drawImage(pessoa({ ...v, fone: true, fala: true }, 'baixo', 0), QUADRO.w * 2, 6 * QUADRO.h); t.add('fone-fala', 0, QUADRO.w * 2, 6 * QUADRO.h, QUADRO.w, QUADRO.h);
+  ([['tonto', { pisca: true }], ['cocar-0', { cocar: 0 }], ['cocar-1', { cocar: 1 }]] as [string, Partial<Visual>][]).forEach(([k, m], i) => { g.drawImage(pessoa({ ...v, ...m }, 'baixo', 0), i * QUADRO.w, 7 * QUADRO.h); t.add(k, 0, i * QUADRO.w, 7 * QUADRO.h, QUADRO.w, QUADRO.h); });
+  // Caiu sentado: o tronco desce e as pernas vêm para a frente
+  const x = 3 * QUADRO.w, y = 7 * QUADRO.h, corpo = pessoa({ ...v, pisca: true }, 'baixo', 0);
+  g.drawImage(corpo, 0, 0, QUADRO.w, 33, x, y + 9, QUADRO.w, 33); g.fillStyle = '#1d1519'; g.fillRect(x + 3, y + 37, 9, 9); g.fillRect(x + 14, y + 37, 9, 9);
+  g.fillStyle = v.calca; g.fillRect(x + 4, y + 36, 7, 5); g.fillRect(x + 15, y + 36, 7, 5); g.fillStyle = '#5a4448'; g.fillRect(x + 4, y + 40, 7, 5); g.fillRect(x + 15, y + 40, 7, 5);
+  t.add('sentado', 0, x, y, QUADRO.w, QUADRO.h);
   t.refresh();
 }
 /** Quatro quadros de roda girando, mais um com o farol aceso. */
-export function texturaFusca(cena: Phaser.Scene, cor: string): void {
+export function texturaFusca(cena: Phaser.Scene, cor: string, dono = false): void {
+  const desenharFusca = dono ? fuscaDoDono : fuscaComum;
   for (let i = 0; i < 4; i++) {
     const k = `fusca-${i}`;
     if (cena.textures.exists(k)) cena.textures.remove(k);
@@ -30,15 +44,23 @@ export function texturaFusca(cena: Phaser.Scene, cor: string): void {
   cena.textures.addCanvas('fusca', desenharFusca({ cor }));
 }
 
+/** Parede, letreiro e roupa do mecânico, conforme o perfil. */
+export function texturaOficina(cena: Phaser.Scene): void {
+  const p = estado.perfil, m = mecanicoDe(p);
+  if (cena.textures.exists('fundo')) cena.textures.remove('fundo');
+  cena.textures.addCanvas('fundo', fundo(p.cor, p.oficina));
+  texturaPessoa(cena, 'mecanico', m); texturaPessoa(cena, 'mecanico-sujo', { ...m, sujo: true }); texturaPessoa(cena, 'mecanico-sem', { ...m, bone: undefined });
+}
+
 export class BootScene extends Phaser.Scene {
   constructor() { super('boot'); }
   create(): void {
     void document.fonts.load('14px "Jersey 10"').catch(() => undefined).then(() => {
-      this.textures.addCanvas('fundo', fundo());
+      texturaOficina(this); for (const [k, f] of Object.entries({ bagageiro, guincho, arvore, banco, orelhao: () => orelhao(), 'orelhao-solto': () => orelhao(true), 'loja-casa': () => fachada('CASA & CIA', '#14406b', 'moveis'), 'loja-roupas': () => fachada('ROUPAS', '#8e2f35', 'roupas') })) this.textures.addCanvas(k, f());
+      for (const [k, f] of Object.entries(DESENHO)) this.textures.addCanvas(`m-${k}`, f());
       for (const [k, f] of Object.entries(MOVEIS)) this.textures.addCanvas(k, f());
       this.textures.addCanvas('caixa', caixa());
       this.textures.addCanvas('peca', pecaNaMao());
-      texturaPessoa(this, 'mecanico', MECANICO); texturaPessoa(this, 'mecanico-sujo', { ...MECANICO, sujo: true });
       this.scene.start('workshop');
     });
   }

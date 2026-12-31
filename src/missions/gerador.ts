@@ -90,11 +90,11 @@ function separaTeste(passos: Passo[]): Passo[] {
   });
 }
 
-interface Opcoes { queixaId?: string; causaId?: string; dificuldade?: Dificuldade; campanha?: MissaoCampanha; xpJogador?: number }
+interface Opcoes { queixaId?: string; causaId?: string; dificuldade?: Dificuldade; campanha?: MissaoCampanha; xpJogador?: number; /** Causas que a oficina ainda não atende. */ fora?: string[]; preferir?: string[] }
 
 export function gerarOS(o: Opcoes = {}): OrdemServico {
-  const q = o.queixaId ? DADOS.complaints.find((c) => c.id === o.queixaId)! : sorteia(DADOS.complaints.filter((c) => !c.boss));
-  const c = o.causaId ? q.causes.find((k) => k.id === o.causaId)! : sorteia(q.causes);
+  const q = o.queixaId ? DADOS.complaints.find((c) => c.id === o.queixaId)! : sorteia(DADOS.complaints.filter((c) => !c.boss && c.causes.some((k) => !o.fora?.includes(k.id))));
+  const c = o.causaId ? q.causes.find((k) => k.id === o.causaId)! : sorteia(q.causes.filter((k) => !o.fora?.includes(k.id)));
   const xpJ = o.xpJogador ?? 0;
   const dif = o.dificuldade ?? sorteia<Dificuldade>(xpJ < 250 ? ['facil', 'facil', 'media'] : xpJ < 700 ? ['facil', 'media', 'media', 'dificil'] : ['media', 'dificil', 'dificil', 'especialista']);
   const D = DADOS.difficulties[dif];
@@ -104,8 +104,10 @@ export function gerarOS(o: Opcoes = {}): OrdemServico {
   const testes = [teste('chave', c.key, true)];
   if (c.confirm && (dif !== 'facil' || c.confirmAlways)) testes.push(teste('confirma', c.confirm, false));
   testes.push(...triagem(q, c));
-  if (dura && outras.length) {
-    const s = outras[0].key;
+  // Com a luz da bateria acesa a carga está ruim em qualquer causa: medir carga nunca dá normal, então não serve de pista falsa.
+  const falsa = outras.find((k) => !(q.id === 'luz-bateria-acesa' && k.key.requires === 'running'));
+  if (dura && falsa) {
+    const s = falsa.key;
     testes.push(teste('enganoso', { ...s, result: 'Resultado dentro do esperado aqui: esse suspeito está inocente desta vez.', lesson: 'Descartar com teste é avançar: a mesma queixa tem causas diferentes em carros diferentes.', readingText: 'Dentro do esperado', reading: s.toolKind === 'multimetro' ? lerValor(s.expected) : undefined }, false));
   }
   if (dura && testes.length < 4) testes.push(teste('conjunto', bruto('bancada', 'Conferir o conjunto vizinho na bancada', 'Lanterna + olho', 'olho', 'any', 'O conjunto vizinho está utilizável, com desgaste normal. O defeito principal continua sendo o que o teste-chave apontou.', 'Em defeito difícil, confira o vizinho: peça nova em conjunto gasto dura pouco.', 'Conjunto utilizável'), false));

@@ -41,7 +41,7 @@ export interface Hipotese { id: string; nome: string; certa: boolean; retorno: s
 export interface Cliente {
   nome: string; camisa: string; calca: string; pele: string; cabelo: string; corCarro: string;
   /** Fala que começa com "> " é do mecânico. */
-  falas: string[]; despedida: string; espera?: string;
+  falas: string[]; despedida: string; espera?: string; vestido?: boolean;
 }
 
 /** Uma ordem de serviço completa. É serializável: vai inteira para o save. */
@@ -58,6 +58,16 @@ export interface OrdemServico {
   orcamento: number;
   xp: number;
   prazo: number;
+  /** Prazo antes do conforto da sala de espera. */
+  prazoBase?: number;
+  /** Cliente com pressa: prazo menor, paga mais. */
+  urgente?: boolean;
+  /** Veio por telefone. */
+  chamado?: boolean;
+  /** Esperou a vez na garagem. */
+  guardado?: boolean;
+  /** Treino no carro do próprio jogador (modo Meu Fusca). */
+  meu?: boolean;
   minTestes: number;
   testes: Teste[];
   hipoteses: Hipotese[];

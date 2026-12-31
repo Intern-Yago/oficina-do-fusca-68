@@ -1,3 +1,11 @@
+import { proximoPapo } from '../data/papo';
+import { clima } from './clima';
+import { alvoDe, CONQUISTAS, type Placar } from '../data/conquistas';
+import { MENSAGENS } from '../data/golpes';
+import { SECUNDARIAS, type SecId } from '../data/praca';
+import { inicial, vazio, type MeuFusca } from '../data/meuFusca';
+import { comentar, fama, limpaArroba, type MeuPost } from '../data/telefone';
+import { avaliar, custoPerfil, EXIGE, MELHORIAS, paciencia, PERFIL, PRESSA, rapidez, type Avaliacao, type MelhoriaId, type Perfil } from '../data/melhorias';
 import { alvoPsi, NOME_RODA, psiInicial, rodasDoPasso, rodasDoTeste, type Qual } from '../data/rodas';
 import { DADOS, item, type MissaoCampanha } from '../data';
 import { gerarOS, osDaCampanha } from '../missions/gerador';
@@ -17,11 +25,13 @@ export interface Trabalho {
   feitos: string[]; passo: number; pecas: PecaComprada[]; proxUid: number;
   gasto: number; tempo: number; errosDiag: number; errosCompra: number; dicas: number; descartadas: string[];
   comandos?: Comandos;
+  /** Estragos no reparo feito com a mão: rosca espanada, parafuso forçado. */
+  errosServico?: number;
   /** Pressão de cada roda, quais já foram medidas e quais já passaram pelo calibrador (`passo:roda`). */
   pneus?: { psi: Record<Qual, number>; medidos: Qual[]; calibrados: string[] };
 }
-export interface Resultado { nota: number; meta: number; estrelas: number; xp: number; lucro: number; descontos: { motivo: string; pontos: number; dica: string }[]; subiuNivel: boolean; os: OrdemServico; tempo: number; gasto: number }
-interface Progresso { xp: number; campanha: string[]; estrelas: Record<string, number>; concluidas: number; caderno: { titulo: string; pontos: string[]; checklist: string[]; seguranca: string }[]; checklist: Record<string, boolean>; som: boolean; /** Peças que o jogador já testou na bancada. */ provadas?: string[]; /** Entrega cujo resultado ainda não foi lido. */ resultado?: Resultado }
+export interface Resultado { nota: number; meta: number; estrelas: number; xp: number; lucro: number; /** Quanto entrou no caixa da oficina. */ guardou?: number; descontos: { motivo: string; pontos: number; dica: string }[]; subiuNivel: boolean; os: OrdemServico; tempo: number; gasto: number }
+interface Progresso { xp: number; campanha: string[]; estrelas: Record<string, number>; concluidas: number; caderno: { titulo: string; pontos: string[]; checklist: string[]; seguranca: string }[]; checklist: Record<string, boolean>; som: boolean; /** Peças que o jogador já testou na bancada. */ provadas?: string[]; /** Entrega cujo resultado ainda não foi lido. */ resultado?: Resultado; /** Últimas conversas de espera, para o cliente não se repetir. */ papos?: string[]; /** Lucro guardado, em reais. */ dinheiro?: number; itens?: MelhoriaId[]; perfil?: Perfil; avaliacoes?: Avaliacao[]; /** Rede social: seguidores, serviços publicados e a foto que ainda dá para publicar. */ seguidores?: number; posts?: MeuPost[]; /** Nome de usuário, frase do perfil, posts que curti e o que comentei neles. */ arroba?: string; bio?: string; curti?: string[]; comentei?: Record<string, string[]>; foto?: { titulo: string; cor: string }; /** Missões secundárias: passo atual (0 = parada) e quantas vezes terminou. */ sec?: Partial<Record<SecId, { passo: number; vezes: number }>>; ajudas?: number; resgates?: number; trotes?: number; amassado?: number; limpas?: number; prosas?: number; conquistas?: string[]; /** Mensagens do Foto68: abertas, e serviços entregues até o site voltar. */ msgs?: { id: string; fim?: 'clicou' | 'ignorou' }[]; foraDoAr?: number; /** Pedido da praça esperando, e segundos até o próximo. */ oferta?: SecId; /** Carro esperando a vez na garagem. */ fila?: OrdemServico; folga?: number; ultimaSec?: SecId; espertezas?: number; damas?: number; trucos?: number; ensopado?: number; tombos?: number; cochilos?: number; noites?: number; meuFusca?: MeuFusca }
 interface Save { versao: 1; progresso: Progresso; trabalho: Trabalho | null }
 
 const CHAVE = 'oficina-fusca-68:phaser';
@@ -60,6 +70,8 @@ class Estado extends EventTarget {
         if (s?.versao !== 1 || !s.progresso) continue;
         Object.assign(this.progresso, s.progresso);
         this.trabalho = s.trabalho?.os?.testes ? s.trabalho : null;
+        // Save de antes do caixa: paga os serviços já entregues.
+        if (this.progresso.dinheiro === undefined) this.progresso.dinheiro = Math.min(1500, this.progresso.concluidas * 60);
         return;
       } catch { /* save corrompido: tenta o backup */ }
     }
@@ -71,21 +83,165 @@ class Estado extends EventTarget {
       localStorage.setItem(CHAVE, JSON.stringify({ versao: 1, progresso: this.progresso, trabalho: this.trabalho } satisfies Save));
     } catch { /* navegador sem armazenamento: o jogo segue sem salvar */ }
     this.dispatchEvent(new Event('mudou'));
+    this.premiar();
   }
 
+  // --- Praça: missões secundárias e conquistas ---
+  sec(id: SecId): { passo: number; vezes: number } { return this.progresso.sec?.[id] ?? { passo: 0, vezes: 0 }; }
+  passoSec(id: SecId, passo: number): void { (this.progresso.sec ??= {})[id] = { passo, vezes: this.sec(id).vezes }; this.mudou(); }
+  terminarSec(id: SecId): number {
+    const P = this.progresso, v = SECUNDARIAS[id].premio; (P.sec ??= {})[id] = { passo: 0, vezes: this.sec(id).vezes + 1 };
+    if (id !== 'bone') { P.oferta = undefined; P.ultimaSec = id; P.folga = 150 + Math.random() * 150; }
+    if (id !== 'bone') P.ajudas = (P.ajudas ?? 0) + 1; P.dinheiro = this.dinheiro + v; this.mudou(); return v;
+  }
+  receber(n: number): void { this.progresso.dinheiro = this.dinheiro + n; this.mudou(); }
+  gastar(n: number): boolean { if (this.dinheiro < n) return false; this.progresso.dinheiro = this.dinheiro - n; this.mudou(); return true; }
+  contar(k: 'trotes' | 'amassado' | 'prosas' | 'damas' | 'trucos' | 'ensopado' | 'cochilos' | 'tombos'): void { this.progresso[k] = (this.progresso[k] ?? 0) + 1; this.mudou(); }
+  /** O cliente aceitou as desculpas: a avaliação sobe uma estrela, uma vez só. */
+  desculpar(nome: string): void { const a = this.progresso.avaliacoes?.find((x) => x.nome === nome); if (a && !a.conversado) { a.conversado = true; a.estrelas = Math.min(4, a.estrelas + 1); a.texto += ' (Editado: me chamou para conferir de graça. Ponto para ele.)'; this.mudou(); } }
+  placar(): Placar {
+    const P = this.progresso, s = P.sec ?? {};
+    return { concluidas: P.concluidas, tres: Object.values(P.estrelas).filter((n) => n === 3).length, campanha: P.campanha.length, totalCampanha: DADOS.campaign.length, chefoes: DADOS.campaign.filter((m) => m.boss && P.campanha.includes(m.id)).length, resgates: P.resgates ?? 0, ajudas: P.ajudas ?? 0,
+      sec: Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v!.vezes])), itens: this.itens.length, totalItens: Object.keys(MELHORIAS).length, seguidores: P.seguidores ?? 0, trotes: P.trotes ?? 0, amassado: P.amassado ?? 0, meuResolvidos: Object.values(P.meuFusca?.lista ?? {}).filter((k) => k.resolvido).length, limpas: P.limpas ?? 0, papos: P.prosas ?? 0, espertezas: P.espertezas ?? 0, damas: P.damas ?? 0, trucos: P.trucos ?? 0, ensopado: P.ensopado ?? 0, cochilos: P.cochilos ?? 0, tombos: P.tombos ?? 0, noites: P.noites ?? 0 };
+  }
+  private premiando = false;
+  private premiar(): void {
+    if (this.premiando) return;
+    const P = this.progresso, p = this.placar(), tem = P.conquistas ?? [], novas = Object.keys(CONQUISTAS).filter((k) => !tem.includes(k) && CONQUISTAS[k].de(p) >= alvoDe(CONQUISTAS[k], p));
+    if (!novas.length) return;
+    P.conquistas = [...tem, ...novas]; P.dinheiro = this.dinheiro + novas.reduce((s, k) => s + CONQUISTAS[k].premio, 0);
+    this.premiando = true; this.mudou(); this.premiando = false;
+    this.dispatchEvent(new CustomEvent('conquista', { detail: novas }));
+  }
+  // --- Mensagens do Foto68: algumas são golpe ---
+  get siteFora(): number { return this.progresso.foraDoAr ?? 0; }
+  private chegarMensagem(): void {
+    const P = this.progresso, m = (P.msgs ??= []); if (!this.itens.includes('celular') || m.some((x) => !x.fim) || Math.random() > 0.55) return;
+    const novas = Object.keys(MENSAGENS).filter((k) => !m.slice(-4).some((x) => x.id === k)), id = novas[Math.floor(Math.random() * novas.length)];
+    P.msgs = [...m, { id }].slice(-12);
+  }
+  responder(clicou: boolean): Resposta {
+    const P = this.progresso, a = P.msgs?.find((x) => !x.fim); if (!a) return nao('Nenhuma mensagem nova.');
+    const m = MENSAGENS[a.id]; a.fim = clicou ? 'clicou' : 'ignorou';
+    if (!m.golpe) { if (clicou) P.seguidores = (P.seguidores ?? 0) + 15; this.mudou(); return clicou ? sim(`${m.bom} ${m.sinal}`) : sim('Você ignorou. Desta vez a mensagem era boa: conta conhecida e endereço certo.'); }
+    if (!clicou) { P.espertezas = (P.espertezas ?? 0) + 1; this.mudou(); return sim(`Era golpe, e você não caiu! ${m.sinal}`); }
+    let perda = '';
+    if (m.estrago === 'dinheiro') { const v = Math.min(150, Math.round(this.dinheiro * 0.2)); P.dinheiro = this.dinheiro - v; perda = `Levaram R$ ${v} do caixa.`; }
+    else if (m.estrago === 'seguidores') { const v = Math.ceil((P.seguidores ?? 0) * 0.3); P.seguidores = (P.seguidores ?? 0) - v; perda = `Usaram sua conta para mandar propaganda e ${v} seguidores saíram.`; }
+    else { P.foraDoAr = 2; perda = 'O site da oficina saiu do ar. Ele volta depois de 2 serviços entregues.'; }
+    this.mudou(); return nao(`Era golpe! ${perda} ${m.sinal} Troque a senha e avise quem segue você.`);
+  }
+
+  /** Começa do zero, guardando o jogo atual para dar para voltar atrás. Sem a cópia, não apaga nada. */
+  zerar(): boolean {
+    try {
+      const atual = JSON.stringify({ versao: 1, progresso: this.progresso, trabalho: this.trabalho } satisfies Save);
+      localStorage.setItem(`${CHAVE}:antes`, atual);
+      const novo = JSON.stringify({ versao: 1, progresso: { xp: 0, campanha: [], estrelas: {}, concluidas: 0, caderno: [], checklist: {}, som: this.progresso.som }, trabalho: null } satisfies Save);
+      localStorage.setItem(CHAVE, novo); localStorage.setItem(`${CHAVE}:bak`, novo);
+      return true;
+    } catch { return false; }
+  }
+  /** O jogo de antes do último recomeço, se houver. */
+  anterior(): Progresso | null { try { const s = JSON.parse(localStorage.getItem(`${CHAVE}:antes`) ?? 'null') as Save | null; return s?.versao === 1 && s.progresso ? s.progresso : null; } catch { return null; } }
+  /** Troca o jogo atual pelo de antes do recomeço. O atual fica guardado no lugar dele. */
+  restaurar(): boolean {
+    try {
+      const antes = localStorage.getItem(`${CHAVE}:antes`); if (!antes || !this.anterior()) return false;
+      localStorage.setItem(`${CHAVE}:antes`, JSON.stringify({ versao: 1, progresso: this.progresso, trabalho: this.trabalho } satisfies Save));
+      localStorage.setItem(CHAVE, antes); return true;
+    } catch { return false; }
+  }
   proximaCampanha(): MissaoCampanha | undefined { return DADOS.campaign.find((m) => !this.progresso.campanha.includes(m.id)); }
   liberada(m: MissaoCampanha): boolean { return this.progresso.campanha.includes(m.id) || this.proximaCampanha()?.id === m.id; }
 
+  // --- Dinheiro, compras da oficina e personalização ---
+  get itens(): MelhoriaId[] { return this.progresso.itens ?? []; }
+  get dinheiro(): number { return this.progresso.dinheiro ?? 0; }
+  get perfil(): Perfil { return { ...PERFIL, ...this.progresso.perfil }; }
+  comprarMelhoria(id: MelhoriaId, frete = 0): Resposta {
+    const m = { ...MELHORIAS[id] }; m.preco += frete;
+    if (this.itens.includes(id)) return nao('Você já tem este na oficina.');
+    if (this.dinheiro < m.preco) return nao(`Faltam R$ ${m.preco - this.dinheiro}. O lucro de cada OS entregue vai para o caixa da oficina.`);
+    this.progresso.dinheiro = this.dinheiro - m.preco; this.progresso.itens = [...this.itens, id]; this.mudou();
+    return sim(`${m.nome}: já está montado na oficina.`);
+  }
+  meuFusca(): MeuFusca {
+    const m = (this.progresso.meuFusca ??= inicial());
+    if (!m.branco) { m.branco = true; if (m.cor === '#2e7d6b') m.cor = inicial().cor; } // saves de quando o padrão era verde
+    return m;
+  }
+  /** O próprio Fusca no box: tudo liberado, causa sorteada, sem dinheiro nem avaliação. */
+  treinarMeuFusca(queixaId: string): void {
+    const m = this.meuFusca(), os = gerarOS({ queixaId, dificuldade: 'media' }); (m.lista[queixaId] ??= vazio()).treinos++;
+    this.iniciar({ ...os, id: `meu-${os.id}`, meu: true, capitulo: 'Meu Fusca', cliente: { ...os.cliente, nome: 'Dono do Fusca', corCarro: m.cor, falas: [os.sintoma, '> É igual ao do meu carro. Vamos descobrir a causa desta vez.'], espera: 'Anote cada resultado. No carro de verdade a causa pode ser outra.', despedida: 'Agora é repetir com calma no carro de verdade.' } });
+  }
+  get fama(): number { return this.siteFora ? 0 : fama((this.progresso.avaliacoes ?? []).slice(0, 10).map((a) => a.estrelas), this.progresso.seguidores ?? 0); }
+  get arroba(): string { return this.progresso.arroba || limpaArroba(this.perfil.oficina) || 'minha.oficina'; }
+  mudarFoto68(nome: string, bio: string): Resposta {
+    const a = limpaArroba(nome);
+    if (a.length < 3) return nao('O nome precisa de pelo menos 3 letras ou números.');
+    this.progresso.arroba = a; this.progresso.bio = bio.trim().slice(0, 90); this.mudou();
+    return sim('Perfil atualizado.');
+  }
+  curtir(id: string): void { const P = this.progresso, c = P.curti ?? []; P.curti = c.includes(id) ? c.filter((x) => x !== id) : [...c, id]; this.mudou(); }
+  comentarPost(id: string, texto: string): boolean { const t = texto.trim().slice(0, 140); if (!t) return false; const c = (this.progresso.comentei ??= {}); c[id] = [...(c[id] ?? []), t].slice(-10); this.mudou(); return true; }
+  publicar(legenda = ''): Resposta {
+    const P = this.progresso, f = P.foto;
+    if (!this.itens.includes('celular')) return nao('Para publicar, você precisa de um celular.');
+    if (!f) return nao('Falta foto nova. Entregue um serviço de 3 estrelas.');
+    const curtidas = Math.round(12 + (P.seguidores ?? 0) * 0.4 + Math.random() * 30), novos = Math.round(8 + (P.seguidores ?? 0) * 0.06 + Math.random() * 14);
+    P.posts = [{ ...f, curtidas, id: `p${Date.now().toString(36)}`, texto: legenda.trim().slice(0, 140) || f.titulo, comentarios: comentar(DADOS.clientNames, P.seguidores ?? 0) }, ...(P.posts ?? [])].slice(0, 20); P.seguidores = (P.seguidores ?? 0) + novos; delete P.foto; this.mudou();
+    return sim(`Publicado! ${curtidas} curtidas e ${novos} seguidores novos.`);
+  }
+  /** Cliente que ligou. Com o motor morto, o guincho traz. Paga R$ 60 a mais pelo chamado. */
+  iniciarChamado(guincho: boolean): void {
+    const fora = Object.keys(EXIGE).filter((c) => !this.itens.includes(EXIGE[c]));
+    let os = gerarOS({ xpJogador: this.progresso.xp, fora, ...(guincho ? { queixaId: Math.random() < 0.5 ? 'nao-pega' : 'nao-gira-arranque' } : {}) });
+    for (let i = 0; !guincho && os.naoPega && i < 30; i++) os = gerarOS({ xpJogador: this.progresso.xp, fora });
+    this.iniciar({ ...os, chamado: true, orcamento: os.orcamento + 60 });
+  }
+  /** Socorro com o box ocupado: o guincho deixa o carro na garagem até chegar a vez. */
+  get fila(): OrdemServico | undefined { return this.progresso.fila; }
+  porNaFila(): void {
+    const os = gerarOS({ xpJogador: this.progresso.xp, queixaId: Math.random() < 0.5 ? 'nao-pega' : 'nao-gira-arranque' });
+    this.progresso.fila = { ...os, chamado: true, guardado: true, orcamento: os.orcamento + 60 }; this.mudou();
+  }
+  chamarFila(): boolean { const os = this.progresso.fila; if (!os || this.trabalho) return false; delete this.progresso.fila; this.iniciar(os); return true; }
+  /** A primeira escolha é de graça. */
+  custoDe(p: Perfil): number { return this.progresso.perfil ? custoPerfil(this.perfil, p) : 0; }
+  vestir(p: Perfil): Resposta {
+    const novo = { ...p, nome: p.nome.trim().slice(0, 14), oficina: p.oficina.trim().slice(0, 18) }, custo = this.custoDe(novo);
+    if (!novo.nome || !novo.oficina) return nao('Preencha o seu nome e o da oficina.');
+    if (custo > this.dinheiro) return nao(`Esta mudança custa R$ ${custo} e o caixa tem R$ ${this.dinheiro}.`);
+    this.progresso.dinheiro = this.dinheiro - custo; this.progresso.perfil = novo; this.mudou();
+    return sim('Ficou ótimo!');
+  }
+
   iniciar(os: OrdemServico): void {
+    const base = os.prazoBase ?? os.prazo; os = { ...os, prazoBase: base, prazo: Math.round(base * paciencia(this.itens)) };
     this.trabalho = { os, fase: 'chegando', chave: 'off', feitos: [], passo: 0, pecas: [], proxUid: 1, gasto: 0, tempo: 0, errosDiag: 0, errosCompra: 0, dicas: 0, descartadas: [] };
     this.mudou();
   }
   iniciarCampanha(m: MissaoCampanha): void { this.iniciar(osDaCampanha(m)); }
-  iniciarAvulsa(): void { this.iniciar(gerarOS({ xpJogador: this.progresso.xp })); }
+  iniciarAvulsa(): void { 
+    const fora = Object.keys(EXIGE).filter((c) => !this.itens.includes(EXIGE[c])), libera = Object.keys(EXIGE).filter((c) => this.itens.includes(EXIGE[c]));
+    // Equipamento novo atrai o serviço dele: uma em cada seis avulsas.
+    const q = libera.length && Math.random() < 1 / 6 ? DADOS.complaints.find((x) => x.causes.some((k) => k.id === libera[0])) : undefined;
+    const os = gerarOS({ xpJogador: this.progresso.xp, fora, ...(q ? { queixaId: q.id, causaId: libera[0] } : {}) });
+    if (this.progresso.concluidas > 2 && Math.random() < 0.2) { os.urgente = true; os.prazo = Math.round(os.prazo * 0.7); os.orcamento += 80; os.cliente.falas = [PRESSA[Math.floor(Math.random() * PRESSA.length)], ...os.cliente.falas]; }
+    this.iniciar(os);
+  }
   /** O mesmo serviço de novo. Vale estrela melhor, mas menos XP. */
   refazer(os: OrdemServico): void { this.iniciar({ ...os, refeita: true }); }
   /** O jogador leu o resultado. */
   lido(): void { if (this.progresso.resultado) { delete this.progresso.resultado; this.mudou(); } }
+  /** Conversa fiada com o cliente que espera no sofá. */
+  papo(sujo: boolean): string[] {
+    const t = this.trabalho!, P = this.progresso, p = proximoPapo({ nome: t.os.cliente.nome, espera: t.os.cliente.espera, vistos: P.papos ?? [], demorou: t.tempo > t.os.prazo * 0.6, sujo, ligado: t.chave === 'running' });
+    P.papos = [...(P.papos ?? []).filter((x) => x !== p[0]), p[0]].slice(-60); this.mudou();
+    return p;
+  }
   desistir(): void { this.trabalho = null; this.mudou(); }
   fase(f: Fase): void { if (this.trabalho) { this.trabalho.fase = f; this.mudou(); } }
 
@@ -138,13 +294,15 @@ class Estado extends EventTarget {
   faltaCalibrar(p: Passo): Qual[] { return rodasDoPasso(p).filter((q) => !this.pneus().calibrados.includes(`${p.id}:${q}`)); }
 
   // --- Investigação ---
+  /** Dá para começar este teste agora? */
+  podeTestar(x: Teste): Resposta { return this.chaveServe(x.requer) ?? sim(''); }
   testar(id: string): Resposta {
     const t = this.trabalho!, x = t.os.testes.find((k) => k.id === id)!;
     const trava = this.chaveServe(x.requer);
     if (trava) return trava;
     const rodas = this.faltaMedir(x);
     if (rodas.length) return nao(`Falta medir: ${listaRodas(rodas)}.`);
-    if (!t.feitos.includes(id)) { t.feitos.push(id); t.tempo += x.minutos; this.mudou(); }
+    if (!t.feitos.includes(id)) { t.feitos.push(id); t.tempo += Math.max(1, Math.round(x.minutos * rapidez(this.itens, x.estacao, x.peca))); this.mudou(); }
     return sim(x.resultado);
   }
   podeDiagnosticar(): Resposta {
@@ -224,7 +382,7 @@ class Estado extends EventTarget {
     if (!this.atende(p)) {
       const taxa = Math.round(i.price * 0.2), falta = this.faltando();
       t.pecas = t.pecas.filter((x) => x !== p); t.gasto -= i.price - taxa; t.errosCompra++; this.mudou();
-      return nao(`${i.name} não libera esta OS. ${falta.length ? `O diagnóstico pede: ${falta.map((f) => f.nome).join(' e ')}.` : 'Você já tem tudo o que o diagnóstico pede.'} Devolvida com taxa de ${reais(taxa)}.`);
+      return nao(`${i.name} não libera esta OS. ${falta.length ? `O diagnóstico pede: ${falta.map((f) => f.nome).join(' e ')}.` : 'Você já tem tudo o que o diagnóstico pede.'} A ficha da que você comprou diz: ${i.compat.detalhe.replace(/\.$/, '')}. Foi devolvida, com taxa de ${reais(taxa)}.`);
     }
     if (p.defeito) {
       p.defeito = false; p.local = 'caminho'; delete p.etapa; delete p.reprovada; this.mudou();
@@ -236,7 +394,10 @@ class Estado extends EventTarget {
 
   // --- Reparo ---
   passoAtual(): Passo | undefined { const t = this.trabalho; return t?.fase === 'reparo' ? t.os.passos[t.passo] : undefined; }
-  executarPasso(): Resposta {
+  /** Dá para começar o passo? Peças nas mãos, chave na posição e rodas conferidas. */
+  podePasso(): Resposta { const r = this.preparaPasso(); return 'usar' in r ? sim('') : r; }
+  estragou(): void { const t = this.trabalho; if (!t) return; t.errosServico = (t.errosServico ?? 0) + 1; t.tempo += 20; this.mudou(); }
+  private preparaPasso(): { usar: PecaComprada[] } | Resposta {
     const t = this.trabalho!, p = this.passoAtual()!;
     const usar: PecaComprada[] = [], rodas = this.faltaCalibrar(p);
     if (rodas.length) return nao(`Falta passar em: ${listaRodas(rodas)}.`);
@@ -246,9 +407,13 @@ class Estado extends EventTarget {
       usar.push(x);
     }
     const trava = this.chaveServe(p.requer);
-    if (trava) return trava;
-    usar.forEach((x) => { x.local = 'instalada'; });
-    t.passo++; t.tempo += 15;
+    return trava ?? { usar };
+  }
+  executarPasso(): Resposta {
+    const t = this.trabalho!, p = this.passoAtual()!, r = this.preparaPasso();
+    if (!('usar' in r)) return r;
+    r.usar.forEach((x) => { x.local = 'instalada'; });
+    t.passo++; t.tempo += Math.round(15 * rapidez(this.itens, p.estacao, p.peca));
     if (t.passo >= t.os.passos.length) t.fase = 'testeFinal';
     this.mudou();
     return sim(p.leituraTexto ?? p.detalhe);
@@ -264,32 +429,39 @@ class Estado extends EventTarget {
   entregar(): Resultado {
     const t = this.trabalho!, P = this.progresso, os = t.os;
     const atraso = Math.max(0, t.tempo - os.prazo);
-    const nota = Math.max(10, Math.round(100 - t.errosDiag * 15 - t.errosCompra * 8 - t.dicas * 3 - Math.min(20, atraso / 6)));
+    const nota = Math.max(10, Math.round(100 - t.errosDiag * 15 - t.errosCompra * 8 - t.dicas * 3 - (t.errosServico ?? 0) * 4 - Math.min(20, atraso / 6)));
     const vezes = (n: number, um: string, varios: string) => (n === 1 ? um : `${n} ${varios}`);
     const descontos = [
       { motivo: vezes(t.errosDiag, 'Um diagnóstico errado', 'diagnósticos errados'), pontos: t.errosDiag * 15, dica: 'Só feche a causa que um teste provou.' },
       { motivo: vezes(t.errosCompra, 'Uma peça errada comprada', 'peças erradas compradas'), pontos: t.errosCompra * 8, dica: 'Compare a ficha com o carro antes de pedir: voltagem, medida e aplicação.' },
       { motivo: vezes(t.dicas, 'Uma dica pedida', 'dicas pedidas'), pontos: t.dicas * 3, dica: 'Releia no caderno o resultado de cada teste antes de pedir.' },
+      { motivo: vezes(t.errosServico ?? 0, 'Um aperto forçado', 'apertos forçados'), pontos: (t.errosServico ?? 0) * 4, dica: 'Aperte até a faixa verde e solte. Rosca espanada custa peça e tempo.' },
       { motivo: `Atraso de ${atraso} min`, pontos: Math.round(Math.min(20, atraso / 6)), dica: 'Comece pelos testes ligados ao sintoma. Diagnóstico errado também gasta tempo.' },
     ].filter((d) => d.pontos > 0);
     const estrelas = nota >= 90 && t.tempo <= meta(os) ? 3 : nota >= 70 ? 2 : 1;
     const repetida = !!os.refeita || (!!os.campanhaId && P.campanha.includes(os.campanhaId));
     const xp = Math.round((os.xp * nota) / 100 / (repetida ? 4 : 1)), antes = nivel(P.xp).n;
-    P.xp += xp; P.concluidas++;
+    // Serviço mal feito rende menos: parte do lucro vira desconto para o cliente.
+    const guardou = os.meu ? 0 : Math.max(0, Math.round(((os.orcamento - t.gasto) * nota) / 100 / (repetida ? 4 : 1)));
+    P.dinheiro = this.dinheiro + guardou;
+    if (!repetida && !os.meu) P.avaliacoes = [{ rosto: { camisa: os.cliente.camisa, pele: os.cliente.pele, cabelo: os.cliente.cabelo }, cor: os.cliente.corCarro, ...avaliar(os.cliente.nome, os.titulo, estrelas, { diag: t.errosDiag, compra: t.errosCompra, forcado: t.errosServico ?? 0, atraso }) }, ...(P.avaliacoes ?? [])].slice(0, 40);
+    if (!os.meu) { if (clima.periodo === 'noite') P.noites = (P.noites ?? 0) + 1; if (os.chamado) { P.resgates = (P.resgates ?? 0) + 1; const g = this.sec('gatinho'); if (g.passo === 1) (P.sec ??= {}).gatinho = { ...g, passo: 2 }; } if (!t.errosDiag && !t.errosCompra) P.limpas = (P.limpas ?? 0) + 1; if (P.foraDoAr) P.foraDoAr--; this.chegarMensagem(); }
+    if (estrelas === 3 && !os.meu) P.foto = { titulo: os.titulo, cor: os.cliente.corCarro };
+    P.xp += xp; if (!os.meu) P.concluidas++;
     if (os.campanhaId) {
       if (!P.campanha.includes(os.campanhaId)) P.campanha.push(os.campanhaId);
       P.estrelas[os.campanhaId] = Math.max(P.estrelas[os.campanhaId] ?? 0, estrelas);
     }
     P.caderno = [{ ...os.caderno, checklist: os.checklist, seguranca: os.seguranca }, ...P.caderno.filter((c) => c.titulo !== os.caderno.titulo || c.pontos[0] !== os.caderno.pontos[0])].slice(0, 200);
     t.fase = 'saindo';
-    const r = { nota, meta: meta(os), estrelas, xp, lucro: os.orcamento - t.gasto, descontos, subiuNivel: nivel(P.xp).n > antes, os, tempo: t.tempo, gasto: t.gasto };
+    const r = { nota, meta: meta(os), estrelas, xp, lucro: os.orcamento - t.gasto, guardou, descontos, subiuNivel: nivel(P.xp).n > antes, os, tempo: t.tempo, gasto: t.gasto };
     P.resultado = r; this.mudou();
     return r;
   }
 
   objetivo(): string {
     const t = this.trabalho;
-    if (!t) return 'Box livre. Chame o próximo cliente no quadro de missões.';
+    if (!t) { if (this.fila) return `O carro de ${this.fila.cliente.nome} espera na garagem. Leve para o box.`; const s = (Object.keys(SECUNDARIAS) as SecId[]).find((k) => this.sec(k).passo > 0 && !(k === 'gatinho' && this.sec(k).passo === 1)); return s ? SECUNDARIAS[s].passos[this.sec(s).passo - 1] : this.proximaCampanha() ? 'Box livre. Chame o próximo cliente no quadro de missões.' : 'Campanha zerada! Chame um cliente aleatório ou passeie na praça.'; }
     const n = t.os.cliente.nome;
     switch (t.fase) {
       case 'chegando': return `${n} está chegando com o Fusca.`;

@@ -1,0 +1,71 @@
+# Plano do jogo — ideias aprovadas pelo dono
+
+Ordem combinada. Regra 10 (realismo) vale para tudo.
+
+**Já feito:** velas e platinado na mão com treino livre; caixa da oficina, TV, café, sofá, luz de ponto,
+elevador, alinhador e enfeites; orelhão, telefone fixo, celular, trotes e guincho; site com avaliações;
+Foto68 com perfil, curtidas e comentários; logo e cor própria em cada site; loja de móveis e de roupas a pé; personalização; recomeçar o save; conversa com texto aos poucos
+e assuntos por cliente; bagageiro com malas; óleo no chão, pneu cantando, aprendiz e cliente com pressa;
+Meu Fusca com treino, roteiro e anotações; garagem ao lado da oficina com o Fusca branco do Pão de Mel da Poli,
+o guincho e a vaga de fila; praça com gente, clientes conhecidos, conversa com opções, dama, truco, quadra e
+missões secundárias (uma por vez); conquistas em abas; golpes no Foto68; dia, noite e chuva, com o mecânico
+molhado; mais móveis; menu de pausa novo; o jogo continua depois da campanha.
+
+Testes no carro feitos com a mão, com cada ferramenta; defeito visível na peça ruim da bancada; multímetro que
+acompanha o acelerador; menu de pausa que congela o jogo.
+
+**Próximas, pedidas pelo dono:** conversar com o cliente quando há mais de um caminho (ele escolhe, ou fica em dúvida
+e a escolha é do mecânico); limpar a oficina e cliente que reclama da sujeira; conversas variadas na praça; festa
+à noite com globo de luz; truco por diversão ou apostado, conforme a personalidade de quem está na mesa; o mecânico
+entra no guincho, dirige até a pessoa e traz o carro; o Fusca do dono com uso de verdade (passear, ir ao socorro, levar
+peça), e o modo Meu Fusca mais fácil de achar.
+
+**Falta:** roda em cruz, correia, sangria e óleo na mão; socorro na rua
+(cena fora da oficina); trocar o carro do mecânico; serviço mal feito que volta e cliente que esconde o que
+fez; cachorro, rádio tocando; missões de compra de Fusca e de dois defeitos juntos; foto nas anotações do
+Meu Fusca.
+
+1. **Reparo na mão**: escolher a ferramenta, tirar, regular e apertar no ponto. Feito: velas e platinado,
+   com treino livre no quadro. Próximos: roda em cruz, correia, sangria (com ajudante no pedal), óleo.
+   Depois, multímetro de arrastar também no carro.
+2. **Dinheiro que serve para algo**: o lucro das OS fica guardado e compra melhorias da oficina.
+   - Utilidade: TV e sofá melhor (o cliente aguenta mais demora), café (idem), elevador, lâmpada de ponto, compressor.
+   - Decoração: só enfeite.
+3. **Telefone e socorro na rua**: começa com o orelhão do outro lado da rua tocando; depois compra o
+   telefone fixo; depois o celular. No socorro só vale a caixa de ferramentas; alguns casos pedem guincho.
+   - No orelhão, só uma parte das ligações é para a oficina. O resto é trote, engano ou alguém
+     procurando outra pessoa. Quanto mais fama a oficina tem, maior a parte que é cliente de verdade.
+   - Com o telefone fixo os clientes ligam direto, sem trote do orelhão.
+   - Só quando tiver o fixo E o celular: o mecânico cansa do orelhão tocando e deixa o fone fora do
+     gancho, pendurado. Vira detalhe do cenário e ele não toca mais.
+4. **Internet**: no PC, o site da oficina com avaliações e reclamações que dependem do serviço feito.
+   Rede social fictícia: dá para ver a dos outros no PC, mas ter a sua exige o celular.
+5. **Carro do mecânico**: começa com um velho e troca por melhores.
+6. **Meu Fusca**: garagem com o carro real do dono e os defeitos dele; pratica no jogo, faz no carro e
+   marca como resolvido, com anotação.
+7. **Consequência**: serviço mal feito volta, bem feito traz indicação. Cliente que esconde o que fez.
+8. **Vida**: cachorro, rádio, dia e noite, chuva, reações do cliente, mais cenas de erro.
+9. **Missões**: revisão antes de viagem, avaliar um Fusca antes da compra, dois defeitos ao mesmo tempo.
+10. **Conversa viva**: texto que vai aparecendo e bonecos falando (Espaço completa), animação do mecânico
+    atendendo o telefone, e cliente em espera com assuntos variados: o carro, a oficina (decoração, demora,
+    avaliações, site, rede social) e histórias próprias de cada personagem.
+11. **Fuscas variados**: de vez em quando um com bagageiro no teto e malas.
+12. **Personalizar**: ao começar um save novo, escolher de graça o nome e o visual do mecânico, o nome e a
+    cor da oficina (o letreiro muda junto). Depois disso, roupa nova, trocar nome ou cor custa dinheiro
+    ganho nas OS. Quem já tem save antigo recebe a primeira escolha de graça.
+13. **PC com várias lojas**: além da Peças do Zé, uma de móveis e eletrônicos (TV, sofá, café, rádio), uma de
+    ferramentas, uma de roupas, a companhia telefônica e o guincho. Todas fictícias.
+    Móveis e roupas também são lojas físicas: dá para pedir pelo PC (entrega na porta) ou sair da
+    oficina e visitar a vizinhança a pé.
+14. **Chegada e saída com personalidade**: carro muito ruim pinga óleo no chão; na saída alguns cantam pneu.
+    Quem está aprendendo a dirigir passa do box ou para antes e tenta arrumar. Cliente agoniado para de
+    qualquer jeito e pede serviço urgente (prazo menor, paga mais).
+15. **Alinhador**: compra que libera o serviço de alinhamento. No modo Meu Fusca tudo já vem liberado:
+    lá é instrução em forma de jogo.
+
+16. **Praça**: pedidos aparecem de vez em quando, nunca todos juntos. Chuva: menos gente e guarda-chuvas.
+    Noite: a turma da noite, alguém dormindo no banco. Crianças jogam bola e pega-pega e às vezes trombam.
+17. **Golpes**: link estranho no Foto68 custa dinheiro, seguidores ou o site fora do ar. Os sinais são reais.
+18. **Fila**: socorro com o box ocupado fica na garagem esperando a vez.
+
+Publicação: o dono autorizou subir para o GitHub quando este plano estiver pronto.

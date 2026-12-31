@@ -3,8 +3,8 @@
 // `a` e `b` são pontos na foto da peça (56x40): ponta vermelha/positivo e preta/negativo.
 // Confira os pontos em /arte.html?v=4.
 
-export type Ferramenta = 'olho' | 'mao' | 'multimetro' | 'bateria' | 'regua' | 'ar' | 'agua';
-export const NOME_FERRAMENTA: Record<Ferramenta, string> = { olho: 'Olho e luz boa', mao: 'Mãos', multimetro: 'Multímetro', bateria: 'Bateria 12 V com fusível', regua: 'Régua ou paquímetro', ar: 'Ar com manômetro', agua: 'Água com sabão' };
+export type Ferramenta = 'olho' | 'mao' | 'multimetro' | 'bateria' | 'regua' | 'ar' | 'agua' | 'calibre' | 'caneta' | 'ouvido' | 'pe' | 'chave' | 'faisca';
+export const NOME_FERRAMENTA: Record<Ferramenta, string> = { olho: 'Olho e luz boa', mao: 'Mãos', multimetro: 'Multímetro', bateria: 'Bateria 12 V com fusível', regua: 'Régua ou paquímetro', ar: 'Ar com manômetro', agua: 'Água com sabão', calibre: 'Calibre de lâminas', caneta: 'Lâmpada de teste', ouvido: 'Estetoscópio de mecânico', pe: 'Pé no pedal', chave: 'Chave', faisca: 'Testador de faísca' };
 type Pt = [number, number];
 export interface Etapa {
   f: Ferramenta; faz: string; bom: string; ruim: string;
@@ -24,7 +24,7 @@ const passa = v(0.1, OL, 'Ω');
 // ---------- testes que se repetem ----------
 const correia = (): Etapa[] => [
   R('Leia a medida gravada na correia e compare com a velha, esticando as duas lado a lado.', 'Mesma largura e mesmo comprimento.', 'Mais comprida não estica. Mais curta não entra ou força o rolamento.', { a: [10, 20], b: [46, 20] }),
-  H('Dobre a correia ao contrário com a mão, em toda a volta, procurando rachadura.', 'Borracha macia, sem trinca nem fio solto.', 'Trincas na parte de dentro: correia velha de estoque, vai arrebentar.', { a: [28, 36], fx: 'mexe' }),
+  H('Dobre a correia ao contrário com a mão, em toda a volta, procurando rachadura.', 'Borracha macia, sem trinca nem fio solto.', 'Trincas claras na parte de dentro: correia velha de estoque, vai arrebentar.', { a: [28, 36], fx: 'mexe' }),
 ];
 const cabo = (nome: string): Etapa[] => [
   O(`Estique o ${nome} e olhe as pontas, a capa e o comprimento ao lado do velho.`, 'Mesmo comprimento, pontas firmes, capa sem amassado.', 'Ponta frouxa ou capa amassada: não monte.', { a: [47, 31] }),
@@ -232,7 +232,7 @@ export const PROVAS: Record<string, Etapa[]> = {
     A('Encaixe a agulha na sede, com a ponta para cima, e sopre pela entrada.', 'Fechada, não passa ar. Aberta, passa.', 'Vaza fechada: o carburador vai transbordar.', { a: [46, 12] }),
   ],
   'junta-base-carb': [
-    O('Ponha a junta sobre a base do carburador.', 'Furo central e parafusos batem.', 'Se sobra papel dentro do furo, atrapalha a mistura.', { a: [28, 20] }),
+    O('Ponha a junta sobre a base do carburador.', 'Furo central e parafusos batem.', 'Sobra papel dentro do furo central: atrapalha a mistura.', { a: [28, 20], pega: true }),
     R('Encoste uma régua na base do carburador e olhe contra a luz.', 'Sem luz passando: base plana, a junta vai vedar.', 'Base empenada puxa ar falso mesmo com junta nova.', { a: [12, 20], b: [44, 20] }),
   ],
   'filtro-ar': [
@@ -242,7 +242,7 @@ export const PROVAS: Record<string, Etapa[]> = {
   // ---------- motor ----------
   'oleo-motor': [
     O('Leia o rótulo: a viscosidade tem que ser a do manual do seu motor. Confira lacre e validade.', 'Especificação certa e lacre inteiro.', 'Lacre rompido: não dá para saber o que tem dentro.', { a: [28, 23] }),
-    O('Pingue uma gota num papel branco.', 'Dourado e limpo.', 'Escuro, leitoso ou com cheiro de queimado: não use.', { a: [28, 6] }),
+    O('Pingue uma gota num papel branco.', 'Dourado e limpo.', 'Leitoso ou escuro: não use.', { a: [28, 6] }),
   ],
   'junta-tampa-valvula': [
     encaixe('na tampa de válvulas', 'Assenta no canal, sem sobrar nem faltar.', 'Encolhida: vaza na primeira esquentada.'),
@@ -345,7 +345,7 @@ export const PROVAS: Record<string, Etapa[]> = {
   'kit-rodas-15-5x205-larga': [
     furos5x205,
     R('ET: da face que encosta no cubo até a borda de dentro, menos metade da largura total.', '121 − 89 = ET 32.', 'ET muito menor joga a roda para fora.', { v: v(121, 95, 'mm', 0), a: [10, 20], b: [28, 20] }),
-    O('Leia 195/60 R15 nos quatro pneus.', 'Diâmetro total perto do original.', 'Outro perfil muda o velocímetro.', { a: [28, 3] }),
+    O('Leia 195/60 R15 nos quatro pneus.', 'Diâmetro total perto do original.', 'Veio 205/70: outro perfil muda o velocímetro.', { a: [28, 3] }),
   ],
   'kit-aro17-adaptador-4x100': [
     R('Roda de 4 furos: meça do centro de um furo ao centro do furo oposto.', '100 mm: é 4x100.', '108 mm é 4x108. Não use parafuso torto para compensar.', { v: v(100, 108, 'mm', 0), a: [23, 15], b: [23, 25], pega: true }),

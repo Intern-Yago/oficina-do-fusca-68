@@ -21,10 +21,25 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Teste de peça na bancada: passos e pontos em `src/data/provas.ts`, desenho em `src/art/mesa.ts`,
   arrastar em `src/ui/mesaViva.ts`, escalas do multímetro em `src/core/multimetro.ts`.
   Confira os pontos em `/arte.html?v=4&p=0` (até `p=4`; `&antes` mostra as marcas).
+- Defeito da peça nova tem que aparecer no desenho: `src/art/defeitos.ts`. Texto e desenho sempre combinam.
+- Teste no carro com a mão (ferramenta, pontos, leitura): `src/data/naMao.ts`, usa a mesma `MesaViva` da bancada.
+  Tensão com o motor ligado segue o giro: `src/core/carga.ts`. Pista falsa nunca contradiz o defeito (`falsa` no gerador).
+- Pausa congela tudo: `ui.pausado` e `congelar()` na cena.
 - Primeiro olhar por causa (freio, rodas, câmbio, motor): `src/data/triagem.ts`. Volta de teste na rua:
   `src/ui/volta.ts`. Água no para-brisa: `src/core/agua.ts`.
 - Teste feito mexendo no carro (ouvir, vareta, alerta e setas) conta sem o botão: `src/core/natural.ts`.
 - Pneus são medidos e calibrados um por um, estepe junto: `src/data/rodas.ts` e `estado.pneus()`.
+- Plano aprovado pelo dono, em ordem: `docs/PLANO.md`.
+- Reparo com a mão: passos em `src/data/reparos.ts`, desenho `src/art/reparo.ts`, gestos `src/ui/reparoVivo.ts`.
+- Caixa da oficina, compras, perfil, avaliações e jeito de dirigir: `src/data/melhorias.ts` (desenhos em `src/art/melhorias.ts`).
+  Telefone, trotes e rede social fictícia: `src/data/telefone.ts`. Conversa de espera: `src/data/papo.ts`.
+- Modo Meu Fusca (defeitos reais do dono, tudo liberado, sem dinheiro): `src/data/meuFusca.ts`.
+- Praça: gente, pedidos e bichos em `src/scenes/praca.ts`, falas em `src/data/praca.ts`; um pedido por vez (`ofertar`).
+  Dama e truco: regras em `src/core/damas.ts` e `truco.ts`, tela em `src/ui/partida.ts`. Conquistas: `src/data/conquistas.ts`.
+- Dia, noite e chuva: relógio em `src/core/clima.ts`, desenho e roupa molhada em `src/scenes/tempo.ts`.
+- Garagem e adesivo do Fusca do dono: `src/art/garagem.ts`. Carro na fila: `estado.fila`. Golpes: `src/data/golpes.ts`.
+- Logos e cores dos sites do PC: `src/art/sites.ts`. Ícones do menu: `src/art/icones.ts`.
+- O mundo tem a rua e a pracinha à direita: `MUNDO` em `src/art/oficina.ts`. Carros viram na esquina: `daRua`/`praRua`.
 - Cenas curtas depois do serviço: quando em `src/core/cenas.ts`, desenho em `src/scenes/encenar.ts`.
   Tampa da frente `src/art/tampa.ts`, vareta `src/art/vareta.ts`, carros da rua `src/art/transito.ts`.
 - O servidor de desenvolvimento não recarrega a página sozinho (`hmr: false`): atualize com F5.

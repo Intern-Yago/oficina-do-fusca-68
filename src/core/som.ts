@@ -4,10 +4,11 @@ import { estado } from './estado';
 // Motor, arranque, buzina, ferramentas, seta e limpador são gravações reais
 // (public/assets/audio/CREDITOS.md). Só interface e avisos são sintetizados; o
 // sintetizado também cobre a gravação que ainda não carregou.
+let pausado = false;
 let ctx: AudioContext | null = null, saida: GainNode | null = null;
 
 function audio(): AudioContext | null {
-  if (!estado.progresso.som) return null;
+  if (!estado.progresso.som || pausado) return null;
   try {
     if (!ctx) { ctx = new AudioContext(); saida = ctx.createGain(); saida.gain.value = 0.7; saida.connect(ctx.destination); void carregar(ctx); }
     if (ctx.state === 'suspended') void ctx.resume();
@@ -52,8 +53,11 @@ function toca(n: Gravacao, vol = 1, atraso = 0, tom = 1): number {
   return b.duration / tom;
 }
 export const som = {
+  /** Com o jogo em pausa nada toca; ao voltar, o motor segue de onde estava. */
+  pausar(p: boolean): void { pausado = p; if (ctx) void (p ? ctx.suspend() : ctx.resume()); },
   clique: () => nota(660, 0.05, 'square', 0, 0.025),
-  fala: () => nota(420 + Math.random() * 120, 0.05, 'square', 0, 0.02),
+  /** Uma sílaba. `tom` é a voz de quem fala. */
+  fala: (tom = 440) => nota(tom * (0.92 + Math.random() * 0.2), 0.045, 'triangle', 0, 0.045),
   borrifo: () => { ruido(0.16, 5200, 'highpass', 0, 0.16); ruido(0.05, 1400, 'bandpass', 0, 0.12); },
   tampa: (abre: boolean) => { if (abre) { ruido(0.04, 1500, 'bandpass', 0, 0.4); nota(310, 0.5, 'triangle', 0.06, 0.02, 420); } else { ruido(0.14, 260, 'lowpass', 0.5, 0.9); ruido(0.05, 1300, 'bandpass', 0.52, 0.3); } },
   tosse: () => { ruido(0.09, 800, 'bandpass', 0, 0.5); nota(170, 0.09, 'sawtooth', 0, 0.05, 110); ruido(0.12, 650, 'bandpass', 0.17, 0.4); nota(150, 0.1, 'sawtooth', 0.17, 0.04, 90); },
@@ -65,6 +69,8 @@ export const som = {
   passaCarro: () => { ruido(1.6, 240, 'lowpass', 0, 0.1); },
   buzinaRua: () => { nota(392, 0.16, 'square', 0, 0.03); nota(392, 0.3, 'square', 0.24, 0.03); },
   suspiro: () => { ruido(0.55, 900, 'bandpass', 0, 0.22); ruido(0.4, 500, 'lowpass', 0.12, 0.12); },
+  /** Pneu cantando: chiado agudo com um apito que desce. */
+  pneu: (dur = 0.7) => { ruido(dur, 2600, 'bandpass', 0, 0.35); nota(1150, dur, 'sawtooth', 0, 0.03, 760); nota(1320, dur * 0.8, 'triangle', 0.03, 0.03, 880); },
   amassou: () => { ruido(0.1, 500, 'lowpass', 0, 0.6); nota(240, 0.22, 'sine', 0.02, 0.16, 60); },
   desamassou: () => { nota(180, 0.28, 'triangle', 0, 0.14, 720); nota(720, 0.18, 'triangle', 0.26, 0.08, 430); },
   passo: () => ruido(0.05, 600, 'lowpass', 0, 0.05),
@@ -73,6 +79,7 @@ export const som = {
   pista: () => { nota(880, 0.12, 'square', 0, 0.04); nota(1174, 0.14, 'square', 0.13, 0.04); },
   chave: () => { if (toca('alavanca', 0.7)) return; ruido(0.03, 4000, 'highpass', 0, 0.12); nota(1200, 0.03, 'square', 0, 0.03); },
   ferramenta: () => { const n = sorteio(3); if (toca(`catraca-${n + 1}` as Gravacao, 0.9, 0, 0.94 + Math.random() * 0.12)) return; for (let i = 0; i < 5; i++) ruido(0.03, 3500, 'highpass', i * 0.07, 0.09); },
+  telefone: () => { for (let i = 0; i < 12; i++) nota(i % 2 ? 1180 : 1420, 0.05, 'square', i * 0.05, 0.03); },
   campainha: () => { nota(1568, 0.16, 'sine', 0, 0.09); nota(1318, 0.3, 'sine', 0.2, 0.09); },
   caixa: () => ruido(0.12, 420, 'lowpass', 0, 0.3),
   dinheiro: () => { nota(1318, 0.09, 'square', 0, 0.04); nota(1760, 0.16, 'square', 0.09, 0.04); },
@@ -89,7 +96,19 @@ export const som = {
   /** Como este motor soa: bom, engasgando, lenta caindo, correia chiando ou escape furado. */
   jeito(j: SomMotor): void { jeito = j; },
   giro: (): number => giro,
+  /** Chuva contínua. `vol` 0 desliga; `dentro` abafa o som pelo telhado. */
+  chuva(vol: number, dentro: boolean): void {
+    if (!estado.progresso.som || (!vol && !gotas)) { if (gotas) gotas.g.gain.value = 0; return; }
+    const a = audio(); if (!a) return;
+    if (!gotas) {
+      const n = a.sampleRate * 3, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const s = a.createBufferSource(), q = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; s.loop = true; q.type = 'lowpass'; g.gain.value = 0; s.connect(q).connect(g).connect(saida!); s.start(); gotas = { q, g };
+    }
+    gotas.g.gain.setTargetAtTime(vol * (dentro ? 0.05 : 0.09), a.currentTime, 0.4); gotas.q.frequency.setTargetAtTime(dentro ? 700 : 3200, a.currentTime, 0.3);
+  },
+  trovao: () => { ruido(1.8, 160, 'lowpass', 0, 0.8); ruido(1.1, 90, 'lowpass', 0.4, 0.7); },
 };
+let gotas: { q: BiquadFilterNode; g: GainNode } | null = null;
 
 const sorteio = (n: number) => Math.floor(Math.random() * n);
 
