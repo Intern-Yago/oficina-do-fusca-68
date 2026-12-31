@@ -13,7 +13,7 @@ Abra o `index.html` no navegador ou acesse a versão publicada no GitHub Pages.
 O protótipo jogável está em `index.html` (publicado no GitHub Pages).
 A base do jogo novo — Vite + TypeScript + Phaser 3 — vive em `src/`,
 com assets em `public/assets/`. Comece por `CLAUDE.md`, `docs/GDD.md`,
-`docs/MCP.md` e `docs/ASSETS.md`.
+`docs/MCP.md`, `docs/SKILLS.md` e `docs/ASSETS.md`.
 
 ```bash
 npm install

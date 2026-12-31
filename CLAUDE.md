@@ -53,6 +53,14 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 Ver docs/MCP.md (GitHub, Playwright, Chrome DevTools, Context7, PixelLab,
 Aseprite, ElevenLabs). Chaves só em .env local, nunca commitadas.
 
+## Skills recomendadas
+Ver docs/SKILLS.md (awesome-gamedev-agent-skills: router, phaser-core,
+web-game-playtest; game-creator: phaser, add-assets, add-feature).
+Instale a partir da fonte, não copie skill de terceiro para cá.
+For any game-development task, load the `router` skill first and follow the
+skill it points to — sem passar por cima das regras deste arquivo.
+Este projeto é Phaser 3.90: adapte exemplo de Phaser 4, não migre sem pedir.
+
 ## Prioridades de migração
 1. Oficina + movimento/câmera/colisão + diálogo + 1 missão completa ponta a ponta.
 2. Loja + caixa na porta + bancada + carregar peças + instalação.
