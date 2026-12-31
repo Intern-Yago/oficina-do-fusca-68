@@ -54,7 +54,16 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Tela inicial viva e cenas da abertura: `src/ui/vitrine.ts`. Histórias, visitas, lembranças e tutorial: `src/data/vidas.ts` (`estado.visita`, `estado.receberVisita()`), arte em `src/art/lembrancas.ts`.
 - Copa Besouro: provas, equipe e panes reais em `src/data/corrida.ts`, pista e box em `src/ui/corrida.ts`, regras em `estado.copa`, `podeCorrer()`, `largar()` e `chegada()`.
 - Serviços especiais: `src/data/especiais.ts`; dois defeitos no mesmo carro usam `os.segundo` (`osEspecial()` no gerador, troca em `estado.testeFinal()`). Uma estrela volta em garantia (`progresso.garantia`).
+- Troca de turno na praça: ninguém some nem brota, `trocar()` em `src/scenes/praca.ts` faz a gente ir e vir andando (o cochilo e o recarregar usam `povoar()`). A chave do Marcão: `estado.olharChave()`.
+- As lojas da rua fecham à noite (`lojaAberta` na cena); as online, nunca.
+- Personalizar o boneco só na Chein, a loja de roupas (a pé na praça, pelo PC ou pelo celular); nunca no menu de pausa.
+- Na Chein, tocar na roupa só prova (`rasc.veste`, `estado.provando()`); quem cobra é o Confirmar (`estado.vestir()`).
 - Roupas compradas: `src/data/roupas.ts`, `perfil.veste`, desenho em `pessoa()`. Caramelo: `src/art/cao.ts` e `estado.cao`.
+- Preço do visual: cor de roupa, boné e cabelo é grátis; pagam roupa nova, nome novo e pintura (`TAXA`). A abertura (`ui.batizar`) é sempre grátis, com nomes sugeridos.
+- Cachorro: `src/data/pet.ts` (loja Pedigree, graus de amizade, faro), cena em `src/scenes/cao.ts`, `estado.cuidar()`, `farejar()`, `caixaLeve()`. O faro dá pista real, nunca a causa. A Pedigree só abre depois da adoção.
+- PC abre na página inicial (`ui.pc()`, nomes em `SITES`); site novo entra ali, não em abas.
+- Bilhete abre na tela (`ui.bilhete()`); ligação e mensagem do celular abrem no aparelho (`fone.receber()`), nunca na fala do rodapé. Mochila: `src/art/mochila.ts`.
+- Fogo na praça: o relógio só corre depois do primeiro passo; se falhar, o carro pode virar serviço (`estado.trazerQueimado()`, `os.queimado`, chega de guincho e só liga depois do conserto).
 - Correrias (fôlego e agachar com C ou Ctrl): regras em `src/data/correrias.ts`, cena em `src/scenes/correria.ts`, `estado.correria`. O primeiro carro não tem relógio (`semRelogio`).
 - Celular do jogador (tecla F): aparelho e câmera em `src/ui/celular.ts`, ligações, encontros e temporada da Copa em `src/data/celular.ts`; agenda em `estado.marcar()` e `estado.olharAgenda()`. A foto sai do jogo por `src/scenes/fotografar.ts`.
 - Site da Copa, igual no PC e no celular: `src/ui/copa.ts` (libera com `estado.inscreverCopa()`).

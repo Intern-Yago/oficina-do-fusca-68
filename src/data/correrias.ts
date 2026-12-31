@@ -9,7 +9,7 @@ export const CORRERIAS: Record<CorreriaId, Correria> = {
     dica: 'Andando não dá tempo. Correndo sem parar, você cansa e fica arfando. Corra, ande um pouco para respirar e corra de novo.',
     passos: ['Pegue o extintor na parede da oficina, ao lado da bancada.', 'Leve o extintor até o Fusca, no fundo da praça!'],
     fim: ['Apagou! Rapaz, eu já estava vendo a coisa feia.', '> Foi a mangueira de gasolina. Ressecou, pingou no motor quente e pegou.', 'E dá para saber antes?', '> Dá. Cheiro de gasolina no carro parado é aviso. Mangueira dura ou rachada, troca na hora.'],
-    falhou: ['Os bombeiros chegaram e apagaram. Ninguém se machucou, mas o motor vai dar trabalho.', '> O importante é que todo mundo ficou longe.'],
+    falhou: ['Os bombeiros chegaram e apagaram. Ninguém se machucou, mas o motor vai dar trabalho.', '> O importante é que todo mundo ficou longe.', 'E o dono está ali, desolado. Será que esse carro ainda tem jeito?'],
     fica: 'Olhe as mangueiras de gasolina e as abraçadeiras do seu Fusca. Tenha extintor na validade. Fogo alto: não chegue perto, afaste todos e ligue 193.',
   },
   roda: {

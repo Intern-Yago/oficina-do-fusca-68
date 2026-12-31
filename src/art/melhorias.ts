@@ -1,3 +1,5 @@
+import { escreve, larg } from './letras';
+import { canvas } from './pixel';
 import { Pincel } from './pincel';
 import type { MelhoriaId } from '../data/melhorias';
 const O = '#1d1519', G = '#3d383f', M = '#5c5a63', C = '#8b8e96', L = '#c3c8cc', B = '#f2f1e6', AM = '#ffc629', VM = '#c2272d', MD = '#6e4a35', MC = '#8a5f42';
@@ -36,13 +38,21 @@ export function orelhao(solto = false): HTMLCanvasElement {
 }
 export const fixo = (): HTMLCanvasElement => new Pincel(20, 26).ret('#e8dfc6', 3, 5, 14, 19, 2).ret(VM, 1, 2, 18, 5, 2).circ(B, 10, 15, 5).circ(M, 10, 15, 2).pronto(O);
 /** Fachada de loja da vizinhança, com porta no meio. */
-export function fachada(nome: string, cor: string, vitrine: 'moveis' | 'roupas'): HTMLCanvasElement {
-  const p = new Pincel(104, 84).ret('#cfc6ae', 0, 0, 104, 84).ret('#b3a98f', 0, 78, 104, 6).ret(cor, 4, 6, 96, 18, 2).texto(B, nome, 52, 15, 16);
+export function fachada(nome: string, cor: string, vitrine: 'moveis' | 'roupas' | 'pet', fechada: '' | 'FECHADO' | 'EM BREVE' = ''): HTMLCanvasElement {
+  const p = new Pincel(104, 84).ret('#cfc6ae', 0, 0, 104, 84).ret('#b3a98f', 0, 78, 104, 6).ret(cor, 4, 1, 96, 25, 2);
+  // Nome comprido vai em duas linhas de letra média; o curto, em uma linha grande
+  const l = nome.length > 10 ? nome.split(' ') : [nome], k = l.length > 1 || vitrine === 'pet' ? 2 : 3; l.forEach((t, i) => escreve(p, t, Math.round(52 - (larg(t) * k) / 2), l.length > 1 ? 3 + i * 11 : k === 2 ? 9 : 6, i ? AM : B, k));
   for (let i = 0; i < 12; i++) p.ret(i % 2 ? B : cor, 4 + i * 8, 26, 8, 8);
   p.ret(O, 6, 38, 34, 34).ret('#a9d3dc', 8, 40, 30, 30).ret(O, 64, 38, 34, 34).ret('#a9d3dc', 66, 40, 30, 30).ret(MD, 43, 38, 18, 46).ret('#a9d3dc', 46, 42, 12, 22).ret(AM, 56, 66, 2, 4);
-  if (vitrine === 'moveis') p.ret('#2f7d74', 10, 56, 26, 9, 3).ret('#235a55', 10, 50, 26, 8, 3).ret(MD, 72, 52, 18, 14, 1).ret('#5fa8b8', 74, 54, 11, 9, 1);
+  if (fechada) { // Porta de enrolar abaixada, com a plaquinha
+    p.ret(O, 5, 37, 94, 47).ret(C, 7, 38, 90, 44); for (let y = 41; y < 80; y += 4) p.ret(M, 7, y, 90, 1); p.ret(L, 7, 80, 90, 3).ret(O, 49, 80, 6, 3);
+    p.ret(O, 31, 51, 42, 15, 1).ret(B, 32, 52, 40, 13, 1); escreve(p, fechada, Math.round(52 - larg(fechada) / 2), 56, VM);
+  } else if (vitrine === 'moveis') p.ret('#2f7d74', 10, 56, 26, 9, 3).ret('#235a55', 10, 50, 26, 8, 3).ret(MD, 72, 52, 18, 14, 1).ret('#5fa8b8', 74, 54, 11, 9, 1);
+  else if (vitrine === 'pet') p.ret('#e8821e', 12, 48, 14, 20, 2).ret(B, 15, 54, 8, 7, 1).ret('#c98a4b', 28, 60, 8, 8, 2).poli('#8e2f35', [68, 54], [81, 44], [94, 54]).ret('#c98a5a', 71, 54, 20, 14).ret(O, 77, 58, 8, 10, 3);
   else for (const [x, c] of [[14, VM], [26, '#2456a6'], [72, AM], [84, '#3f6b45']] as [number, string][]) p.circ('#c98a5a', x + 3, 46, 3).ret(c, x - 2, 49, 10, 17, 2);
-  return p.pronto(O);
+  const pronta = p.pronto(O); if (vitrine !== 'pet') return pronta;
+  // Última casa da rua: o terreno tem 94, então a parede dos lados é mais fina
+  const [c, g] = canvas(94, 84); g.drawImage(pronta, -5, 0); return c;
 }
 export const arvore = (): HTMLCanvasElement => new Pincel(48, 66).ret(MD, 20, 38, 8, 26, 1).circ('#2f6b3c', 24, 22, 20).circ('#3f8a4c', 18, 18, 13).circ('#57a55e', 15, 13, 6).circ('#3f8a4c', 32, 27, 9).pronto(O);
 export const banco = (): HTMLCanvasElement => new Pincel(48, 26).ret(MC, 2, 4, 44, 5, 1).ret(MC, 2, 11, 44, 5, 1).ret(MD, 2, 16, 44, 3).ret(G, 6, 18, 4, 7).ret(G, 38, 18, 4, 7).pronto(O);

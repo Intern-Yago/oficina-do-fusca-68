@@ -23,7 +23,7 @@ interface Dancarino { x: number; y: number; im: Phaser.GameObjects.Sprite; caiu?
 /** Festa da noite: o globo desce quando o mecânico pisa na quadra e todo mundo dança. */
 export class Festa {
   dancando = false; ativa = false; private bola: Phaser.GameObjects.Image; private fio: Phaser.GameObjects.Rectangle; private luzes: Phaser.GameObjects.Image[]; private piso: Phaser.GameObjects.Rectangle; readonly mesa: Phaser.GameObjects.Image;
-  private t = 0; private desceu = 0; private noite = -1; private tonto = 0; private quieto = 0; private calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private t = 0; private desceu = 0; private noite = -1; /** Fim de festa: vai de 1 a 0 enquanto o globo sobe. */ private fim = 0; private tonto = 0; private quieto = 0; private calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   constructor(private c: Phaser.Scene, private j: Phaser.GameObjects.Sprite) {
     const nova = (f: () => HTMLCanvasElement) => { const k = `festa-${Phaser.Math.RND.uuid()}`; c.textures.addCanvas(k, f()); return k; };
     this.piso = c.add.rectangle(PISTA.cx, PISTA.cy, PISTA.w, PISTA.h, 0x2a1c50, 0.45).setDepth(-3).setVisible(false);
@@ -32,13 +32,18 @@ export class Festa {
     this.luzes = CORES.map((k) => c.add.image(0, 0, nova(foco)).setTint(k).setBlendMode(Phaser.BlendModes.ADD).setDepth(883).setVisible(false));
   }
   /** Decide se hoje tem festa: a primeira noite sempre tem, depois quase metade delas. */
-  sortear(): boolean {
-    const dia = clima.periodo === 'noite'; if (!dia) { this.noite = -1; this.acabar(); return false; }
+  sortear(ja = true): boolean {
+    const dia = clima.periodo === 'noite'; if (!dia) { this.noite = -1; this.acabar(ja); return false; }
     if (this.noite < 0) this.noite = !estado.progresso.festas || Math.random() < 0.45 ? 1 : 0;
-    const vai = this.noite === 1 && !clima.chove; if (vai && !this.ativa) { this.ativa = true; this.desceu = 0; } if (!vai) this.acabar();
-    this.mesa.setVisible(vai); this.piso.setVisible(vai); return vai;
+    const vai = this.noite === 1 && !clima.chove; if (vai && !this.ativa) { this.sumir(); this.ativa = true; for (const x of [this.mesa, this.piso]) x.setVisible(true).setAlpha(1); } if (!vai) this.acabar(ja);
+    return vai;
   }
-  private acabar(): void { this.ativa = false; this.dancando = false; for (const x of [this.bola, this.fio, this.mesa, this.piso, ...this.luzes]) x.setVisible(false); som.festa(0); }
+  /** Acaba aos poucos: a música baixa, as luzes apagam e o globo sobe. */
+  private acabar(ja: boolean): void {
+    if (ja) { this.sumir(); return; } if (!this.ativa) return; this.ativa = false; this.dancando = false; this.quieto = 0; this.fim = 1;
+    if (Math.hypot(this.j.x - PISTA.cx, this.j.y - PISTA.cy) < 330) ui.aviso(clima.chove ? 'Choveu na festa! O globo sobe e cada um corre para casa.' : 'Amanheceu. O globo sobe e a turma vai para casa.');
+  }
+  private sumir(): void { this.ativa = false; this.dancando = false; this.fim = 0; this.desceu = 0; for (const x of [this.bola, this.fio, this.mesa, this.piso, ...this.luzes]) x.setVisible(false); som.festa(0); }
   get dentro(): boolean { return Math.abs(this.j.x - PISTA.cx) < PISTA.w / 2 + 6 && Math.abs(this.j.y - PISTA.cy) < PISTA.h / 2 + 6; }
   /** Quadro do passo de dança: troca a cada meia batida. */
   passo(i: number): string { const n = Math.floor(this.t / (BATIDA / 2)) + i * 3, q = Math.floor(n / 8) % 4; return q === 2 ? `cocar-${n % 2}` : q === 3 && n % 8 < 4 ? `cima-${(n % 2) * 2 + 1}` : `baixo-${(n % 2) * 2 + 1}`; }
@@ -53,13 +58,21 @@ export class Festa {
   atualizar(dt: number, livre: boolean, parado: boolean): void {
     this.t += dt; const j = this.j;
     if (this.tonto > 0) { this.tonto = Math.max(0, this.tonto - dt); if (livre) j.setAngle(this.calmo || !this.tonto ? 0 : Math.sin(this.t * 2.3) * Math.min(7, this.tonto / 5)); }
+    if (this.fim > 0) {
+      this.fim = Math.max(0, this.fim - dt / (this.calmo ? 1 : 5)); if (!this.fim) { this.sumir(); return; }
+      som.festa(j.x < 640 ? 0 : Math.max(0.05, 1 - Math.hypot(j.x - PISTA.cx, j.y - PISTA.cy) / 640) ** 2 * this.fim); for (const x of [this.mesa, this.piso]) x.setAlpha(Math.min(1, this.fim * 1.6)); if (this.desceu) this.pendurar(this.fim * this.fim * (3 - 2 * this.fim) * (1 - (1 - this.desceu) ** 3)); return;
+    }
     if (!this.ativa) return;
     const d = Math.hypot(j.x - PISTA.cx, j.y - PISTA.cy); som.festa(j.x < 640 ? 0 : Math.max(0.05, 1 - d / 640) ** 2 * (this.desceu > 0 ? 1 : 0.55));
     // Parou na pista, o corpo dança sozinho
     this.quieto = parado && this.dentro && livre && this.desceu > 0 ? this.quieto + dt : 0; this.dancando = this.quieto > 0.7;
     if (!this.desceu && this.dentro && livre) { this.desceu = 0.001; estado.contar('festas'); this.bola.setVisible(true); this.fio.setVisible(true); ui.aviso('Olha o globo descendo! A festa começou de verdade.'); this.estouro(PISTA.cx, ALTO + 60, 'AÊÊÊ!'); som.certo(); }
     if (!this.desceu) return;
-    this.desceu = Math.min(1, this.desceu + dt / (this.calmo ? 0.4 : 3.2)); const k = 1 - (1 - this.desceu) ** 3, topo = this.c.cameras.main.worldView.y - 30, y = topo + (ALTO - topo) * k;
+    this.desceu = Math.min(1, this.desceu + dt / (this.calmo ? 0.4 : 3.2)); this.pendurar(1 - (1 - this.desceu) ** 3);
+  }
+  /** Globo e luzes, de 0 (lá em cima, apagado) a 1. */
+  private pendurar(k: number): void {
+    const topo = this.c.cameras.main.worldView.y - 30, y = topo + (ALTO - topo) * k;
     this.bola.setPosition(PISTA.cx, y).setFlipX(!this.calmo && Math.floor(this.t * 3) % 2 === 0); this.fio.setPosition(PISTA.cx, y - 14).setSize(1, Math.max(1, y - topo + 20));
     this.luzes.forEach((l, i) => { const a = this.calmo ? i * 1.05 : this.t * 0.7 + i * 1.05, r = 0.55 + 0.4 * Math.sin(this.t * (this.calmo ? 0 : 0.35) + i * 2); l.setVisible(true).setAlpha(0.85 * k).setPosition(PISTA.cx + Math.cos(a) * PISTA.w * 0.5 * r, PISTA.cy + Math.sin(a) * PISTA.h * 0.46 * r); });
   }

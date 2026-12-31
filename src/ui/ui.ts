@@ -44,12 +44,15 @@ import { clima } from '../core/clima';
 import type { Rival } from '../data/prosas';
 import { Partida, type Jogo } from './partida';
 import { ABAS, alvoDe, CONQUISTAS, type Grupo } from '../data/conquistas';
+import { caramelo, PET_ART } from '../art/cao';
+import { LACOS, PETS, type Cuidado, type PetId } from '../data/pet';
+import { ITEM_ART, mochila, type NaMochila } from '../art/mochila';
 import { MENSAGENS } from '../data/golpes';
 import { SECUNDARIAS, type SecId } from '../data/praca';
 import { FEED, PESSOAS, type Comentario } from '../data/telefone';
 import { COR_SITE, foto, logo, type Cenario, type SiteId } from '../art/sites';
 import { shade } from '../art/pixel';
-import { CORES, FRETE, LOJAS, MELHORIAS, type LojaId, type MelhoriaId, type Perfil } from '../data/melhorias';
+import { CORES, FRETE, LOJAS, MELHORIAS, type LojaId, type MelhoriaId, type Perfil, TAXA, PERFIL } from '../data/melhorias';
 import { DESENHO } from '../art/melhorias';
 import { mecanicoDe, pessoa, usaVestido } from '../art/personagens';
 import { DADOS, PECAS, TOTAL_CAUSAS, item, type ItemLoja, type Peca } from '../data';
@@ -71,7 +74,9 @@ const tecla = (t: string) => `<kbd class="atalho" aria-hidden="true">${t}</kbd>`
 const ESTRELA = '<svg viewBox="0 0 12 12" class="meta" role="img" aria-label="Tempo para 3 estrelas"><path d="M5 0h2v3h5v2h-2v2h1v3h1v2H9v-1H7V9H5v2H3v1H0v-2h1V7h1V5H0V3h5z"/></svg>';
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 
-type Tela = 'celular' | 'adois' | 'aprendeu' | 'titulo' | 'servico' | 'corrida' | 'chegada' | 'historia' | 'estacao' | 'loja' | 'caderno' | 'quadro' | 'resultado' | 'menu' | 'controles' | 'volta' | 'reparo' | 'save' | 'web' | 'perfil' | 'meu' | 'conquistas' | 'partida' | 'placas' | 'guincho' | 'visual' | 'amigos' | 'bolsa';
+type Tela = 'celular' | 'adois' | 'aprendeu' | 'titulo' | 'servico' | 'corrida' | 'chegada' | 'historia' | 'estacao' | 'loja' | 'caderno' | 'quadro' | 'resultado' | 'menu' | 'controles' | 'volta' | 'reparo' | 'save' | 'web' | 'perfil' | 'meu' | 'conquistas' | 'partida' | 'placas' | 'guincho' | 'visual' | 'amigos' | 'bolsa' | 'cao' | 'bilhete';
+/** Nome e o que tem em cada site do PC. */
+const SITES: Record<SiteId, [string, string]> = { loja: ['Peças do Zé', 'Peças para o serviço'], ferramentas: ['Athena Soluções', 'Equipamento de oficina'], casa: ['Casas Baianas', 'Móveis e eletrônicos'], telefonia: ['Fala Fácil', 'Telefone e celular'], roupas: ['Chein', 'Roupas e visual'], pet: ['Pedigree', 'Coisas para o cachorro'], site: ['Site da oficina', 'Avaliações dos clientes'], foto: ['Foto68', 'Fotos e seguidores'], copa: ['Copa Besouro', 'Corridas de Fusca'] };
 const ESTACOES_CARRO = DADOS.stations.filter((s) => s.id !== 'bancada');
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -132,8 +137,8 @@ class Interface {
     if (estado.trabalho) return ''; const r = estado.podeCorreria(); return `<details class="especiais"><summary>Correria e silêncio <small>para usar as pernas</small></summary>${r.ok ? '' : `<p>${esc(r.texto)}</p>`}<ul class="lista">${(Object.keys(CORRERIAS) as CorreriaId[]).map((id) => `<li class="${r.ok ? '' : 'trancada'}"><div><b>${CORRERIAS[id].nome}</b><small>${CORRERIAS[id].texto}</small></div>${r.ok ? `<button data-a="correria:${id}">${estado.progresso.correrias?.[id] ? 'De novo' : 'Aceitar'}</button>` : ''}</li>`).join('')}</ul></details>`;
   }
   private hRoupas(): string {
-    if (this.batismo || this.depois) return ''; const grupo = (v: Vaga, t: string): string => `<fieldset><legend>${t}</legend><div class="cabide">${(Object.keys(ROUPAS) as RoupaId[]).filter((k) => ROUPAS[k].vaga === v).map((k) => { const r = ROUPAS[k], tem = estado.roupas.includes(k), usa = estado.veste[v] === k; return `<button data-a="roupa:${k}" aria-pressed="${usa}" style="--c:${r.cor}"><i></i><b>${r.nome}</b><small>${r.faz}</small><span>${usa ? 'Vestindo' : tem ? 'É sua' : reais(r.preco)}</span></button>`; }).join('')}</div></fieldset>`;
-    return `<h3>Guarda-roupa</h3><p>Toque para comprar. Depois é só vestir ou tirar, sem pagar de novo.</p>${grupo('casaco', 'Por cima do macacão')}${grupo('cabeca', 'Na cabeça')}${grupo('pes', 'Nos pés')}`;
+    if (this.batismo || this.depois) return ''; const grupo = (v: Vaga, t: string): string => `<fieldset><legend>${t}</legend><div class="cabide">${(Object.keys(ROUPAS) as RoupaId[]).filter((k) => ROUPAS[k].vaga === v).map((k) => { const r = ROUPAS[k], tem = estado.roupas.includes(k), usa = this.rasc!.veste?.[v] === k; return `<button data-a="roupa:${k}" aria-pressed="${usa}" style="--c:${r.cor}"><i></i><b>${r.nome}</b><small>${r.faz}</small><span>${tem ? (usa ? 'Vestindo' : 'É sua') : usa ? `Provando, ${reais(r.preco)}` : reais(r.preco)}</span></button>`; }).join('')}</div></fieldset>`;
+    return `<h3>Guarda-roupa</h3><p>Toque para provar e toque de novo para tirar. Provar é de graça: você só paga quando confirmar.</p>${grupo('casaco', 'Por cima do macacão')}${grupo('cabeca', 'Na cabeça')}${grupo('pes', 'Nos pés')}`;
   }
   // ---------- Copa Besouro ----------
   private cheg: { prova: ProvaId; papel: Papel; lugar: number; desistiu: boolean; panes: string[]; erros: number; dinheiro: number; fas: number; subiu?: string } | null = null;
@@ -198,6 +203,7 @@ class Interface {
   /** Faixa de tempo, distância ou silêncio das correrias. */
   correria(d: { t: string; k: number } | null): void { const e = $('#correria'); e.hidden = !d || this.ocupado(); if (!d) return; const b = $('b', e); if (b.textContent !== d.t) b.textContent = d.t; e.style.setProperty('--k', String(Math.max(0, d.k))); e.classList.toggle('pouco', d.k < 0.3); }
   /** O que levar da correria para o Fusca de verdade. */
+  ligaram(nome: string, falas: string[], fim: () => void, corta: () => void, ops?: { t: string; f: () => void }[]): void { this.recado = ''; this.fone.receber(nome, falas, fim, corta, ops); }
   lembrar(titulo: string, texto: string): void { this.lembrete = [titulo, texto]; this.abrir('aprendeu'); }
   private lembrete: [string, string] = ['', ''];
   private avisoT = 0;
@@ -220,7 +226,7 @@ class Interface {
       <dialog id="tela"></dialog>`;
     this.dlg = $('#tela') as HTMLDialogElement;
     const cel = icone('fone', estado.perfil); cel.setAttribute('aria-hidden', 'true'); $('#b-fone').append(cel);
-    this.fone = new Celular({ dlg: this.dlg, raiz: this.raiz, pintar: () => this.pintar(), abrir: () => this.abrir('celular'), fechar: () => this.fechar(), aviso: (t) => this.aviso(t), rosto: (n) => this.hRosto(this.rosto(n)), logo: (k) => this.hLogo(k), telas: { foto: () => this.hFoto(), copa: () => this.hCopa(), conquistas: () => `<div class="conq-fone" data-rola>${this.hConquistas()}</div>` } });
+    this.fone = new Celular({ dlg: this.dlg, raiz: this.raiz, pintar: () => this.pintar(), abrir: () => this.abrir('celular'), fechar: () => this.fechar(), aviso: (t) => this.aviso(t), rosto: (n) => this.hRosto(this.rosto(n)), logo: (k) => this.hLogo(k), recado: () => this.recado, entrar: (a) => { this.recado = ''; this.aPe = false; if (a === 'roupas') { this.depois = null; this.rasc = { ...estado.perfil }; } }, telas: { casa: () => this.hVende('casa'), ferramentas: () => this.hVende('ferramentas'), pet: () => this.hPet(), roupas: () => `<div class="site chein" style="--marca:${COR_SITE.roupas}" data-rola><div class="faixa"><h2>${this.hLogo('roupas')}<span>CHEIN</span></h2><p>Roupa de oficina e de passeio.</p></div>${this.hPerfil()}</div>`, foto: () => this.hFoto(), copa: () => this.hCopa(), conquistas: () => `<div class="conq-fone" data-rola>${this.hConquistas()}</div>` } });
     this.raiz.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]');
       if (b && !(b as HTMLButtonElement).disabled) { const [a, ...r] = b.dataset.a!.split(':'); this.acao(a, r.join(':')); }
@@ -491,18 +497,18 @@ class Interface {
     if (!this.dlg.open) this.dlg.showModal();
     ($('[autofocus]', this.dlg) ?? $('.abas [aria-current]', this.dlg) ?? $('button', this.dlg))?.focus();
   }
-  private fechar(): void { this.jogo?.sair(); this.jogo = null; this.borrifador = this.molhou = false; if (this.tela === 'resultado') estado.lido(); som.acelerar(false); this.tela = null; this.toque(); this.dlg.close(); $('#hud').hidden = false; (document.activeElement as HTMLElement)?.blur(); }
-  private voltar(): void { if (this.tela === 'titulo' || this.tela === 'adois') return; if (this.tela === 'celular') { this.fone.voltar(); return; } if (this.tela === 'historia') { this.acao('pularhq', ''); return; } if (this.tela === 'perfil' && this.batismo) return; if (this.tela === 'volta' || this.tela === 'guincho' || this.tela === 'corrida') { this.pular(); return; } if (this.tela === 'loja' && this.ficha) { this.acao('ficha', ''); return; } if (this.tela === 'perfil' && this.depois) { this.depois = null; this.titulo(); return; } if (['controles', 'save', 'perfil', 'conquistas', 'amigos'].includes(this.tela ?? '')) this.abrir('menu'); else this.fechar(); }
+  private fechar(): void { if (this.tela === 'celular') this.fone.guardou(); this.jogo?.sair(); this.jogo = null; this.borrifador = this.molhou = false; if (this.tela === 'resultado') estado.lido(); som.acelerar(false); this.tela = null; this.toque(); this.dlg.close(); $('#hud').hidden = false; (document.activeElement as HTMLElement)?.blur(); }
+  private voltar(): void { if (this.tela === 'titulo' || this.tela === 'adois') return; if (this.tela === 'celular') { this.fone.voltar(); return; } if (this.tela === 'historia') { this.acao('pularhq', ''); return; } if (this.tela === 'perfil' && this.batismo) return; if (this.tela === 'perfil' && !this.depois) { if (this.peloPC) this.pc(); else this.fechar(); return; } if (this.tela === 'volta' || this.tela === 'guincho' || this.tela === 'corrida') { this.pular(); return; } if (this.tela === 'loja' && this.ficha) { this.acao('ficha', ''); return; } if (this.tela === 'perfil' && this.depois) { this.depois = null; this.titulo(); return; } if (['controles', 'save', 'conquistas', 'amigos'].includes(this.tela ?? '')) this.abrir('menu'); else this.fechar(); }
 
   private pintar(novo = false): void {
     const foco = novo ? null : (document.activeElement as HTMLElement)?.dataset?.a;
     const rolagem = novo ? [] : [...this.dlg.querySelectorAll('[data-rola]')].map((x) => x.scrollTop);
-    const html: Record<Tela, () => string> = { celular: () => this.fone.html(), adois: () => this.hADois(), aprendeu: () => `<header class="topo"><h2>${esc(this.lembrete[0])}</h2></header><div class="menu"><h3>Para o seu Fusca</h3><p>${esc(this.lembrete[1])}</p><button class="forte" autofocus data-n data-a="fechar">Entendi</button></div>`, servico: () => this.hRoteiro(), corrida: () => HTML_CORRIDA, chegada: () => this.hChegada(), historia: () => this.hHistoria(), titulo: () => this.hTitulo(), estacao: () => this.hEstacao(), loja: () => this.hLoja(), caderno: () => this.hCaderno(), quadro: () => this.hQuadro(), resultado: () => this.hResultado(), menu: () => this.hMenu(), controles: () => this.hControles(), save: () => this.hSave(), web: () => this.hWeb(), perfil: () => this.hPerfil(), meu: () => this.hMeu(), placas: () => this.hPlacas(), visual: () => this.hVisual(), amigos: () => this.hAmigos(), bolsa: () => this.hBolsa(), guincho: () => HTML_GUINCHO, conquistas: () => this.hConquistas(), partida: () => this.hPartida(), reparo: () => this.hReparo(), volta: () => '<div class="volta"><canvas width="320" height="180" role="img" aria-label="Fusca em volta de teste na rua"></canvas><div class="legenda"><b class="kmh"></b><p role="status"></p><button autofocus data-n data-a="pular">Pular a volta</button></div></div>' };
+    const html: Record<Tela, () => string> = { celular: () => this.fone.html(), cao: () => this.hCao(), bilhete: () => this.hBilhete(), adois: () => this.hADois(), aprendeu: () => `<header class="topo"><h2>${esc(this.lembrete[0])}</h2></header><div class="menu"><h3>Para o seu Fusca</h3><p>${esc(this.lembrete[1])}</p><button class="forte" autofocus data-n data-a="fechar">Entendi</button></div>`, servico: () => this.hRoteiro(), corrida: () => HTML_CORRIDA, chegada: () => this.hChegada(), historia: () => this.hHistoria(), titulo: () => this.hTitulo(), estacao: () => this.hEstacao(), loja: () => this.hLoja(), caderno: () => this.hCaderno(), quadro: () => this.hQuadro(), resultado: () => this.hResultado(), menu: () => this.hMenu(), controles: () => this.hControles(), save: () => this.hSave(), web: () => this.hWeb(), perfil: () => this.hPerfil(), meu: () => this.hMeu(), placas: () => this.hPlacas(), visual: () => this.hVisual(), amigos: () => this.hAmigos(), bolsa: () => this.hBolsa(), guincho: () => HTML_GUINCHO, conquistas: () => this.hConquistas(), partida: () => this.hPartida(), reparo: () => this.hReparo(), volta: () => '<div class="volta"><canvas width="320" height="180" role="img" aria-label="Fusca em volta de teste na rua"></canvas><div class="legenda"><b class="kmh"></b><p role="status"></p><button autofocus data-n data-a="pular">Pular a volta</button></div></div>' };
     this.dlg.innerHTML = html[this.tela!]();
     [...this.dlg.querySelectorAll('[data-rola]')].forEach((x, i) => { x.scrollTop = rolagem[i] ?? 0; });
     if (this.tela === 'titulo') acender($('.cena-t', this.dlg) as HTMLCanvasElement, this.elenco(), 'titulo', (s, W, H) => { const p = placaDe(W, H), l = $('.letreiro', this.dlg); Object.assign(l.style, { left: `${p.x * s}px`, top: `${p.y * s}px`, width: `${p.w * s}px`, height: `${p.h * s}px`, fontSize: `${Math.min(p.h, p.w * 0.25) * s}px` }); }, $('.acoes', this.dlg));
     if (this.tela === 'historia') { acender($('.cena-t', this.dlg) as HTMLCanvasElement, this.elenco(), HISTORIA[this.hq[0]].cena); this.ilustrar(); this.falarHq(); }
-    if (this.tela === 'celular') { this.fone.pronto(); this.ilustrar(); }
+    if (this.tela === 'celular') { this.fone.pronto(); this.ilustrar(); if (this.fone.app === 'roupas') this.provador(); }
     if (this.tela === 'adois') { const e = this.elenco(), p = this.par!, r = this.rosto(p.quem); rodarTela($('.cena-t', this.dlg) as HTMLCanvasElement, passeioADois(p.cena, { eu: e.eu, par: { camisa: r.camisa, calca: '#38405a', pele: r.pele, cabelo: r.cabelo, vestido: r.vestido ?? usaVestido(p.quem) }, quem: p.quem, carro: e.carro(p.cena === 'lua'), juntos: !!estado.progresso.romance?.namoro })); this.ilustrar(); this.falarHq(); }
     if (this.tela === 'estacao') { this.desenho(); this.animar(); const aba = this.dlg.querySelector<HTMLElement>('.abas [aria-current]'), n = aba?.parentElement; if (aba && n) n.scrollLeft += aba.getBoundingClientRect().left - n.getBoundingClientRect().left - (n.clientWidth - aba.offsetWidth) / 2; }
     if (this.tela === 'loja') this.listaLoja();
@@ -510,10 +516,10 @@ class Interface {
     if (this.tela === 'placas') this.dlg.querySelectorAll<HTMLElement>('[data-placa]').forEach((x) => x.append(placa(x.dataset.placa as Metal)));
     if (this.tela === 'meu') $('.meu-carro', this.dlg).append(this.meuCarro(estado.visual));
     if (this.tela === 'visual') $('.meu-carro', this.dlg).append(this.meuCarro(this.rv!));
-    if (this.tela === 'amigos' || this.tela === 'servico') this.ilustrar();
+    if (this.tela === 'amigos' || this.tela === 'servico' || this.tela === 'cao' || this.tela === 'bolsa' || this.tela === 'bilhete') this.ilustrar();
     if (this.tela === 'menu') this.dlg.querySelectorAll<HTMLElement>('[data-ic]').forEach((x) => { const c = icone(x.dataset.ic as Icone, estado.perfil); c.setAttribute('aria-hidden', 'true'); x.prepend(c); });
     if (this.tela === 'partida') this.jogo!.montar($('.partida-c', this.dlg));
-    if (this.tela === 'perfil') this.provador();
+    if (this.tela === 'perfil') { this.ilustrar(); this.provador(); }
     if (this.tela === 'reparo') {
       this.rep!.montar($('.desenho', this.dlg));
       // Escolhe ao encostar: depois de um gesto, o celular às vezes engole o clique.
@@ -829,7 +835,7 @@ class Interface {
         <p class="rodape-loja">Peças do Zé é uma loja fictícia do jogo. Os preços são de brincadeira, mas conferir a ficha é de verdade.</p></div>`;
   }
   private hLogo(k: SiteId): string { return `<i class="logo" data-logo="${k}"></i>`; }
-  private hNavegador(k: SiteId, endereco: string): string {
+  private hNavegador(k: SiteId | 'inicio', endereco: string): string {
     return `<header class="navegador"><span class="bolas" aria-hidden="true"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M2 5V3a3 3 0 0 1 6 0v2h1v7H1V5zm1.5 0h3V3a1.5 1.5 0 0 0-3 0z"/></svg>${endereco}</span><button class="levanta" data-a="fechar">Levantar do PC <kbd>Esc</kbd></button></header>${this.hGuias(k)}`;
   }
   private hRosto(r: { camisa: string; pele: string; cabelo: string; vestido?: boolean }): string { return `<i class="avatar" data-rosto="${esc(JSON.stringify(r))}"></i>`; }
@@ -843,6 +849,8 @@ class Interface {
   private ilustrar(): void {
     const por = (sel: string, f: (x: HTMLElement) => HTMLCanvasElement) => this.dlg.querySelectorAll<HTMLElement>(sel).forEach((x) => { const c = f(x); c.setAttribute('aria-hidden', 'true'); x.append(c); });
     por('[data-logo]', (x) => logo(x.dataset.logo as SiteId, estado.perfil.cor));
+    por('[data-pet]', (x) => PET_ART[x.dataset.pet as PetId]()); por('[data-cao]', () => caramelo(1, estado.temPet('bandana') ? 'bandana' : 'coleira'));
+    por('[data-item]', (x) => ITEM_ART[x.dataset.item as NaMochila]()); por('[data-mochila]', mochila);
     por('[data-des]', (x) => DESENHO[x.dataset.des as MelhoriaId]());
     por('[data-foto]', (x) => foto(x.dataset.cor!, x.dataset.foto as Cenario));
     por('[data-minha]', (x) => { const P = estado.progresso, m = x.dataset.minha === 'nova' ? { cor: P.foto!.cor, itens: estado.itens } : P.posts![Number(x.dataset.minha)]; if ('img' in m && m.img) return quadroDe(m.img); if ('cena' in m && m.cena) return foto(m.cor, m.cena); return fotoOficina({ itens: m.itens ?? [], carro: m.cor || undefined, foco: 'foco' in m ? m.foco : undefined, festa: 'auto' in m && !!m.auto && !m.foco }, estado.perfil); });
@@ -850,9 +858,32 @@ class Interface {
     por('[data-rosto]', (x) => { const c = document.createElement('canvas'); c.width = c.height = 26; const v = x.dataset.rosto === 'eu' ? mecanicoDe(estado.perfil) : { calca: '#38405a', ...JSON.parse(x.dataset.rosto!) }; c.getContext('2d')!.drawImage(pessoa(v, 'baixo', 0), 0, 0); return c; });
   }
   private hGuias(atual: string): string {
-    return `<nav class="guias-pc" aria-label="Sites abertos">${([['loja', 'Peças do Zé'], ['casa', 'Casa & Cia'], ['ferramentas', 'Ferramenta Boa'], ['telefonia', 'Fala Fácil'], ['site', 'Site da oficina'], ['foto', 'Foto68'], ...(estado.copaInscrito ? [['copa', 'Copa Besouro'] as const] : [])] as const).map(([k, n]) => `<button data-a="${k === 'loja' ? 'zé' : `web:${k}`}" ${k === atual ? 'aria-current="page"' : ''}>${this.hLogo(k)}${n}</button>`).join('')}</nav>`;
+    return `<nav class="guias-pc" aria-label="Sites abertos"><button data-a="web:inicio" ${atual === 'inicio' ? 'aria-current="page"' : ''}>Início</button>${atual === 'inicio' ? '' : `<button data-a="${this.abre(atual as SiteId)}" aria-current="page">${this.hLogo(atual as SiteId)}${SITES[atual as SiteId][0]}</button>`}</nav>`;
   }
-  private pagina: LojaId | 'site' | 'foto' | 'copa' = 'casa';
+  private abre(k: SiteId): string { return k === 'loja' ? 'zé' : k === 'roupas' ? 'perfil' : `web:${k}`; }
+  /** Página inicial do PC: um atalho para cada site, em grupos. */
+  private hInicio(): string {
+    const g: [string, SiteId[]][] = [['Para o carro', ['loja', 'ferramentas']], ['Para a oficina e para você', ['casa', 'telefonia', 'roupas', ...(estado.cao === 'casa' ? ['pet' as const] : [])]], ['Sua oficina na internet', ['site', 'foto', ...(estado.copaInscrito ? ['copa' as const] : [])]]], novo = estado.progresso.msgs?.some((m) => !m.fim);
+    return `<div class="site inicio-pc" data-rola><h2>${esc(clima.nome)}</h2>${g.map(([t, l]) => `<section><h3>${t}</h3><div>${l.map((k) => `<button data-a="${this.abre(k)}" ${k === 'loja' ? 'autofocus' : ''}>${this.hLogo(k)}<span><b>${SITES[k][0]}</b><small>${k === 'foto' && novo ? 'Mensagem nova' : SITES[k][1]}</small></span></button>`).join('')}</div></section>`).join('')}</div>`;
+  }
+  // ---------- cachorro ----------
+  pc(): void { this.aPe = false; this.pagina = 'inicio'; this.recado = ''; som.clique(); this.abrir('web'); }
+  verCao(): void { this.recado = ''; this.abrir('cao'); }
+  private hLaco(): string {
+    const g = estado.grauCao, n = estado.lacoCao, prox = LACOS[g + 1]; return `<section class="laco"><i data-cao></i><div><b>${esc(estado.nomeCao)}: ${LACOS[g].nome}</b><span class="barra-c" style="--p:${prox ? ((n - LACOS[g].de) / (prox.de - LACOS[g].de)) * 100 : 100}%"></span><small>${prox ? `Faltam ${prox.de - n} de amizade para ${prox.nome}. ${prox.faz}` : 'Amizade completa. Ele faz tudo o que sabe.'}</small></div></section>`;
+  }
+  private hCao(): string {
+    const c = estado.progresso.cao!, feito = (q: Cuidado) => c.fez?.[q] === estado.progresso.concluidas, b = (q: Cuidado, t: string, qtd?: number) => `<button data-a="cao:${q}" ${qtd === 0 || (q !== 'carinho' && feito(q)) ? 'aria-disabled="true"' : ''}>${t}${qtd === undefined ? '' : ` <small>${qtd ? `${qtd} ${qtd === 1 ? 'porção' : 'porções'}` : 'acabou'}</small>`}</button>`;
+    return `${this.topo(esc(estado.nomeCao))}<div class="folha" data-rola>${this.hLaco()}${this.recado ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="status">${esc(this.recado)}</p>` : ''}
+      <div class="cuidados">${b('carinho', 'Fazer carinho')}${b('comida', 'Dar ração', c.racao ?? 0)}${b('petisco', 'Dar petisco', c.petisco ?? 0)}${estado.temPet('bola') ? b('bola', 'Jogar a bolinha') : ''}${estado.podeFarejar ? '<button class="forte" data-a="cao:farejar">Farejar o carro</button>' : ''}${estado.grauCao >= 1 ? `<button data-a="cao:fica">${c.fica ? 'Vem comigo' : 'Fica no canto'}</button>` : ''}</div>
+      ${estado.temPet('plaquinha') ? `<div class="plaquinha"><label>Nome na plaquinha <input id="nome-cao" maxlength="12" value="${esc(estado.nomeCao)}" autocomplete="off"></label><button data-a="cao:nome">Gravar</button></div>` : ''}
+      <h3>O que ele aprende</h3><ul class="saberes">${LACOS.map((l, i) => `<li class="${i <= estado.grauCao ? 'tem' : ''}"><b>${l.nome}</b> ${l.faz}</li>`).join('')}</ul><p><small>Cada cuidado aumenta a amizade uma vez por carro entregue. Ração, bolinha e cama: Pedigree, na praça, no PC e no celular.</small></p></div>`;
+  }
+  private hPet(): string {
+    const frete = this.aPe ? 0 : FRETE, c = estado.progresso.cao; return `<div class="site" style="--marca:${COR_SITE.pet}" data-rola><div class="faixa"><h2>${this.hLogo('pet')}<span>PEDIGREE <b>tudo para cachorro</b></span></h2><p>${this.aPe ? 'Comprando aqui, você não paga entrega.' : `Entrega: ${reais(FRETE)}.`}</p><div class="bolso"><span class="bom">Caixa da oficina: ${reais(estado.dinheiro)}</span></div></div>${this.recado ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="status">${esc(this.recado)}</p>` : ''}${this.hLaco()}
+      <ul class="melhorias">${(Object.keys(PETS) as PetId[]).map((k) => { const i = PETS[k], v = i.preco + frete, tem = estado.temPet(k), q = k === 'racao' || k === 'petisco' ? c?.[k] ?? 0 : 0; return `<li><div class="foto-m" data-pet="${k}"></div><div><h3>${i.nome}</h3><p>${i.faz}</p>${i.porcoes ? `<small>Você tem ${q} ${q === 1 ? 'porção' : 'porções'}</small>` : ''}</div><div class="paga"><b>${reais(v)}</b>${tem ? '<span class="conferida">É dele</span>' : `<button class="comprar" data-a="pet:${k}" ${estado.dinheiro < v ? 'aria-disabled="true"' : ''}>${estado.dinheiro < v ? `Faltam ${reais(v - estado.dinheiro)}` : 'Comprar'}</button>`}</div></li>`; }).join('')}</ul></div>`;
+  }
+  private pagina: LojaId | 'site' | 'foto' | 'copa' | 'pet' | 'inicio' = 'casa';
   /** Entrou a pé na loja: sem navegador e sem frete. */
   private aPe = false;
   verPlacas(): void { this.abrir('placas'); }
@@ -867,7 +898,7 @@ class Interface {
       ${(Object.keys(PASSEIOS) as PasseioId[]).map((id) => { const p = PASSEIOS[id], falta = (P.seguidores ?? 0) < p.pede; return `<div class="passeio"><div><b>${p.nome}</b><small>${esc(p.texto)}</small><small>Fora por ${min(p.tempo)}. ${p.de.charAt(0).toUpperCase()}${p.de.slice(1)}: ${reais(p.custo)}.${falta ? ` Convite com ${p.pede} seguidores. Você tem ${P.seguidores ?? 0}.` : ''}</small></div><button data-a="passear:${id}" ${falta || estado.dinheiro < p.custo ? 'disabled' : ''}>Mandar</button></div>`; }).join('')}</details>`;
   }
   garagem(): void { this.meu = ''; this.abrir('meu'); }
-  visitar(l: 'casa' | 'roupas'): void { som.campainha(); if (l === 'roupas') { this.depois = null; this.personalizar(); return; } this.pagina = 'casa'; this.recado = ''; this.aPe = true; this.abrir('web'); }
+  visitar(l: 'casa' | 'roupas' | 'pet'): void { som.campainha(); if (l === 'roupas') { this.peloPC = false; this.depois = null; this.personalizar(); return; } this.pagina = l; this.recado = ''; this.aPe = true; this.abrir('web'); }
   private editando = false;
   private hFoto(): string {
     const P = estado.progresso, tem = estado.itens.includes('celular'), eu = '<i class="avatar" data-rosto="eu"></i>', curti = P.curti ?? [], meus = P.posts ?? [];
@@ -882,14 +913,14 @@ class Interface {
         : `<h3>@${esc(estado.arroba)}</h3><small>${esc(estado.perfil.oficina)}</small><p>${esc(P.bio || 'Oficina especializada em Fusca.')}</p><dl><div><dt>Posts</dt><dd>${meus.length}</dd></div><div><dt>Seguidores</dt><dd>${P.seguidores ?? 0}</dd></div><div><dt>Seguindo</dt><dd>${Object.keys(PESSOAS).length}</dd></div></dl><button data-a="editarfoto">Editar perfil</button>`}</section>`;
     const novo = tem ? `<section class="post publicar-post">${P.foto ? `<header>${eu}<div><b>Nova publicação</b><small>${esc(P.foto.titulo)}</small></div></header><div class="foto-post" data-minha="nova"></div><div class="comentar"><input id="legenda" maxlength="140" placeholder="Escreva a legenda" aria-label="Legenda" autocomplete="off"><button class="comprar" data-a="postar">Publicar</button></div>` : '<p>Entregue um serviço de 3 estrelas para ter foto nova. Quem segue você também liga para a oficina.</p>'}</section>` : '';
     const aberta = tem ? P.msgs?.find((m) => !m.fim) : undefined, msg = aberta && MENSAGENS[aberta.id];
-    const caixa = msg ? `<section class="post mensagem"><header>${this.hRosto(this.rostoDe(msg.de))}<div><b>Mensagem nova</b><small>@${esc(msg.de)}</small></div></header><p>${esc(msg.texto)}</p><p class="link-falso">${esc(msg.link)}</p><div class="comentar"><button data-a="golpe:clicar">Abrir o link</button><button data-a="golpe:ignorar">Ignorar e bloquear</button></div></section>` : '';
+    const caixa = msg && this.tela !== 'celular' ? `<section class="post mensagem"><header>${this.hRosto(this.rostoDe(msg.de))}<div><b>Mensagem nova</b><small>@${esc(msg.de)}</small></div></header><p>${esc(msg.texto)}</p><p class="link-falso">${esc(msg.link)}</p><div class="comentar"><button data-a="golpe:clicar">Abrir o link</button><button data-a="golpe:ignorar">Ignorar e bloquear</button></div></section>` : '';
     return `<div class="site foto68" style="--marca:${COR_SITE.foto}" data-rola><div class="faixa"><h2>${this.hLogo('foto')}<span>Foto<b>68</b></span></h2><p>A rede de quem gosta de Fusca</p></div>
       ${this.recado ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="status">${esc(this.recado)}</p>` : ''}
       <div class="rede">${perfil}<div class="mural">${caixa}${novo}${this.hConviteCopa()}${meus.map((x, i) => post(x.id ?? `m${i}`, eu, estado.perfil.oficina, estado.arroba, x.auto ? 'publicado sozinho' : 'seu post', x.cor, 'oficina', x.texto ?? x.titulo, x.curtidas, x.comentarios ?? [], i)).join('')}${FEED.map((x) => post(x.id, this.hRosto(PESSOAS[x.de]), PESSOAS[x.de].nome, x.de, x.quando, x.cor, x.cena, x.texto, x.curtidas, x.comentarios)).join('')}</div></div></div>`;
   }
   private hWeb(): string {
-    const P = estado.progresso, pg = this.pagina, of = estado.perfil.oficina, end = pg === 'site' ? 'suaoficina.exemplo' : pg === 'foto' ? 'foto68.exemplo' : pg === 'copa' ? 'copabesouro.exemplo' : LOJAS[pg].endereco, frete = this.aPe ? 0 : FRETE;
-    const topo = this.aPe ? this.topo('Casa & Cia') : this.hNavegador(pg, end);
+    const P = estado.progresso, pg = this.pagina, of = estado.perfil.oficina, end = pg === 'site' ? 'suaoficina.exemplo' : pg === 'foto' ? 'foto68.exemplo' : pg === 'copa' ? 'copabesouro.exemplo' : pg === 'pet' ? 'pedigree.exemplo' : pg === 'inicio' ? 'Página inicial' : LOJAS[pg].endereco;
+    const topo = this.aPe ? this.topo(pg === 'pet' ? 'Pedigree' : 'Casas Baianas') : this.hNavegador(pg, end);
     if (pg === 'copa') return `${topo}${this.hCopa()}`;
     if (pg === 'site') {
       const l = P.avaliacoes ?? [], media = l.length ? l.reduce((s, a) => s + a.estrelas, 0) / l.length : 0, est = (n: number) => `<span class="notas" role="img" aria-label="${n} de 5 estrelas">${ESTRELA.repeat(n)}</span>`;
@@ -901,11 +932,17 @@ class Interface {
           <div class="dono"><i class="avatar" data-rosto="eu"></i><b>${esc(estado.perfil.nome)}</b><small>Mecânico responsável</small></div></section>
         <ul class="avaliacoes">${l.length ? l.map((a) => `<li class="${a.estrelas < 4 ? 'queixa' : ''}">${this.hRosto({ ...this.rostoDe(a.nome), ...a.rosto })}<div><b>${esc(a.nome)}</b>${est(a.estrelas)}<p>${esc(a.texto)}</p><small>Serviço: ${esc(a.servico)}</small></div><i class="carro-av" data-fusca="${a.cor ?? DADOS.clientStyles[a.nome]?.carColor ?? DADOS.carColors[a.nome.length % DADOS.carColors.length][0]}"></i></li>`).join('') : '<li class="nada"><p>Entregue o primeiro carro e volte aqui para ver o que o cliente achou.</p></li>'}</ul></div>`;
     }
+    if (pg === 'inicio') return topo + this.hInicio();
+    if (pg === 'pet') return topo + this.hPet();
     if (pg === 'foto') return topo + this.hFoto();
-    const loja = LOJAS[pg];
-    return `${topo}<div class="site" style="--marca:${COR_SITE[pg]}" data-rola><div class="faixa"><h2>${this.hLogo(pg)}<span>${esc(loja.nome)} <b>${loja.sub}</b></span></h2><p>${loja.texto} ${this.aPe ? 'Comprando aqui, você não paga entrega.' : `Entrega: ${reais(FRETE)}.`}</p><div class="bolso"><span class="bom">Caixa da oficina: ${reais(estado.dinheiro)}</span></div></div>
+    return topo + this.hVende(pg);
+  }
+  /** Miolo de uma loja da oficina: o mesmo no PC, a pé e no celular. */
+  private hVende(pg: LojaId): string {
+    const loja = LOJAS[pg], frete = this.aPe ? 0 : FRETE;
+    return `<div class="site" style="--marca:${COR_SITE[pg]}" data-rola><div class="faixa"><h2>${this.hLogo(pg)}<span>${esc(loja.nome)} <b>${loja.sub}</b></span></h2><p>${loja.texto} ${this.aPe ? 'Comprando aqui, você não paga entrega.' : `Entrega: ${reais(FRETE)}.`}</p><div class="bolso"><span class="bom">Caixa da oficina: ${reais(estado.dinheiro)}</span></div></div>
       ${this.recado ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="status">${esc(this.recado)}</p>` : ''}
-      <ul class="melhorias">${(Object.keys(MELHORIAS) as MelhoriaId[]).filter((k) => MELHORIAS[k].loja === pg).map((k) => { const m = MELHORIAS[k], tem = estado.itens.includes(k); return `<li><div class="foto-m" data-des="${k}"></div><div><h3>${esc(m.nome)}</h3><p>${esc(m.faz)}</p><small>${m.util ? 'Ajuda no serviço' : 'Só decoração'}</small></div><div class="paga"><b>${reais(m.preco + frete)}</b>${tem ? '<span class="conferida">Na oficina</span>' : `<button class="comprar" data-a="melhoria:${k}" ${estado.dinheiro < m.preco + frete ? 'aria-disabled="true"' : ''}>${estado.dinheiro < m.preco + frete ? `Faltam ${reais(m.preco + frete - estado.dinheiro)}` : 'Comprar'}</button>`}</div></li>`; }).join('')}</ul></div>`;
+      ${loja.links ? `<div class="loja-real"><p>Esta loja existe de verdade. Os produtos e preços daqui são só do jogo.</p>${loja.links.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}</div>` : ''}<ul class="melhorias">${(Object.keys(MELHORIAS) as MelhoriaId[]).filter((k) => MELHORIAS[k].loja === pg).map((k) => { const m = MELHORIAS[k], tem = estado.itens.includes(k); return `<li><div class="foto-m" data-des="${k}"></div><div><h3>${esc(m.nome)}</h3><p>${esc(m.faz)}</p><small>${m.util ? 'Ajuda no serviço' : 'Só decoração'}</small></div><div class="paga"><b>${reais(m.preco + frete)}</b>${tem ? '<span class="conferida">Na oficina</span>' : `<button class="comprar" data-a="melhoria:${k}" ${estado.dinheiro < m.preco + frete ? 'aria-disabled="true"' : ''}>${estado.dinheiro < m.preco + frete ? `Faltam ${reais(m.preco + frete - estado.dinheiro)}` : 'Comprar'}</button>`}</div></li>`; }).join('')}</ul></div>`;
   }
   // ---------- conquistas e secundárias ----------
   private hConquistas(): string {
@@ -955,33 +992,47 @@ class Interface {
     };
     return `<header class="topo"><h2>Amizades</h2><button class="fecha" data-a="menu">Voltar</button></header><div class="menu" data-rola><p>O que você viveu com cada um. Quem gosta de você aparece na oficina para conversar, espera mais e deixa presente na porta.</p>${parede.length ? `<div class="parede"><h3>Na parede da oficina</h3><ul>${parede.map((k) => `<li>${esc(LEMBRANCAS[k])}</li>`).join('')}</ul></div>` : ''}<ul class="amigos">${nomes.map(ficha).join('')}</ul></div>`;
   }
+  /** O que está escolhido na mochila. */
+  private naMao = ''; private papel = { de: '', linhas: [] as string[], item: '' as PresenteId | '', ganho: '' };
+  /** Bilhete de verdade, aberto na tela, em vez de fala no rodapé. */
+  bilhete(de: string, linhas: string[], ganho: string, item?: PresenteId): void { this.papel = { de, linhas, ganho, item: item ?? '' }; this.abrir('bilhete'); }
+  private hBilhete(): string { const p = this.papel; return `<div class="papel-b" data-rola><h2>Para você</h2>${p.linhas.map((l) => `<p>${esc(l)}</p>`).join('')}<p class="assina">${esc(p.de)}${this.hRosto(this.rosto(p.de))}</p></div><div class="veio-b">${p.item ? `<i data-item="${p.item}"></i>` : ''}<p>${esc(p.ganho)}</p><button class="forte" autofocus data-n data-a="fechar">Guardar</button></div>`; }
   private hBolsa(): string {
-    const b = estado.progresso.bolsa ?? {}, ids = (Object.keys(b) as PresenteId[]).filter((k) => b[k]), cup = estado.progresso.cupom;
-    return `${this.topo('Bolsa')}<div class="menu" data-rola>${this.recado ? `<p class="recado" role="alert">${esc(this.recado)}</p>` : ''}${ids.map((k) => `<div class="cartao presente"><h3>${esc(PRESENTES[k].nome)}</h3><p>${esc(PRESENTES[k].faz)}</p><p><small>${b[k] === 1 ? 'Resta 1.' : `Restam ${b[k]}.`}</small></p><button class="forte" data-n data-a="presente:${k}">${PRESENTES[k].usar}</button></div>`).join('')}${cup ? `<div class="cartao"><h3>Cupom de ${cup}%</h3><p>Vale uma compra na Peças do Zé. Ligue no carrinho, antes de fechar o pedido.</p></div>` : ''}${!ids.length && !cup ? '<p>Vazia por enquanto. Quem gosta de você às vezes deixa uma cesta na porta da oficina.</p>' : ''}</div>`;
+    const P = estado.progresso, b = P.bolsa ?? {}, t: { id: NaMochila; n: number; nome: string; faz: string; usar?: string }[] = (Object.keys(b) as PresenteId[]).filter((k) => b[k]).map((k) => ({ id: k, n: b[k]!, nome: PRESENTES[k].nome, faz: PRESENTES[k].faz, usar: PRESENTES[k].usar }));
+    if (P.cupom) t.push({ id: 'cupom', n: 1, nome: `Cupom de ${P.cupom}%`, faz: 'Vale uma compra na Peças do Zé. Ligue no carrinho, antes de fechar o pedido.' });
+    if (estado.temChave) t.push({ id: 'chave', n: 1, nome: 'Chave do Marcão', faz: 'Ele vem buscar na oficina na manhã seguinte.' });
+    if (P.cao?.petisco) t.push({ id: 'petiscoCao', n: P.cao.petisco, nome: 'Petiscos', faz: `Chegue perto de ${estado.nomeCao} para dar um.` });
+    if (estado.temPet('bola')) t.push({ id: 'bolinha', n: 1, nome: 'Bolinha', faz: `Chegue perto de ${estado.nomeCao} para brincar.` });
+    const s = t.find((i) => i.id === this.naMao) ?? t[0], vagas = Math.max(12, Math.ceil(t.length / 4) * 4);
+    return `<button class="fecha fecha-moc" data-a="fechar">Fechar</button><div class="tampa-moc" data-mochila></div><div class="corpo-moc" data-rola><h2>Mochila</h2><div class="vagas-moc">${Array.from({ length: vagas }, (_, i) => { const x = t[i]; return x ? `<button data-a="item:${x.id}" data-item="${x.id}" aria-pressed="${x === s}" aria-label="${esc(x.nome)}, ${x.n}">${x.n > 1 ? `<b>${x.n}</b>` : ''}</button>` : '<span></span>'; }).join('')}</div><section class="bolso-moc">${this.recado ? `<p class="recado" role="alert">${esc(this.recado)}</p>` : ''}${s ? `<i data-item="${s.id}"></i><div><h3>${esc(s.nome)}</h3><p>${esc(s.faz)}</p></div>${s.usar ? `<button class="forte" data-n data-a="presente:${s.id}">${s.usar}</button>` : ''}` : '<p>Vazia por enquanto. Quem gosta de você às vezes deixa uma cesta na porta da oficina.</p>'}</section></div>`;
   }
   // ---------- personalizar ----------
   private rasc: Perfil | null = null; private depois: (() => void) | null = null;
   /** Jogo novo: antes da primeira missão, escolhe nome, roupa e cor. */
   private get novato(): boolean { return !estado.progresso.perfil && !estado.progresso.concluidas && !estado.trabalho; }
   private apresentar(depois: () => void): void { if (estado.progresso.perfil || estado.progresso.concluidas || estado.trabalho) depois(); else { this.depois = depois; this.personalizar(); } }
+  /** Entrou na loja de roupas pelo PC: ao sair, volta para o navegador. */
+  private peloPC = false;
   private personalizar(): void { this.rasc = { ...estado.perfil }; this.recado = ''; this.abrir('perfil'); }
   private hPerfil(): string {
     const r = this.rasc!, cores = (k: keyof typeof CORES, nome: string) => `<fieldset><legend>${nome}</legend>${CORES[k].map(([c, n]) => `<button class="cor ${c ? '' : 'sem'}" ${c ? `style="--c:${c}"` : ''} data-a="cor:${k}:${c}" aria-label="${n}" title="${n}" aria-pressed="${r[k] === c}">${c ? '' : 'Sem'}</button>`).join('')}</fieldset>`;
-    return `<header class="topo"><h2>${this.batismo ? 'A garagem vira oficina!' : this.depois ? 'Quem abre a oficina?' : 'Personalizar'}</h2>${this.batismo ? '' : `<button class="fecha" data-a="${this.depois ? 'titulo' : 'menu'}">Voltar</button>`}</header><div class="perfil-corpo" data-rola>
+    return `<header class="topo"><h2>${this.batismo ? 'A garagem vira oficina!' : this.depois ? 'Quem abre a oficina?' : `<span class="marca-chein">${this.hLogo('roupas')}Chein</span>`}</h2>${this.batismo ? '' : `<button class="fecha" data-a="${this.depois ? 'titulo' : this.peloPC ? 'web:inicio' : 'fechar'}">${this.depois || this.peloPC ? 'Voltar' : 'Sair da loja'}</button>`}</header><div class="perfil-corpo" data-rola>
       <div class="provador"><canvas class="letreiro-p" width="200" height="34" aria-hidden="true"></canvas><canvas class="boneco" width="26" height="46" aria-hidden="true"></canvas></div>
-      <div class="escolhas"><label>Seu nome <input data-perfil="nome" maxlength="14" value="${esc(r.nome)}" autocomplete="off"></label><label>Nome da oficina <input data-perfil="oficina" maxlength="18" value="${esc(r.oficina)}" autocomplete="off"></label>
-      ${cores('cor', 'Cor da oficina')}${cores('bone', 'Boné')}${cores('macacao', 'Macacão')}${cores('camisa', 'Camisa')}${cores('pele', 'Pele')}${cores('cabelo', 'Cabelo')}
-      ${this.hRoupas()}<p class="custo" role="status"></p>${this.recado ? `<p class="recado" role="alert">${esc(this.recado)}</p>` : ''}<button class="forte" data-a="vestir">${this.depois ? 'Abrir a oficina' : 'Confirmar'}</button></div></div>`;
+      <div class="escolhas">${this.batismo ? '<p>Já deixamos uma sugestão. Troque se quiser, ou só aceite.</p>' : ''}<label>Seu nome${this.batismo || this.depois ? '' : ` (mudar: ${reais(TAXA.nome)})`} <input data-perfil="nome" maxlength="14" value="${esc(r.nome)}" autocomplete="off"></label><label>Nome da oficina${this.batismo || this.depois ? '' : ` (mudar: ${reais(TAXA.oficina)})`} <input data-perfil="oficina" maxlength="18" value="${esc(r.oficina)}" autocomplete="off"></label>
+      ${this.batismo ? '<details><summary>Mudar cores e aparência</summary><div class="escolhas">' : ''}${cores('cor', this.batismo || this.depois ? 'Cor da oficina' : `Pintura da oficina (mudar: ${reais(TAXA.cor)})`)}${this.batismo || this.depois ? '' : '<p>As cores abaixo são de graça.</p>'}${cores('bone', 'Boné')}${cores('macacao', 'Macacão')}${cores('camisa', 'Camisa')}${cores('pele', 'Pele')}${cores('cabelo', 'Cabelo')}${this.batismo ? '</div></details>' : ''}
+      ${this.hRoupas()}<div class="caixa-chein">${this.recado ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="alert">${esc(this.recado)}</p>` : ''}<p class="custo" role="status"></p><button class="forte" data-a="vestir">${this.batismo ? 'Aceitar e abrir a oficina' : this.depois ? 'Abrir a oficina' : 'Confirmar'}</button></div></div></div>`;
   }
   private provador(): void {
-    const r = this.rasc!, b = ($('.boneco', this.dlg) as HTMLCanvasElement).getContext('2d')!, l = ($('.letreiro-p', this.dlg) as HTMLCanvasElement).getContext('2d')!, custo = estado.custoDe(r);
+    const r = this.rasc!, b = ($('.boneco', this.dlg) as HTMLCanvasElement).getContext('2d')!, l = ($('.letreiro-p', this.dlg) as HTMLCanvasElement).getContext('2d')!, custo = this.batismo ? 0 : estado.custoDe(r);
     b.clearRect(0, 0, 26, 46); b.drawImage(pessoa(mecanicoDe(r), 'baixo', 0), 0, 0);
     l.fillStyle = r.cor; l.fillRect(0, 0, 200, 34); l.fillStyle = '#ffc629'; l.fillRect(0, 0, 200, 2); l.font = '20px "Jersey 10", monospace'; l.textAlign = 'center'; l.textBaseline = 'middle'; l.fillText(r.oficina.toUpperCase(), 100, 18);
-    $('.custo', this.dlg).textContent = !estado.progresso.perfil ? 'Esta primeira escolha é de graça. Mudar depois custa dinheiro da oficina.' : custo ? `Custa ${reais(custo)}. O caixa tem ${reais(estado.dinheiro)}.` : 'Nada mudou ainda.';
+    const novas = estado.provando(r), total = custo + novas.reduce((s, k) => s + ROUPAS[k].preco, 0), falta = total - estado.dinheiro, itens = [...novas.map((k) => `${ROUPAS[k].nome} ${reais(ROUPAS[k].preco)}`), ...(custo ? ([['nome', 'Seu nome'], ['oficina', 'Nome da oficina'], ['cor', 'Pintura da oficina']] as const).filter(([k]) => r[k] !== estado.perfil[k]).map(([k, n]) => `${n} ${reais(TAXA[k])}`) : [])];
+    $('.custo', this.dlg).textContent = this.batismo ? `Hoje é de graça. Depois, mudar o seu nome custa ${reais(TAXA.nome)} e o da oficina, ${reais(TAXA.oficina)}.` : total ? `${itens.join(' + ')}. O caixa tem ${reais(estado.dinheiro)}${falta > 0 ? `, faltam ${reais(falta)}` : ''}.` : !estado.progresso.perfil ? 'Esta primeira escolha é de graça. Mudar os nomes depois custa dinheiro da oficina.' : 'Nada para pagar.';
+    if (!this.depois) $('.caixa-chein .forte', this.dlg).textContent = total ? `Confirmar compra: ${reais(total)}` : 'Confirmar';
   }
   private comCupom = false;
   private hCarrinho(cheio: number, resta: number): string {
-    const cup = estado.progresso.cupom ?? 0, total = this.comCupom && cup ? this.carrinho.reduce((s, id) => s + Math.round(item(id)!.price * (1 - cup / 100)), 0) : cheio, t = estado.trabalho, onde: Record<string, string> = { caminho: 'a caminho', porta: 'na porta', maosFechada: 'nas suas mãos', bancada: 'na bancada, falta conferir', testada: 'na bancada, conferida', maos: 'nas suas mãos', instalada: 'instalada' };
+    const cup = estado.progresso.cupom ?? 0, total = this.comCupom && cup ? this.carrinho.reduce((s, id) => s + Math.round(item(id)!.price * (1 - cup / 100)), 0) : cheio, t = estado.trabalho, onde: Record<string, string> = { caminho: 'a caminho', porta: 'na porta', cao: 'com o cachorro', maosFechada: 'nas suas mãos', bancada: 'na bancada, falta conferir', testada: 'na bancada, conferida', maos: 'nas suas mãos', instalada: 'instalada' };
     return `<section class="carrinho" aria-label="Carrinho de compras"><h3>Seu carrinho</h3>${this.carrinho.length
       ? `<ul>${this.carrinho.map((id, i) => { const x = item(id)!; return `<li>${this.foto(id)}<span>${esc(x.name)}</span><b>${reais(x.price)}</b><button data-a="tirar:${i}" aria-label="Tirar ${esc(x.name)} do carrinho">Tirar</button></li>`; }).join('')}</ul>${cup ? `<button data-a="cupom" aria-pressed="${this.comCupom}">${this.comCupom ? 'Tirar' : 'Usar'} cupom de ${cup}%</button>` : ''}<p>Total: ${this.comCupom && cup ? `<s>${reais(cheio)}</s> ` : ''}<b>${reais(total)}</b>${t && total > resta ? ' <strong class="passou">Passa do que resta no orçamento da OS.</strong>' : ''}</p><button class="fechar-pedido" data-a="pedido">Fechar pedido</button>`
       : '<p>Vazio por enquanto. Procure a peça, leia a ficha e só então adicione.</p>'}${t?.pecas.length ? `<h3>Já compradas</h3><ul>${t.pecas.map((p) => `<li>${this.foto(p.itemId)}<span>${esc(item(p.itemId)!.name)}<small>${onde[p.local]}</small></span></li>`).join('')}</ul>` : ''}</section>`;
@@ -1077,8 +1128,8 @@ class Interface {
     return `${this.topo('Pausa')}<div class="menu" data-rola>
       <p class="agora"><b>${esc(clima.nome)}</b><span>Nível ${n.n}</span><span>Caixa ${reais(estado.dinheiro)}</span></p>
       <button class="forte volta-jogo" autofocus data-a="fechar"><b>Voltar ao jogo</b><small>${esc(estado.objetivo())}</small></button>
-      <div class="fichas-m">${ficha('caderno', 'caderno', 'Caderno', 'O que você já aprendeu')}${ficha('quadro', 'quadro', 'Missões', `${estado.progresso.campanha.length} de ${DADOS.campaign.length} da campanha`)}${ficha('meu', 'fusca', 'Meu Fusca', `${prontos.filter((k) => k.resolvido).length} de ${prontos.length} resolvidos`)}${ficha('conquistas', 'trofeu', 'Conquistas', `${med} de ${Object.keys(CONQUISTAS).length}`)}${ficha('amigos', 'coracao', 'Amizades', 'Quem gosta de você')}${ficha('bolsa', 'bolsa', 'Bolsa', `${Object.values(estado.progresso.bolsa ?? {}).reduce((a, b) => a + b, 0) || 'Nenhum'} ${Object.values(estado.progresso.bolsa ?? {}).reduce((a, b) => a + b, 0) > 1 ? 'presentes' : 'presente'}`)}</div>
-      <div class="atalhos-m"><button data-a="perfil" data-ic="boneco"><span>Personalizar</span></button><button data-a="controles" data-ic="teclas"><span>Controles</span></button><button data-a="som" data-ic="${liga ? 'som' : 'mudo'}" aria-pressed="${liga}"><span>Som ${liga ? 'ligado' : 'desligado'}</span></button><button data-a="titulo" data-ic="casa"><span>Tela inicial</span></button></div>
+      <div class="fichas-m">${ficha('caderno', 'caderno', 'Caderno', 'O que você já aprendeu')}${ficha('quadro', 'quadro', 'Missões', `${estado.progresso.campanha.length} de ${DADOS.campaign.length} da campanha`)}${ficha('meu', 'fusca', 'Meu Fusca', `${prontos.filter((k) => k.resolvido).length} de ${prontos.length} resolvidos`)}${ficha('conquistas', 'trofeu', 'Conquistas', `${med} de ${Object.keys(CONQUISTAS).length}`)}${ficha('amigos', 'coracao', 'Amizades', 'Quem gosta de você')}${ficha('bolsa', 'bolsa', 'Mochila', `${Object.values(estado.progresso.bolsa ?? {}).reduce((a, b) => a + b, 0) || 'Nenhum'} ${Object.values(estado.progresso.bolsa ?? {}).reduce((a, b) => a + b, 0) > 1 ? 'presentes' : 'presente'}`)}</div>
+      <div class="atalhos-m"><button data-a="controles" data-ic="teclas"><span>Controles</span></button><button data-a="som" data-ic="${liga ? 'som' : 'mudo'}" aria-pressed="${liga}"><span>Som ${liga ? 'ligado' : 'desligado'}</span></button><button data-a="titulo" data-ic="casa"><span>Tela inicial</span></button></div>
       <div class="perigo-m">${t && !['chegando', 'saindo'].includes(t.fase) ? '<button class="discreto" data-a="desistir">Dispensar este cliente</button>' : ''}<button class="discreto" data-a="save">Recomeçar o jogo</button></div></div>`;
   }
   private hSave(): string {
@@ -1091,7 +1142,7 @@ class Interface {
   }
   private hControles(): string {
     const grupos: [string, [string[], string][]][] = [
-      ['Na oficina', [[['W', 'A', 'S', 'D'], 'Andar (ou as setas)'], [['Shift'], 'Correr. Gasta fôlego'], [['C'], 'Agachar e andar sem barulho. Ctrl também serve'], [['E'], 'Usar o que está perto'], [['Q'], 'Caderno'], [['M'], 'Quadro de missões'], [['B'], 'Bolsa de presentes'], [['F'], 'Abrir o celular'], [['Tab'], 'Ver o objetivo inteiro'], [['Esc'], 'Pausar ou voltar']]],
+      ['Na oficina', [[['W', 'A', 'S', 'D'], 'Andar (ou as setas)'], [['Shift'], 'Correr. Gasta fôlego'], [['C'], 'Agachar e andar sem barulho. Ctrl também serve'], [['E'], 'Usar o que está perto'], [['Q'], 'Caderno'], [['M'], 'Quadro de missões'], [['B'], 'Mochila'], [['F'], 'Abrir o celular'], [['Tab'], 'Ver o objetivo inteiro'], [['Esc'], 'Pausar ou voltar']]],
       ['Olhando o Fusca', [[['C'], 'Girar a chave'], [['Espaço'], 'Acelerar (segure)'], [['←', '→'], 'Seta'], [['↑', '↓'], 'Lanterna e farol'], [['L'], 'Limpador'], [['X'], 'Pisca-alerta'], [['B'], 'Buzina'], [['G'], 'Borrifador'], [['T'], 'Tampa da frente']]],
       ['Conversas e escolhas', [[['Espaço'], 'Continuar'], [['1', '9'], 'Escolher uma opção']]],
       ['Mouse ou toque', [[[], 'Clique no chão para andar até lá.'], [[], 'Clique numa peça para examinar.'], [[], 'Na bancada, arraste a ferramenta até a peça.'], [[], 'No celular, use o direcional e o botão de ação.']]],
@@ -1144,13 +1195,14 @@ class Interface {
       case 'especial': this.especial(v as EspecialId); return;
       case 'responde': this.responde(Number(v)); return;
       case 'segue': this.passoRoteiro(); return;
-      case 'roupa': { const r = estado.usarRoupa(v as RoupaId); this.rasc!.veste = estado.perfil.veste; this.recado = ''; r.ok ? som.certo() : som.erro(); this.pintar(); this.aviso(r.texto); return; }
+      case 'roupa': { const k = v as RoupaId, g = ROUPAS[k].vaga, tira = this.rasc!.veste?.[g] === k; this.rasc!.veste = { ...this.rasc!.veste, [g]: tira ? undefined : k }; this.recado = ''; som.clique(); this.pintar(); $(`[data-a="roupa:${k}"]`, this.dlg)?.focus({ preventScroll: true }); return; }
       case 'correr': { const [id, papel] = v.split(':'); this.correr(id as ProvaId, papel as Papel); return; }
       case 'passear': { const r = estado.passear(v as PasseioId); r.ok ? (som.caixa(), this.fechar()) : som.erro(); this.aviso(r.texto); return; }
       case 'visual': this.rv = { ...estado.visual }; this.recado = ''; som.clique(); this.abrir('visual'); return;
       case 'amigos': case 'bolsa': this.recado = ''; som.clique(); this.abrir(a); return;
       case 'vis': { const [k, x] = v.split(':'), V = this.rv!; if (k === 'plot') { V.plot = x as PlotId; V.cor = PLOTAGENS[V.plot].cor ?? V.cor; } else if (k === 'teto') V.teto = x as TetoId; else V[k as 'cor' | 'cor2'] = x; this.recado = ''; som.clique(); this.pintar(); return; }
       case 'pintar': { const r = estado.pintar(this.rv!); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.dinheiro() : som.erro(); this.pintar(); return; }
+      case 'item': this.naMao = v; this.recado = ''; som.clique(); this.pintar(); return;
       case 'presente': { const r = estado.usarPresente(v as PresenteId); this.recadoBom = r.ok; if (r.ok) { som.certo(); this.aoPresente(v as PresenteId); this.fechar(); this.aviso(r.texto); } else { this.recado = r.texto; som.erro(); this.pintar(); } return; }
       case 'cupom': this.comCupom = !this.comCupom; som.clique(); this.pintar(); return;
       case 'resolvi': { const k = estado.meuFusca().lista[v]; k.resolvido = !k.resolvido; this.meu = v; estado.mudou(); k.resolvido ? som.certo() : som.clique(); this.pintar(); return; }
@@ -1160,11 +1212,17 @@ class Interface {
       case 'curtir': this.recado = ''; estado.curtir(v); som.clique(); this.pintar(); return;
       case 'comentar': { const i = this.dlg.querySelector<HTMLInputElement>(`[data-coment="${CSS.escape(v)}"]`)!; if (estado.comentarPost(v, i.value)) { this.recado = ''; som.clique(); this.pintar(); } else i.focus(); return; }
       case 'postar': { const r = estado.publicar(this.dlg.querySelector<HTMLInputElement>('#legenda')?.value); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.certo() : som.erro(); this.pintar(); return; }
-      case 'web': this.aPe = false; this.editando = false; this.pagina = v as LojaId | 'site' | 'foto' | 'copa'; this.recado = ''; som.clique(); this.abrir('web'); $('.guias-pc [aria-current]', this.dlg).focus(); return;
+      case 'web': this.aPe = false; this.editando = false; this.pagina = v as Interface['pagina']; this.recado = ''; som.clique(); this.abrir('web'); $('.guias-pc [aria-current]', this.dlg).focus(); return;
       case 'melhoria': { const r = estado.comprarMelhoria(v as MelhoriaId, this.aPe ? 0 : FRETE); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.dinheiro() : som.erro(); this.pintar(); return; }
-      case 'perfil': this.depois = null; this.personalizar(); return;
+      case 'pet': { const r = estado.comprarPet(v as PetId, this.aPe ? 0 : FRETE); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.dinheiro() : som.erro(); this.pintar(); return; }
+      case 'cao': {
+        const diz = (t: string, ok: boolean) => { this.recado = t; this.recadoBom = ok; ok ? som.certo() : som.erro(); this.pintar(); };
+        if (v === 'fica') { const c = estado.progresso.cao!; c.fica = !c.fica; estado.mudou(); som.clique(); this.fechar(); this.aviso(c.fica ? `${estado.nomeCao} foi para o canto.` : `${estado.nomeCao} vem com você.`); return; }
+        if (v === 'farejar') { diz(estado.farejar(), true); return; } const r = v === 'nome' ? estado.batizarCao(($('#nome-cao', this.dlg) as HTMLInputElement).value) : estado.cuidar(v as Cuidado); diz(r.texto, r.ok); return;
+      }
+      case 'perfil': this.peloPC = true; this.depois = null; som.clique(); this.personalizar(); return;
       case 'cor': { const [k, c] = v.split(':'); this.rasc![k as keyof typeof CORES] = c ?? ''; som.clique(); this.pintar(); return; }
-      case 'vestir': { const r = estado.vestir(this.rasc!), d = this.depois; if (!r.ok) { this.recado = r.texto; som.erro(); this.pintar(); return; } som.certo(); this.depois = null; if (this.batismo) { this.batismo = false; this.fechar(); } if (d) d(); else { this.fechar(); this.aviso(r.texto); } return; }
+      case 'vestir': { const r = estado.vestir(this.batismo ? { ...this.rasc!, nome: this.rasc!.nome.trim() || PERFIL.nome, oficina: this.rasc!.oficina.trim() || PERFIL.oficina } : this.rasc!, this.batismo), d = this.depois; if (!r.ok) { this.recado = r.texto; this.recadoBom = false; som.erro(); this.pintar(); return; } som.certo(); if (this.tela === 'celular') { this.rasc = { ...estado.perfil }; this.recado = r.texto; this.recadoBom = true; this.pintar(); return; } this.depois = null; if (this.batismo) { this.batismo = false; this.fechar(); } if (d) d(); else { this.fechar(); this.aviso(r.texto); } return; }
       case 'menu': this.abrir('menu'); return;
       case 'save': this.troca = ''; this.recado = ''; this.abrir('save'); return;
       case 'zerar': case 'restaurar':

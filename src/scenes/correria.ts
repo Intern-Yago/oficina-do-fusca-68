@@ -17,7 +17,8 @@ const CAMAS: XY[] = [[850, 430], [1230, 610], [1110, 455], [1405, 420], [850, 20
 
 /** As missões que precisam de perna ou de silêncio. O que é conta fica em `data/correrias.ts`. */
 export class Correria {
-  private resta = 0; private total = 1; private t = 0; private barra: Phaser.GameObjects.Graphics;
+  /** O relógio só começa no primeiro passo do jogador. */
+  private largou = false; private resta = 0; private total = 1; private t = 0; private barra: Phaser.GameObjects.Graphics;
   private ext: Phaser.GameObjects.Image; private carro: Phaser.GameObjects.Image; private sombraCarro: Phaser.GameObjects.Ellipse; private roda: Phaser.GameObjects.Image; private gata: Phaser.GameObjects.Image; private folhas: Phaser.GameObjects.Image[] = [];
   private curva = new Phaser.Curves.Spline(PERCURSO.map(([x, y]) => new Phaser.Math.Vector2(x, y))); private andou = 0;
   private cama = 0; private ruido = 0; private fugindo = false; private limpo = true; private chama = 1; private jato = false; private ocioso = 0;
@@ -49,13 +50,13 @@ export class Correria {
     if (id === 'gata') { this.cama = Math.floor(Math.random() * CAMAS.length); this.deitar(); ui.botaoAgachar(true); this.prazo(0); }
     ui.aviso(CORRERIAS[id].passos[0]);
   }
-  private prazo(s: number): void { this.resta = this.total = s; }
+  private prazo(s: number): void { this.resta = this.total = s; this.largou = false; }
   private limpar(): void {
     for (const x of [this.carro, this.sombraCarro, this.roda, this.gata]) x.setVisible(false); this.c.tweens.killTweensOf([this.roda, this.gata]); this.folhas.forEach((f) => f.destroy()); this.folhas = []; this.ext.setPosition(...EXTINTOR).setDepth(-4).setAngle(0); this.barra.clear(); this.jato = this.fugindo = false; this.ruido = 0; ui.botaoAgachar(false);
   }
   private acabar(id: CorreriaId, ok: boolean): void {
     const k = CORRERIAS[id], p = this.pessoa(id), limpo = this.limpo; estado.correria = null; this.limpar(); estado.mudou();
-    if (!ok) { som.erro(); ui.conversa(p, k.falhou, undefined, [{ t: 'Tentar de novo', f: () => this.comecar(id) }, { t: 'Fica para outra vez', f: () => ui.lembrar(k.nome, k.fica) }]); return; }
+    if (!ok) { som.erro(); ui.conversa(p, k.falhou, undefined, [{ t: 'Tentar de novo', f: () => this.comecar(id) }, ...(id === 'fogo' ? [{ t: 'Trazer o carro para a oficina', f: () => estado.trazerQueimado() }] : []), { t: 'Fica para outra vez', f: () => ui.lembrar(k.nome, k.fica) }]); return; }
     som.certo(); ui.conversa(p, k.fim, () => { const v = estado.terminarCorreria(id, limpo); som.dinheiro(); ui.lembrar(`${k.nome}: R$ ${v}`, k.fica); });
   }
   private falhar(): void { this.acabar(this.ativa!, false); }
@@ -124,7 +125,8 @@ export class Correria {
   }
   private fogo(g: Phaser.GameObjects.Graphics, dt: number, corre: boolean): void {
     const leva = estado.correria!.passo === 1, j = this.j; if (leva) this.ext.setPosition(j.x + (j.flipX ? 13 : -13), j.y - 5).setDepth(j.y + 1);
-    if (corre && Number.isFinite(this.resta)) { this.resta -= dt; this.chama = 0.55 + 0.45 * (1 - this.resta / this.total); if (this.resta <= 0) { this.falhar(); return; } }
+    if (corre && (j.body as Phaser.Physics.Arcade.Body).velocity.length() > 5) this.largou = true;
+    if (corre && this.largou && Number.isFinite(this.resta)) { this.resta -= dt; this.chama = 0.55 + 0.45 * (1 - this.resta / this.total); if (this.resta <= 0) { this.falhar(); return; } }
     const x = FOGO[0] + 146, y = FOGO[1] - 26, k = this.chama, q = this.t;
     for (let i = 0; i < 12; i++) { const f = (q * 0.6 + i / 12) % 1, l = 5 + f * 13; g.fillStyle(this.jato ? 0xe8e6df : 0x4a4650, 0.65 * (1 - f) * Math.min(1, k + 0.25)).fillCircle(x + Math.sin(i * 7 + q * 2) * 8 + f * 16, y - f * 78 * k, l); }
     for (let i = 0; i < 7; i++) { const h = (12 + Math.sin(q * 13 + i * 2.1) * 6) * k * (i % 2 ? 1.25 : 0.85), px = x - 12 + i * 4; if (h < 1.5) continue; g.fillStyle(0xe2574d).fillRect(px - 2, y + 4 - h, 5, h + 2).fillStyle(0xffa030).fillRect(px - 1, y + 5 - h * 0.7, 3, h * 0.7).fillStyle(0xffe9a0).fillRect(px, y + 5 - h * 0.35, 1, h * 0.35); }

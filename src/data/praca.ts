@@ -18,6 +18,18 @@ export const SECUNDARIAS: Record<SecId, Secundaria> = {
 export interface Opcao { t: string; vai?: No; /** Nome da ação que a cena executa. */ faz?: string }
 export interface No { falas: string[]; ops?: Opcao[] }
 
+/** No dia seguinte ao táxi, o Marcão vai à oficina buscar a chave. */
+export const VOLTA_MARCAO: No[] = [
+  { falas: ['Bom dia... fala baixo, por favor. Eu vim buscar a minha chave.', 'O carro dormiu na praça e eu dormi em casa. Inteiros, os dois.'], ops: [
+    { t: 'Está aqui. Dormiu bem?', vai: { falas: ['Dormi. O taxista me deixou na porta e ainda esperou eu entrar.', 'Se eu tivesse ido dirigindo, hoje a história era outra. Obrigado, de verdade.'] } },
+    { t: 'Antes: está bem para dirigir?', vai: { falas: ['Dormi dez horas, almocei e bebi água feito camelo. Estou zerado.', '> Então toma. A chave é sua.', 'Você é chato na medida certa. Obrigado.'] } },
+  ] },
+  { falas: ['Oi. Sou eu de novo. A chave também.', 'Pelo menos desta vez eu nem discuti.'], ops: [
+    { t: 'Já é um progresso', vai: { falas: ['Na próxima eu já saio de casa de táxi. Aí você não precisa guardar nada.', '> Esse é o melhor plano que você já teve.', 'Anota aí, que eu esqueço.'] } },
+    { t: 'Vou cobrar estacionamento', vai: { falas: ['Justo. Mas sai mais barato que um poste.', '> Bem mais barato. Toma a sua chave.', 'Obrigado, viu?'] } },
+  ] },
+];
+
 /** Abertura, andamento e agradecimento de cada pedido. */
 export const PEDIDO_SEC: Record<Exclude<SecId, 'bone' | 'coberta'>, { pede: No; espera: string[]; obrigado: string[] }> = {
   doces: {

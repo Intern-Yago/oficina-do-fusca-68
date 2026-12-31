@@ -5,9 +5,9 @@ import { QUEIXA_ESPERA } from '../core/espera';
 export type LojaId = 'casa' | 'ferramentas' | 'telefonia';
 export type MelhoriaId = 'ventilador' | 'frigobar' | 'fliperama' | 'aquario' | 'tapete' | 'relogio' | 'samambaia' | 'miniatura' | 'cafe' | 'sofa' | 'tv' | 'radio' | 'poster' | 'neon' | 'luz' | 'elevador' | 'alinhador' | 'telefone' | 'celular';
 export interface Melhoria { nome: string; loja: LojaId; preco: number; faz: string; util: boolean; /** Quanto o cliente aguenta a mais. */ paciencia?: number }
-export const LOJAS: Record<LojaId, { nome: string; sub: string; endereco: string; texto: string }> = {
-  casa: { nome: 'CASA & CIA', sub: 'móveis e eletrônicos', endereco: 'casaecia.exemplo/oficina', texto: 'Cliente bem acomodado reclama menos da demora. A entrega já deixa tudo montado.' },
-  ferramentas: { nome: 'FERRAMENTA BOA', sub: 'equipamento de oficina', endereco: 'ferramentaboa.exemplo', texto: 'Equipamento que economiza tempo ou abre um serviço novo.' },
+export const LOJAS: Record<LojaId, { nome: string; sub: string; endereco: string; texto: string; /** Loja de verdade: abre fora do jogo, em outra aba. */ links?: [string, string][] }> = {
+  casa: { nome: 'CASAS BAIANAS', sub: 'móveis e eletrônicos', endereco: 'casasbaianas.exemplo/oficina', texto: 'Cliente bem acomodado reclama menos da demora. A entrega já deixa tudo montado.' },
+  ferramentas: { nome: 'ATHENA SOLUÇÕES', sub: 'equipamento de oficina', endereco: 'www.athenaconsultoria.com.br', texto: 'Equipamento que economiza tempo ou abre um serviço novo.', links: [['Site da Athena', 'https://www.athenaconsultoria.com.br'], ['Instagram da Athena', 'https://www.instagram.com/athena.solucoes.automotivas/']] },
   telefonia: { nome: 'FALA FÁCIL', sub: 'telefonia', endereco: 'falafacil.exemplo', texto: 'Com linha própria, quem liga quer mesmo falar com você.' },
 };
 /** Entrega de compra feita pelo PC. Indo a pé na loja, não paga. */
@@ -49,7 +49,8 @@ export const CORES: Record<'cor' | 'bone' | 'macacao' | 'camisa' | 'pele' | 'cab
   pele: [['#f0c297', 'Clara'], ['#e8a87c', 'Bege'], ['#c98a5a', 'Morena'], ['#a96b43', 'Marrom'], ['#7c4a2d', 'Marrom-escura'], ['#553220', 'Escura']],
   cabelo: [['#17110c', 'Preto'], ['#2b2118', 'Castanho-escuro'], ['#7a4a2c', 'Castanho'], ['#c98f3d', 'Loiro'], ['#a8432a', 'Ruivo'], ['#c9c9c9', 'Grisalho']],
 };
-const TAXA: Record<Exclude<keyof Perfil, 'veste'>, number> = { nome: 50, oficina: 150, cor: 300, bone: 40, macacao: 120, camisa: 60, pele: 0, cabelo: 30 };
+/** Trocar cor de roupa, boné e cabelo é de graça. Nome novo e pintura da oficina custam. */
+export const TAXA: Record<Exclude<keyof Perfil, 'veste'>, number> = { nome: 50, oficina: 150, cor: 300, bone: 0, macacao: 0, camisa: 0, pele: 0, cabelo: 0 };
 export const custoPerfil = (de: Perfil, para: Perfil): number => (Object.keys(TAXA) as (keyof typeof TAXA)[]).reduce((s, k) => s + (de[k] === para[k] ? 0 : TAXA[k]), 0);
 
 // ---------- avaliações no site ----------

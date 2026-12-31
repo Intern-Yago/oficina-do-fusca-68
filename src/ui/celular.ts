@@ -4,6 +4,7 @@ import { estado } from '../core/estado';
 import { som } from '../core/som';
 import { GRAUS } from '../data/afinidade';
 import { DE_NOVO, DORMINDO, LIGACOES, NAO_ATENDEU, OCUPADO } from '../data/celular';
+import { MENSAGENS } from '../data/golpes';
 import { PASSEIOS } from '../data/passeios';
 import type { No } from '../data/praca';
 import { FIM_NAMORO, JUNTOS, ROMANCE } from '../data/romance';
@@ -11,33 +12,40 @@ import type { Lente } from '../scenes/fotografar';
 // O aparelho do jogador: tela de início, ligações, agenda e câmera. Foto68, Copa e conquistas vêm prontas do `ui`.
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const sorteia = <T>(l: readonly T[]): T => l[Math.floor(Math.random() * l.length)];
-export type App = 'inicio' | 'ligar' | 'chamada' | 'agenda' | 'foto' | 'copa' | 'conquistas' | 'revelar';
-export interface Base { dlg: HTMLDialogElement; raiz: HTMLElement; pintar(): void; abrir(): void; fechar(): void; aviso(t: string): void; rosto(nome: string): string; logo(k: 'foto' | 'copa'): string; telas: { foto(): string; copa(): string; conquistas(): string } }
+export type App = 'inicio' | 'mensagens' | 'ligar' | 'chamada' | 'agenda' | 'foto' | 'copa' | 'conquistas' | 'revelar' | 'casa' | 'ferramentas' | 'roupas' | 'pet';
+type Marca = 'foto' | 'copa' | 'casa' | 'ferramentas' | 'roupas' | 'pet';
+export interface Base { dlg: HTMLDialogElement; raiz: HTMLElement; pintar(): void; abrir(): void; fechar(): void; aviso(t: string): void; rosto(nome: string): string; /** Último retorno de uma ação, para mostrar na conversa. */ recado(): string; logo(k: Marca): string; /** Prepara o aplicativo antes de abrir. */ entrar(a: App): void; telas: { casa(): string; ferramentas(): string; roupas(): string; pet(): string; foto(): string; copa(): string; conquistas(): string } }
 interface Retrato { url: string; tela: HTMLCanvasElement; /** Volta para onde a foto foi tirada. */ volta?: () => void }
-interface Chamada { nome: string; toca: boolean; falas: string[]; i: number; ops: { t: string; f: () => void }[]; fim: boolean }
+interface Chamada { nome: string; toca: boolean; falas: string[]; i: number; ops: { t: string; f: () => void }[]; fim: boolean; /** O que já foi dito nesta ligação. */ log?: string[]; /** Alguém ligou para cá: o que fazer se ouvir tudo ou se desligar antes. */ veio?: { fim(): void; corta(): void } }
 export class Celular {
   app: App = 'inicio'; private ch: Chamada | null = null; private foto: Retrato | null = null; private salvou = false; private recado = ''; private bom = false; private toque = 0;
   constructor(private b: Base) { b.raiz.insertAdjacentHTML('beforeend', HTML_CAMERA); this.ligarCamera(); }
   inicio(): void { this.app = 'inicio'; this.recado = ''; }
   html(): string {
-    const h = Math.floor(clima.hora), m = Math.floor((clima.hora % 1) * 6) * 10, corpo = { inicio: () => this.hInicio(), ligar: () => this.hLigar(), chamada: () => this.hChamada(), agenda: () => this.hAgenda(), revelar: () => this.hRevelar(), ...this.b.telas }[this.app]();
+    const h = Math.floor(clima.hora), m = Math.floor((clima.hora % 1) * 6) * 10, corpo = { inicio: () => this.hInicio(), ligar: () => this.hLigar(), mensagens: () => this.hMensagens(), chamada: () => this.hChamada(), agenda: () => this.hAgenda(), revelar: () => this.hRevelar(), ...this.b.telas }[this.app]();
     return `<div class="aparelho"><header class="barra-fone"><b>${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}</b><span>${clima.chove ? 'Chuva' : clima.periodo === 'noite' ? 'Noite limpa' : 'Tempo bom'}</span></header><div class="tela-fone app-${this.app}">${corpo}</div><nav class="base-fone">${this.app === 'inicio' ? '' : '<button data-a="fone:voltar">Voltar</button>'}<button data-a="fechar">Guardar o celular</button></nav></div>`;
   }
   /** Depois de pintar: ícones e a foto revelada. */
   pronto(): void {
     this.b.dlg.querySelectorAll<HTMLElement>('.aparelho [data-ic]').forEach((x) => { const c = icone(x.dataset.ic as Icone, estado.perfil); c.setAttribute('aria-hidden', 'true'); x.prepend(c); });
+    const q = this.b.dlg.querySelector('.conversa-fone'); if (q) q.scrollTop = q.scrollHeight;
   }
   private hInicio(): string {
-    const a = (k: string, ic: string, n: string, marca = '') => `<button data-a="fone:${k}">${ic}<span>${n}</span>${marca ? `<em>${marca}</em>` : ''}</button>`, i = (k: Icone) => `<i class="app-ic" data-ic="${k}"></i>`, l = (k: 'foto' | 'copa') => `<i class="app-ic">${this.b.logo(k)}</i>`, P = estado.progresso;
-    return `<div class="inicio-fone"><p class="hora-fone">${esc(clima.nome)}</p><div class="apps">${a('ligar', i('ligar'), 'Ligações')}${a('camera', i('camera'), 'Câmera')}${a('foto', l('foto'), 'Foto68', P.msgs?.some((m) => !m.fim) ? '1' : '')}${a('copa', l('copa'), 'Copa Besouro', P.convidado && !estado.copaInscrito ? '1' : '')}${a('agenda', i('agenda'), 'Agenda', P.marcado ? '1' : '')}${a('conquistas', i('trofeu'), 'Conquistas')}</div></div>`;
+    const a = (k: string, ic: string, n: string, marca = '') => `<button data-a="fone:${k}">${ic}<span>${n}</span>${marca ? `<em>${marca}</em>` : ''}</button>`, i = (k: Icone) => `<i class="app-ic" data-ic="${k}"></i>`, l = (k: Marca) => `<i class="app-ic">${this.b.logo(k)}</i>`, P = estado.progresso;
+    return `<div class="inicio-fone"><p class="hora-fone">${esc(clima.nome)}</p><div class="apps">${a('ligar', i('ligar'), 'Ligações')}${a('mensagens', i('mensagem'), 'Mensagens', P.msgs?.some((m) => !m.fim) ? '1' : '')}${a('camera', i('camera'), 'Câmera')}${a('foto', l('foto'), 'Foto68')}${a('copa', l('copa'), 'Copa Besouro', P.convidado && !estado.copaInscrito ? '1' : '')}${a('agenda', i('agenda'), 'Agenda', P.marcado ? '1' : '')}${a('conquistas', i('trofeu'), 'Conquistas')}${a('casa', l('casa'), 'Casas Baianas')}${a('ferramentas', l('ferramentas'), 'Athena Soluções')}${a('roupas', l('roupas'), 'Chein')}${estado.cao === 'casa' ? a('pet', l('pet'), 'Pedigree') : ''}</div></div>`;
   }
   private hLigar(): string {
     const P = estado.progresso, r = P.romance;
     return `<div class="lista-fone" data-rola><h2>Ligações</h2><p>Quem gosta mais de você atende mais. A primeira conversa depois de cada carro entregue aproxima vocês.</p><ul>${estado.contatos().map((n) => `<li>${this.b.rosto(n)}<div><b>${esc(n)}</b><small>${r?.com === n && r.namoro ? 'Seu amor' : esc(GRAUS[estado.grau(n)].nome)}</small></div><button data-a="fone:discar:${esc(n)}">Ligar</button></li>`).join('')}</ul></div>`;
   }
   private hChamada(): string {
-    const c = this.ch!, t = c.falas[c.i] ?? '', eu = t.startsWith('> '), narra = t.startsWith('('), ultima = c.i >= c.falas.length - 1;
-    return `<div class="chamada"><div class="quem-liga ${c.toca ? 'tocando' : ''}">${this.b.rosto(c.nome)}<h2>${esc(c.nome)}</h2><p role="status">${c.toca ? 'Chamando...' : c.fim && !c.ops.length ? 'Chamada encerrada' : 'Na linha'}</p></div>${t ? `<p class="balao ${eu ? 'meu' : narra ? 'narra' : ''}" aria-live="polite">${esc(eu ? t.slice(2) : t)}</p>` : ''}<div class="ops-fone">${c.toca ? '' : !ultima ? '<button class="forte" autofocus data-n data-a="fone:fala">Continuar</button>' : c.ops.map((o, i) => `<button data-a="fone:op:${i}">${esc(o.t)}</button>`).join('')}<button class="desliga" data-a="fone:desligar">${c.fim && ultima && !c.ops.length ? 'Fechar' : 'Desligar'}</button></div></div>`;
+    const c = this.ch!, ditas = c.falas.slice(0, c.i + 1), ultima = c.i >= c.falas.length - 1, bolha = (t: string) => { const eu = t.startsWith('> '); return `<p class="balao ${eu ? 'meu' : t.startsWith('(') ? 'narra' : ''}">${esc(eu ? t.slice(2) : t)}</p>`; };
+    return `<div class="chamada"><div class="quem-liga ${c.toca ? 'tocando' : ''}">${this.b.rosto(c.nome)}<h2>${esc(c.nome)}</h2><p role="status">${c.toca ? 'Chamando...' : c.fim && !c.ops.length ? 'Chamada encerrada' : 'Na linha'}</p></div><div class="conversa-fone" aria-live="polite">${[...(c.log ?? []), ...ditas].map(bolha).join('')}</div><div class="ops-fone">${c.toca ? '' : !ultima ? '<button class="forte" autofocus data-n data-a="fone:fala">Continuar</button>' : c.ops.map((o, i) => `<button data-a="fone:op:${i}">${esc(o.t)}</button>`).join('')}<button class="desliga" data-a="fone:desligar">${c.fim && ultima && !c.ops.length ? 'Fechar' : 'Desligar'}</button></div></div>`;
+  }
+  /** Conversas do aparelho. A mais nova fica embaixo, como num celular de verdade. */
+  private hMensagens(): string {
+    const l = estado.progresso.msgs ?? [], nova = l.find((m) => !m.fim), aviso = this.b.recado();
+    return `<div class="chamada conversas"><h2>Mensagens</h2><div class="conversa-fone">${l.length ? l.map((x) => { const m = MENSAGENS[x.id]; return m ? `<div class="de-quem">${this.b.rosto(m.de)}<b>@${esc(m.de)}</b></div><p class="balao">${esc(m.texto)}<br><span class="link-falso">${esc(m.link)}</span></p>${x.fim ? `<p class="balao meu">${x.fim === 'clicou' ? 'Você abriu o link.' : 'Você ignorou e bloqueou.'}</p>` : ''}` : ''; }).join('') : '<p class="balao narra">Nenhuma mensagem ainda.</p>'}${aviso ? `<p class="balao narra" role="status">${esc(aviso)}</p>` : ''}</div>${nova ? '<div class="ops-fone"><button data-a="golpe:clicar">Abrir o link</button><button data-a="golpe:ignorar">Ignorar e bloquear</button></div>' : ''}</div>`;
   }
   private hAgenda(): string {
     const P = estado.progresso, m = P.marcado, v = P.passeio, quando = m ? (m.pronto ? 'Está esperando você na praça, agora.' : m.armado ? `Vai aparecer na praça ${m.periodo === 'noite' ? 'à noite' : 'de dia'}, com tempo seco.` : `Vai aparecer na praça ${m.periodo === 'noite' ? 'na próxima noite' : 'no próximo dia'}, com tempo seco.`) : '';
@@ -52,23 +60,31 @@ export class Celular {
     if (a === 'camera') { this.camera(); return; }
     if (a === 'discar') { this.discar(x); return; }
     if (a === 'fala') { const c = this.ch!; if (c.i < c.falas.length - 1) c.i++; som.fala(this.tom(c)); this.b.pintar(); return; }
-    if (a === 'op') { som.clique(); this.ch?.ops[Number(x)]?.f(); return; }
-    if (a === 'desligar') { this.largar(); this.app = 'ligar'; som.clique(); this.b.pintar(); return; }
+    if (a === 'op') { const o = this.ch?.ops[Number(x)]; som.clique(); if (this.ch?.veio) { this.largar(); this.app = 'inicio'; this.b.fechar(); } o?.f(); return; }
+    if (a === 'desligar') { if (this.ch?.veio) { this.encerrar(); return; } this.largar(); this.app = 'ligar'; som.clique(); this.b.pintar(); return; }
     if (a === 'desmarcar') { estado.desmarcar(); som.clique(); this.b.pintar(); return; }
     if (a === 'salvar') { this.salvar(); return; }
     if (a === 'postar') { const g = this.foto!.tela, k = Math.min(1, 360 / g.width), t = document.createElement('canvas'); t.width = Math.round(g.width * k); t.height = Math.round(g.height * k); t.getContext('2d')!.drawImage(g, 0, 0, t.width, t.height); const q = estado.postarFoto(t.toDataURL('image/jpeg', 0.8), (this.b.dlg.querySelector('#legenda-fone') as HTMLInputElement).value); som.certo(); this.b.aviso(q.texto); this.app = 'foto'; this.b.pintar(); return; }
     if (a === 'retomar') { this.foto?.volta?.(); return; }
-    som.clique(); this.app = a as App; this.recado = ''; this.b.pintar();
+    som.clique(); this.app = a as App; this.recado = ''; this.b.entrar(this.app); this.b.pintar();
   }
   /** Esc: volta uma tela; da primeira, guarda o aparelho. */
   voltar(): void {
+    if (this.ch?.veio) { this.encerrar(); return; }
     if (this.app === 'inicio') { this.b.fechar(); return; } if (this.app === 'revelar' && this.foto?.volta) { this.foto.volta(); return; }
     this.largar(); this.app = this.app === 'chamada' ? 'ligar' : 'inicio'; this.recado = ''; this.b.pintar();
   }
+  /** Ligação que chegou: o aparelho abre na conversa com quem ligou. */
+  receber(nome: string, falas: string[], fim: () => void, corta: () => void, ops: Chamada['ops'] = []): void {
+    this.largar(); this.ch = { nome, toca: false, falas, i: 0, ops, fim: true, veio: { fim, corta } }; this.app = 'chamada'; som.fala(this.tom(this.ch)); this.b.abrir();
+  }
+  private encerrar(): void { const c = this.ch!; this.largar(); this.app = 'inicio'; som.clique(); this.b.fechar(); if (c.i >= c.falas.length - 1 && !c.ops.length) c.veio!.fim(); else c.veio!.corta(); }
+  /** O aparelho foi guardado por outro caminho: a ligação não pode ficar presa. */
+  guardou(): void { const v = this.ch?.veio; this.largar(); v?.corta(); }
   largar(): void { window.clearTimeout(this.toque); this.ch = null; }
   // ---------- ligação ----------
   private tom(c: Chamada): number { return c.falas[c.i]?.startsWith('> ') ? 330 : c.falas[c.i]?.startsWith('(') ? 0 : 420; }
-  private diz(falas: string[], ops: Chamada['ops'] = [], fim = false): void { const c = this.ch!; Object.assign(c, { falas, i: 0, ops, fim, toca: false }); if (this.tom(c)) som.fala(this.tom(c)); this.b.pintar(); }
+  private diz(falas: string[], ops: Chamada['ops'] = [], fim = false): void { const c = this.ch!; Object.assign(c, { log: [...(c.log ?? []), ...c.falas], falas, i: 0, ops, fim, toca: false }); if (this.tom(c)) som.fala(this.tom(c)); this.b.pintar(); }
   private discar(nome: string): void {
     this.largar(); this.ch = { nome, toca: true, falas: [], i: 0, ops: [], fim: false }; this.app = 'chamada'; this.b.pintar();
     let n = 0; const total = 1 + Math.floor(Math.random() * 2), bipe = () => { if (!this.ch?.toca || !this.b.dlg.open) return; if (n++ <= total) { som.chamando(); this.toque = window.setTimeout(bipe, 1500); return; } this.atendeu(nome); }; bipe();

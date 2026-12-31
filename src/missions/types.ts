@@ -72,6 +72,7 @@ export interface OrdemServico {
   meu?: boolean;
   /** Segundo defeito: aparece no teste final do primeiro. `inicio` é o serviço inteiro, para recomeçar. */
   segundo?: OrdemServico; inicio?: OrdemServico; metaBase?: number;
+  /** Pegou fogo na praça: chega de guincho, com a traseira chamuscada. */ queimado?: boolean;
   /** Voltou porque o serviço ficou ruim. */ garantia?: boolean;
   minTestes: number;
   testes: Teste[];

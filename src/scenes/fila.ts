@@ -14,6 +14,8 @@ import type { AlvoPraca } from './praca';
 type XY = { x: number; y: number };
 /** Dois assentos no sofá e, depois deles, gente em pé. */
 export const LUGARES: XY[] = [{ x: 41, y: 356 }, { x: 79, y: 356 }, { x: 128, y: 378 }, { x: 166, y: 380 }, { x: 204, y: 378 }];
+/** Origem do desenho de quem está sentado: sobe o corpo do chão para a almofada. */
+export const NO_SOFA = 1.15;
 const PORTA = GARAGEM.porta.x + GARAGEM.porta.w / 2;
 interface Espera { os: OrdemServico; vaga: number; carro: Phaser.GameObjects.Image; sombra: Phaser.GameObjects.Ellipse; corpo: Phaser.GameObjects.Rectangle; gente: Phaser.GameObjects.Sprite; pe: Phaser.GameObjects.Ellipse; marca: Phaser.GameObjects.Image; lugar: number; andando: boolean; fala: boolean }
 
@@ -104,9 +106,9 @@ export class Fila {
     for (const e of this.l) {
       const g = e.gente, senta = e.lugar < 2 && !e.andando, h = estado.humor(e.os), fala = e.fala && ui.falando === 'cliente' && abre;
       if (e.fala && !ui.ocupado()) e.fala = false;
-      if (!e.andando) g.setFrame(senta ? (fala ? 'sofa-fala' : 'sofa') : fala ? 'baixo-fala' : 'baixo-0').setAngle(!senta && h && !e.fala ? Math.sin(this.relogio * (h + 1) * 2 + e.vaga) * 1.6 : 0);
-      g.setDepth(g.y); e.pe.setPosition(g.x, g.y).setVisible(g.visible && !senta);
-      e.marca.setTexture(h === 2 ? 'humor-2' : 'humor-1').setPosition(g.x, g.y - 45 + Math.sin(this.relogio * 4 + e.vaga) * 1.5).setVisible(!!h && g.visible);
+      if (!e.andando) g.setOrigin(0.5, senta ? NO_SOFA : 0.94).setFrame(senta ? (fala ? 'sofa-fala' : 'sofa') : fala ? 'baixo-fala' : 'baixo-0').setAngle(!senta && h && !e.fala ? Math.sin(this.relogio * (h + 1) * 2 + e.vaga) * 1.6 : 0);
+      g.setDepth(g.y); if (e.andando) g.setOrigin(0.5, 0.94); e.pe.setPosition(g.x, g.y).setVisible(g.visible && !senta);
+      e.marca.setTexture(h === 2 ? 'humor-2' : 'humor-1').setPosition(g.x, g.y - (senta ? 54 : 45) + Math.sin(this.relogio * 4 + e.vaga) * 1.5).setVisible(!!h && g.visible);
     }
   }
 }

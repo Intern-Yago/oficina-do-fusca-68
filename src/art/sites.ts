@@ -1,10 +1,20 @@
 import { desenharFusca } from './fusca';
 import { Pincel } from './pincel';
 import { shade } from './pixel';
-export type SiteId = 'loja' | 'casa' | 'ferramentas' | 'telefonia' | 'site' | 'foto' | 'copa';
+export type SiteId = 'loja' | 'casa' | 'ferramentas' | 'telefonia' | 'site' | 'foto' | 'copa' | 'roupas' | 'pet';
 const O = '#1d1519', B = '#f2f1e6', AM = '#ffc629', VM = '#c2272d', L = '#c3c8cc', C = '#8b8e96';
 /** Cor do cabeçalho de cada site. O da oficina usa a cor escolhida no perfil. */
-export const COR_SITE: Record<Exclude<SiteId, 'site'>, string> = { loja: '#14406b', casa: '#8a3d28', ferramentas: '#2d3138', telefonia: '#1c6347', foto: '#84295f', copa: '#1f3f2e' };
+export const COR_SITE: Record<Exclude<SiteId, 'site'>, string> = { loja: '#14406b', casa: '#1f4a9c', ferramentas: '#14244f', telefonia: '#1c6347', foto: '#84295f', copa: '#1f3f2e', roupas: '#1d1519', pet: '#2f6b4f' };
+/** Athena Soluções: marca usada com permissão da dona. Moldura grega e o A em duas cores, na régua de 64 pixels. */
+function athena(): HTMLCanvasElement {
+  const N = '#14244f', L = '#d9532c', CHAVE = ['11111111', '10000001', '10111101', '10100101', '10101101', '10100001', '10111111'], VOLTAS = 20, p = new Pincel(64, 64).circ(N, 32, 32, 31).circ(B, 32, 32, 21), g = p.g;
+  g.fillStyle = B; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const dx = x + 0.5 - 32.5, dy = y + 0.5 - 32.5, r = Math.hypot(dx, dy); if (r < 22) { g.fillRect(x, y, 1, 1); continue; } if (r >= 30 || r < 23) continue;
+    const a = ((Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1) * VOLTAS; if (CHAVE[Math.min(6, Math.floor(30 - r))][Math.floor((a % 1) * 8)] === '0') g.fillRect(x, y, 1, 1);
+  }
+  const e = (...l: number[]): [number, number][] => l.reduce<[number, number][]>((o, v, i) => { if (i % 2) o[o.length - 1][1] = v * 0.0711; else o.push([v * 0.0711, 0]); return o; }, []);
+  return p.poli(N, ...e(425, 130, 490, 130, 745, 578, 680, 578)).poli(L, ...e(208, 562, 385, 225, 420, 200, 462, 225, 700, 655, 655, 708, 575, 562, 412, 562, 437, 508, 530, 508, 418, 290, 275, 562)).poli(N, ...e(160, 610, 270, 610, 407, 375, 470, 484, 412, 484, 305, 670, 190, 670)).pronto();
+}
 export function logo(s: SiteId, cor: string): HTMLCanvasElement {
   const p = new Pincel(40, 40);
   if (s === 'loja') { // Engrenagem com o Zé de bigode
@@ -12,9 +22,11 @@ export function logo(s: SiteId, cor: string): HTMLCanvasElement {
     return p.circ(AM, 20, 20, 15).circ('#e0a06c', 20, 21, 10).ret(VM, 10, 9, 20, 6, 3).ret('#8e1d22', 9, 14, 22, 2, 1).ret(O, 15, 19, 2, 3).ret(O, 23, 19, 2, 3).poli('#3a241a', [20, 24], [28, 28], [24, 29], [20, 27], [16, 29], [12, 28]).pronto(O);
   }
   if (s === 'casa') return p.poli('#f0b35a', [20, 3], [38, 19], [2, 19]).ret(B, 7, 18, 26, 18).ret('#2f7d74', 11, 27, 18, 7, 2).ret('#235a55', 11, 23, 18, 6, 2).ret(VM, 28, 5, 5, 9).pronto(O);
-  if (s === 'ferramentas') return p.ret(AM, 2, 2, 36, 36, 8).linha(O, 7, [11, 30], [28, 12]).linha(L, 4, [11, 30], [28, 12]).circ(O, 29, 11, 7).circ(L, 29, 11, 5).poli(AM, [28, 10], [31, 2], [38, 9]).circ(O, 11, 30, 5).circ(L, 11, 30, 3).pronto(O);
+  if (s === 'ferramentas') return athena();
   if (s === 'telefonia') return p.ret(B, 2, 3, 36, 27, 8).poli(B, [9, 28], [20, 28], [9, 38]).linha('#1c6347', 6, [12, 11], [14, 19], [22, 23], [28, 23]).circ('#1c6347', 12, 11, 4).circ('#1c6347', 28, 22, 4).ret(AM, 24, 8, 3, 6, 1).ret(AM, 29, 8, 3, 6, 1).pronto(O);
   if (s === 'foto') return p.ret('#f3a93c', 2, 9, 36, 27, 7).ret('#e2574d', 2, 24, 36, 12, 6).ret('#f3a93c', 12, 4, 15, 8, 2).circ(O, 20, 23, 10).circ(B, 20, 23, 8).circ('#3b7f96', 20, 23, 6).circ('#a9d3dc', 18, 21, 2).ret(B, 30, 13, 4, 3).pronto(O);
+  if (s === 'pet') return p.ret('#2f6b4f', 2, 2, 36, 36, 8).ret(B, 12, 19, 16, 13, 6).circ(B, 9, 17, 4).circ(B, 16, 10, 4).circ(B, 25, 10, 4).circ(B, 32, 17, 4).pronto(O);
+  if (s === 'roupas') return p.ret(O, 2, 2, 36, 36, 8).poli(B, [13, 8], [27, 8], [35, 15], [30, 21], [27, 18], [27, 33], [13, 33], [13, 18], [10, 21], [5, 15]).ret(O, 17, 8, 6, 3, 1).ret(VM, 13, 23, 14, 3).pronto(O);
   if (s === 'copa') { // Bandeira quadriculada com o besouro
     p.ret(B, 3, 3, 34, 34, 7); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) p.ret(O, 4 + i * 8, 4 + j * 8, 8, 8);
     return p.circ(AM, 20, 20, 12).circ('#2e7d6b', 20, 21, 8).ret('#1f5a4d', 19, 14, 2, 15).circ(O, 20, 13, 4).pronto(O);
