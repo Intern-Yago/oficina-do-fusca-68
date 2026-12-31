@@ -1,6 +1,6 @@
 import { OLA_BOM, OLA_RUIM } from './prosas';
 // A praça: quem anda por ela, conversas com opções e missões secundárias. Fala com "> " é do mecânico.
-export type SecId = 'doces' | 'gato' | 'gatinho' | 'te' | 'bola' | 'sorvete' | 'bone' | 'guarda' | 'coberta' | 'taxi';
+export type SecId = 'doces' | 'gato' | 'gatinho' | 'te' | 'bola' | 'sorvete' | 'bone' | 'guarda' | 'coberta' | 'taxi' | 'cupom';
 export interface Secundaria { /** Só aparece neste tempo. */ quando?: 'sol' | 'chuva' | 'noite' | 'dia'; nome: string; quem: string; premio: number; /** O que fazer em cada passo, a partir do 1. */ passos: string[]; /** Dá para fazer de novo. */ repete: boolean }
 export const SECUNDARIAS: Record<SecId, Secundaria> = {
   doces: { quando: 'sol', nome: 'Caça aos doces', quem: 'Duda', premio: 15, passos: ['Ache os 5 doces que a Duda perdeu pela praça.', 'Leve os doces para a Duda.'], repete: true },
@@ -12,6 +12,7 @@ export const SECUNDARIAS: Record<SecId, Secundaria> = {
   guarda: { nome: 'O guarda-chuva da vovó', quem: 'Vovó Alzira', premio: 20, passos: ['Ache o guarda-chuva que o vento levou para a quadra.', 'Leve o guarda-chuva para a vovó Alzira.'], repete: true, quando: 'chuva' },
   coberta: { nome: 'Frio no banco', quem: 'Seu Benê', premio: 0, passos: ['Pegue a coberta na garagem, em cima dos pneus.', 'Cubra o Seu Benê sem fazer barulho.'], repete: true, quando: 'noite' },
   taxi: { nome: 'A chave fica comigo', quem: 'Marcão', premio: 25, passos: ['Chame um táxi no orelhão.', 'Avise o Marcão que o táxi está vindo.'], repete: true, quando: 'noite' },
+  cupom: { quando: 'sol', nome: 'Negócio de balas', quem: 'Tico', premio: 0, passos: ['Compre um saquinho de balas no Bazar da praça.', 'Leve as balas para o Tico.'], repete: true },
   bone: { nome: 'Ladrão voador', quem: 'Um passarinho', premio: 0, passos: ['Um passarinho roubou você! Corra atrás dele.'], repete: true },
 };
 export interface Opcao { t: string; vai?: No; /** Nome da ação que a cena executa. */ faz?: string }
@@ -38,6 +39,10 @@ export const PEDIDO_SEC: Record<Exclude<SecId, 'bone' | 'coberta'>, { pede: No; 
   bola: {
     pede: { falas: ['Tio, a bola foi parar na rua! Minha mãe não deixa eu ir lá.'], ops: [{ t: 'Sua mãe está certa. Eu pego', faz: 'aceita' }, { t: 'Quem chutou?', vai: { falas: ['Foi o vento.'], ops: [{ t: 'Que vento forte. Eu pego', faz: 'aceita' }, { t: 'Depois eu vejo' }] } }, { t: 'Depois eu vejo' }] },
     espera: ['Olha para os dois lados, tá? Foi a minha mãe que ensinou.'], obrigado: ['Valeu, tio! Quer jogar no gol?', '> No gol eu sou um portão aberto.', 'Eu sei. Por isso que eu chamei.'],
+  },
+  cupom: {
+    pede: { falas: ['Tio! Achei um papel de promoção da Peças do Zé. Vale desconto de verdade!', 'Dinheiro eu não quero, minha mãe não deixa. Troco por bala.'], ops: [{ t: 'Fechado. Vou buscar as balas', faz: 'aceita' }, { t: 'E onde você achou?', vai: { falas: ['No chão, do lado da lixeira. Do lado de fora, tá?'], ops: [{ t: 'Então está valendo', faz: 'aceita' }, { t: 'Hoje não' }] } }, { t: 'Hoje não' }] },
+    espera: ['No Bazar tem. De morango, se tiver. Se não tiver, de qualquer uma.'], obrigado: ['Morango! Negócio fechado, tio. Toma o papel.', '> Você vai longe nos negócios.', 'Vou só até ali no banco. É pesado, esse saquinho.'],
   },
   guarda: {
     pede: { falas: ['Meu guarda-chuva virou pipa! O vento levou lá para a quadra.', 'Eu vou ficar aqui embaixo da árvore, bem quietinha.'], ops: [{ t: 'Eu busco. Já estou molhado mesmo', faz: 'aceita' }, { t: 'Com trovão, árvore não é bom abrigo', vai: { falas: ['Ai, é verdade! Então traz logo, que eu saio daqui na hora.'], ops: [{ t: 'Já volto!', faz: 'aceita' }, { t: 'Espere a chuva passar em casa' }] } }, { t: 'Agora não' }] },

@@ -78,7 +78,7 @@ Meu Fusca.
 19. **Garagem que cresce** (feito): até 4 carros esperando, sofá de 2 lugares, quem fica em pé perde a paciência antes, e o jogador escolhe quem vai para o box.
 20. **Guincho dirigido** (feito): viagem com buracos e lombadas e a ordem certa de prender um Fusca.
 21. **Molhado e tempestade** (feito): escorregão, raio, choque na ignição e curto na bateria. Caixa que cai quebra peça frágil, sem garantia.
-22. **Fusca personalizado, afinidade e presentes** (em andamento): plotagens, amizade com clientes e vizinhos, biscoito e cupom.
+22. **Fusca personalizado, afinidade e presentes** (feito): 12 plotagens, teto, amizade com clientes e vizinhos, três clientes difíceis, presentes na porta e cupom.
 23. **Historinha de abertura** (a decidir com o dono).
 
 Publicação: o dono autorizou subir para o GitHub quando este plano estiver pronto.

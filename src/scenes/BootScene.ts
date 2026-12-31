@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { fundo, caixa, pecaNaMao, balde, rodo, MOVEIS } from '../art/oficina';
 import { mecanicoDe, QUADRO, pessoa, type Direcao, type Visual } from '../art/personagens';
-import { desenharFusca as fuscaComum } from '../art/fusca';
-import { fuscaDoDono } from '../art/garagem';
-import { arvore, bagageiro, banco, DESENHO, fachada, guincho, orelhao } from '../art/melhorias';
+import { desenharFusca as fuscaComum, type FuscaOpts } from '../art/fusca';
+import { fuscaDoDono } from '../art/plotagem';
+import { arvore, bagageiro, banco, cesta, DESENHO, fachada, guincho, orelhao } from '../art/melhorias';
 import { estado } from '../core/estado';
 
 const DIRS: Direcao[] = ['baixo', 'lado', 'cima'];
@@ -36,7 +36,7 @@ export function texturaPessoa(cena: Phaser.Scene, chave: string, v: Visual): voi
 }
 /** Quatro quadros de roda girando, mais um com o farol aceso. */
 export function texturaFusca(cena: Phaser.Scene, cor: string, dono = false): void {
-  const desenharFusca = dono ? fuscaDoDono : fuscaComum;
+  const desenharFusca = dono ? (o: FuscaOpts) => fuscaDoDono(o, { ...estado.visual, cor }, { nome: estado.perfil.oficina, cor: estado.perfil.cor }) : fuscaComum;
   for (let i = 0; i < 4; i++) {
     const k = `fusca-${i}`;
     if (cena.textures.exists(k)) cena.textures.remove(k);
@@ -58,7 +58,7 @@ export class BootScene extends Phaser.Scene {
   constructor() { super('boot'); }
   create(): void {
     void document.fonts.load('14px "Jersey 10"').catch(() => undefined).then(() => {
-      texturaOficina(this); for (const [k, f] of Object.entries({ bagageiro, guincho, arvore, banco, orelhao: () => orelhao(), 'orelhao-solto': () => orelhao(true), 'loja-casa': () => fachada('CASA & CIA', '#14406b', 'moveis'), 'loja-roupas': () => fachada('ROUPAS', '#8e2f35', 'roupas') })) this.textures.addCanvas(k, f());
+      texturaOficina(this); for (const [k, f] of Object.entries({ cesta, bagageiro, guincho, arvore, banco, orelhao: () => orelhao(), 'orelhao-solto': () => orelhao(true), 'loja-casa': () => fachada('CASA & CIA', '#14406b', 'moveis'), 'loja-roupas': () => fachada('ROUPAS', '#8e2f35', 'roupas') })) this.textures.addCanvas(k, f());
       for (const [k, f] of Object.entries(DESENHO)) this.textures.addCanvas(`m-${k}`, f());
       for (const [k, f] of Object.entries(MOVEIS)) this.textures.addCanvas(k, f());
       this.textures.addCanvas('caixa', caixa());

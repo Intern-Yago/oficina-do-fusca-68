@@ -1,4 +1,3 @@
-import { FUSCA, desenharFusca, type FuscaOpts } from './fusca';
 import { PLACAS, type Metal } from '../data/passeios';
 import { Pincel } from './pincel';
 import { shade } from './pixel';
@@ -32,19 +31,6 @@ export function pintarGaragem(p: Pincel, rua: number, cor: string, escura: strin
   p.ret(M, rua - 12, g.y - 6, 16, 6).ret(L, rua - 12, g.y - 4, 16, 2).ret('#8b8881', rua - 12, g.y, 14, g.h).ret(M, rua - 12, g.y + g.h, 16, 5);
   for (let y = g.y + 2; y < g.y + g.h; y += 12) p.ret('#e0a81c', rua - 8, y, 6, 6);
   p.ret('#a39d91', rua, g.y, 28, g.h).ret(escura, 0, G.fim - 10, rua, 10).ret(cor, 0, G.fim - 8, rua, 8);
-}
-/** Adesivo da porta: um pão de mel mordido, com o nome ao lado. */
-function adesivo(): HTMLCanvasElement {
-  const p = new Pincel(58, 21).circ('#4a2a18', 7, 11, 6).circ('#6b3d22', 6, 10, 4.4).ret('#f3d9a4', 3, 8, 6, 1).ret('#f3d9a4', 4, 11, 6, 1).ret('#f3d9a4', 4, 14, 4, 1);
-  // Letras de 3 x 5: a fonte do jogo embola neste tamanho
-  const escreve = (t: string, x: number, y: number) => { for (const c of t) { const m = LETRA[c]; if (m) [...m].forEach((b, i) => { if (b === '1') p.ret('#5a3018', x + (i % (m.length / 5)), y + Math.floor(i / (m.length / 5)), 1, 1); }); if (c === 'Ã') p.ret('#5a3018', x, y - 2, 3, 1); x += (m ? m.length / 5 : 1) + 1; } };
-  escreve('PÃO DE MEL', 16, 4); escreve('DA POLI', 21, 13); return p.pronto();
-}
-const LETRA: Record<string, string> = { P: '111101111100100', Ã: '111101111101101', A: '111101111101101', O: '111101101101111', D: '110101101101110', E: '111100110100111', M: '1000111011101011000110001', L: '100100100100111', I: '11111' };
-/** O Fusca do dono. `escala` igual à do desenho do carro. */
-export function fuscaDoDono(o: FuscaOpts): HTMLCanvasElement {
-  const c = desenharFusca(o), g = c.getContext('2d')!, k = c.width / FUSCA.w, a = adesivo();
-  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(a, 58 * k, 23 * k, a.width * k, a.height * k); return c;
 }
 /** Quadra de terra no fundo da praça. */
 export function quadra(p: Pincel, x: number, y: number): void {

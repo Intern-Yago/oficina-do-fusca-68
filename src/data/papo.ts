@@ -3,6 +3,24 @@
 export type Papo = string[];
 
 export const PAPO_PESSOA: Record<string, Papo[]> = {
+  'Dr. Régis': [
+    ['Esta revista é de 1987. Combina com o resto do lugar.'],
+    ['Eu entendo de carro. Só não sujo a mão.', '> E como o senhor entende?', 'De ouvido. Como ópera.'],
+    ['Meu tempo vale muito. Estou gastando uma fortuna aqui sentado.'],
+    ['Quem ensinou você a usar esse aparelho? ...Não, não está errado. Só perguntei.'],
+  ],
+  'Dona Berenice': [
+    ['Este sofá afunda para o lado esquerdo. Já afundou dois dedos desde que eu sentei.'],
+    ['A senhora da praça me deu bom dia. Bom por quê? Ela não explicou.'],
+    ['Reclamei na padaria, no banco e no correio. Deixei a oficina por último, que é a mais perto.', '> Obrigado pela preferência.'],
+    ['Meu Fusca faz um barulhinho. Eu gosto do barulhinho. Não conserta o barulhinho.'],
+  ],
+  Márcio: [
+    ['Que horas são? E agora?'],
+    ['Eu almoço dirigindo, escovo o dente no elevador e durmo na fila.', '> E descansa quando?', 'Marquei para quinta.'],
+    ['Se eu sair agora eu chego só quarenta minutos atrasado. É um recorde.'],
+    ['Comprei um relógio adiantado dez minutos. Agora eu atraso dez minutos com mais detalhe.'],
+  ],
   'Dona Marta': [
     ['Este Fusca foi do meu marido. Ele lavava todo domingo, com o rádio ligado no jogo.', '> Dá pra ver que foi bem cuidado.', 'Depois eu continuei. Menos o rádio, que eu não gosto de futebol.'],
     ['Eu ia trazer bolo de fubá, mas comi o pedaço de amostra e depois o resto.', '> Fica pra próxima, Dona Marta.'],

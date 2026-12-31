@@ -22,7 +22,10 @@ import { NOME_FERRAMENTA, ondePega, provasDe, type Etapa } from '../data/provas'
 import { desenharFusca } from '../art/fusca';
 import { RELATO, vazio } from '../data/meuFusca';
 import { ANTES_DE_SAIR, PASSEIOS, PLACAS, type Metal, type PasseioId } from '../data/passeios';
-import { BRANCO, fuscaDoDono, placa } from '../art/garagem';
+import { BRANCO, placa } from '../art/garagem';
+import { fuscaDoDono } from '../art/plotagem';
+import { GENIOS, GRAUS, PRESENTES, TETO_AFETO, VIZINHOS, type PresenteId } from '../data/afinidade';
+import { PLOTAGENS, TETOS, type PlotId, type TetoId, type Visual } from '../data/plotagens';
 import { icone, type Icone } from '../art/icones';
 import { acompanha, volts } from '../core/carga';
 import { clima } from '../core/clima';
@@ -54,7 +57,7 @@ const tecla = (t: string) => `<kbd class="atalho" aria-hidden="true">${t}</kbd>`
 const ESTRELA = '<svg viewBox="0 0 12 12" class="meta" role="img" aria-label="Tempo para 3 estrelas"><path d="M5 0h2v3h5v2h-2v2h1v3h1v2H9v-1H7V9H5v2H3v1H0v-2h1V7h1V5H0V3h5z"/></svg>';
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 
-type Tela = 'titulo' | 'estacao' | 'loja' | 'caderno' | 'quadro' | 'resultado' | 'menu' | 'controles' | 'volta' | 'reparo' | 'save' | 'web' | 'perfil' | 'meu' | 'conquistas' | 'partida' | 'placas' | 'guincho';
+type Tela = 'titulo' | 'estacao' | 'loja' | 'caderno' | 'quadro' | 'resultado' | 'menu' | 'controles' | 'volta' | 'reparo' | 'save' | 'web' | 'perfil' | 'meu' | 'conquistas' | 'partida' | 'placas' | 'guincho' | 'visual' | 'amigos' | 'bolsa';
 const ESTACOES_CARRO = DADOS.stations.filter((s) => s.id !== 'bancada');
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -197,11 +200,11 @@ class Interface {
       if (e.code === 'KeyF' && this.tela === 'loja' && !e.ctrlKey && !e.metaKey) { const b = this.dlg.querySelector<HTMLElement>('#busca'); if (b) { e.preventDefault(); b.focus(); } }
       if (/^Digit[1-9]$/.test(e.code)) { const b = this.dlg.querySelectorAll<HTMLButtonElement>('[data-n]')[Number(e.code[5]) - 1]; if (b) { e.preventDefault(); b.click(); } }
       if (this.noCarro() && estado.trabalho && !e.ctrlKey && !e.metaKey && !e.altKey && this.atalho(e)) return;
-      if ((e.code === 'KeyQ' && this.tela === 'caderno') || (e.code === 'KeyM' && this.tela === 'quadro')) this.voltar();
+      if ((e.code === 'KeyQ' && this.tela === 'caderno') || (e.code === 'KeyM' && this.tela === 'quadro') || (e.code === 'KeyB' && this.tela === 'bolsa')) this.voltar();
       return;
     }
     if (this.travado || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    const m: Record<string, () => void> = { KeyE: () => this.aoInteragir(), Space: () => this.aoInteragir(), Enter: () => this.aoInteragir(), KeyQ: () => this.caderno(), KeyM: () => this.quadro(), Escape: () => this.abrir('menu'), Tab: () => $('#objetivo').classList.toggle('aberto') };
+    const m: Record<string, () => void> = { KeyE: () => this.aoInteragir(), Space: () => this.aoInteragir(), Enter: () => this.aoInteragir(), KeyQ: () => this.caderno(), KeyM: () => this.quadro(), KeyB: () => this.abrir('bolsa'), Escape: () => this.abrir('menu'), Tab: () => $('#objetivo').classList.toggle('aberto') };
     if (m[e.code]) { e.preventDefault(); m[e.code](); }
   }
   /** Atalhos dos comandos, com a cara no carro. As setas do teclado andam uma posição por vez, como a alavanca. */
@@ -364,12 +367,12 @@ class Interface {
     ($('[autofocus]', this.dlg) ?? $('.abas [aria-current]', this.dlg) ?? $('button', this.dlg))?.focus();
   }
   private fechar(): void { this.jogo?.sair(); this.jogo = null; this.borrifador = this.molhou = false; if (this.tela === 'resultado') estado.lido(); som.acelerar(false); this.tela = null; this.toque(); this.dlg.close(); $('#hud').hidden = false; (document.activeElement as HTMLElement)?.blur(); }
-  private voltar(): void { if (this.tela === 'titulo') return; if (this.tela === 'volta' || this.tela === 'guincho') { this.pular(); return; } if (this.tela === 'loja' && this.ficha) { this.acao('ficha', ''); return; } if (this.tela === 'perfil' && this.depois) { this.depois = null; this.titulo(); return; } if (['controles', 'save', 'perfil', 'conquistas'].includes(this.tela ?? '')) this.abrir('menu'); else this.fechar(); }
+  private voltar(): void { if (this.tela === 'titulo') return; if (this.tela === 'volta' || this.tela === 'guincho') { this.pular(); return; } if (this.tela === 'loja' && this.ficha) { this.acao('ficha', ''); return; } if (this.tela === 'perfil' && this.depois) { this.depois = null; this.titulo(); return; } if (['controles', 'save', 'perfil', 'conquistas', 'amigos'].includes(this.tela ?? '')) this.abrir('menu'); else this.fechar(); }
 
   private pintar(novo = false): void {
     const foco = novo ? null : (document.activeElement as HTMLElement)?.dataset?.a;
     const rolagem = novo ? [] : [...this.dlg.querySelectorAll('[data-rola]')].map((x) => x.scrollTop);
-    const html: Record<Tela, () => string> = { titulo: () => this.hTitulo(), estacao: () => this.hEstacao(), loja: () => this.hLoja(), caderno: () => this.hCaderno(), quadro: () => this.hQuadro(), resultado: () => this.hResultado(), menu: () => this.hMenu(), controles: () => this.hControles(), save: () => this.hSave(), web: () => this.hWeb(), perfil: () => this.hPerfil(), meu: () => this.hMeu(), placas: () => this.hPlacas(), guincho: () => HTML_GUINCHO, conquistas: () => this.hConquistas(), partida: () => this.hPartida(), reparo: () => this.hReparo(), volta: () => '<div class="volta"><canvas width="320" height="180" role="img" aria-label="Fusca em volta de teste na rua"></canvas><div class="legenda"><b class="kmh"></b><p role="status"></p><button autofocus data-n data-a="pular">Pular a volta</button></div></div>' };
+    const html: Record<Tela, () => string> = { titulo: () => this.hTitulo(), estacao: () => this.hEstacao(), loja: () => this.hLoja(), caderno: () => this.hCaderno(), quadro: () => this.hQuadro(), resultado: () => this.hResultado(), menu: () => this.hMenu(), controles: () => this.hControles(), save: () => this.hSave(), web: () => this.hWeb(), perfil: () => this.hPerfil(), meu: () => this.hMeu(), placas: () => this.hPlacas(), visual: () => this.hVisual(), amigos: () => this.hAmigos(), bolsa: () => this.hBolsa(), guincho: () => HTML_GUINCHO, conquistas: () => this.hConquistas(), partida: () => this.hPartida(), reparo: () => this.hReparo(), volta: () => '<div class="volta"><canvas width="320" height="180" role="img" aria-label="Fusca em volta de teste na rua"></canvas><div class="legenda"><b class="kmh"></b><p role="status"></p><button autofocus data-n data-a="pular">Pular a volta</button></div></div>' };
     this.dlg.innerHTML = html[this.tela!]();
     [...this.dlg.querySelectorAll('[data-rola]')].forEach((x, i) => { x.scrollTop = rolagem[i] ?? 0; });
     if (this.tela === 'titulo') $('.carro', this.dlg).append(desenharFusca({ cor: '#2e7d6b', escala: 2, farol: true }));
@@ -377,7 +380,9 @@ class Interface {
     if (this.tela === 'loja') this.listaLoja();
     if (this.tela === 'web' || this.tela === 'loja') { this.ilustrar(); const b = this.dlg.querySelector<HTMLElement>('.guias-pc [aria-current]'); if (b) b.parentElement!.scrollLeft = b.offsetLeft - (b.parentElement!.clientWidth - b.offsetWidth) / 2; }
     if (this.tela === 'placas') this.dlg.querySelectorAll<HTMLElement>('[data-placa]').forEach((x) => x.append(placa(x.dataset.placa as Metal)));
-    if (this.tela === 'meu') $('.meu-carro', this.dlg).append(fuscaDoDono({ cor: estado.meuFusca().cor }));
+    if (this.tela === 'meu') $('.meu-carro', this.dlg).append(this.meuCarro(estado.visual));
+    if (this.tela === 'visual') $('.meu-carro', this.dlg).append(this.meuCarro(this.rv!));
+    if (this.tela === 'amigos') this.ilustrar();
     if (this.tela === 'menu') this.dlg.querySelectorAll<HTMLElement>('[data-ic]').forEach((x) => { const c = icone(x.dataset.ic as Icone, estado.perfil); c.setAttribute('aria-hidden', 'true'); x.prepend(c); });
     if (this.tela === 'partida') this.jogo!.montar($('.partida-c', this.dlg));
     if (this.tela === 'perfil') this.provador();
@@ -698,6 +703,8 @@ class Interface {
     return `<header class="navegador"><span class="bolas" aria-hidden="true"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M2 5V3a3 3 0 0 1 6 0v2h1v7H1V5zm1.5 0h3V3a1.5 1.5 0 0 0-3 0z"/></svg>${endereco}</span><button class="levanta" data-a="fechar">Levantar do PC <kbd>Esc</kbd></button></header>${this.hGuias(k)}`;
   }
   private hRosto(r: { camisa: string; pele: string; cabelo: string; vestido?: boolean }): string { return `<i class="avatar" data-rosto="${esc(JSON.stringify(r))}"></i>`; }
+  rosto(nome: string): { camisa: string; pele: string; cabelo: string; vestido?: boolean } { return VIZINHOS[nome] ?? this.rostoDe(nome); }
+  aoPresente: (id: PresenteId) => void = () => undefined;
   private rostoDe(nome: string): { camisa: string; pele: string; cabelo: string; vestido?: boolean } {
     const e = DADOS.clientStyles[nome], n = [...nome].reduce((x, c) => x * 7 + c.charCodeAt(0), 1), de = (l: string[]) => l[n % l.length];
     return PESSOAS[nome] ?? { camisa: e?.shirt ?? de(DADOS.shirts), pele: e?.skin ?? de(DADOS.skins), cabelo: e?.hair ?? de(DADOS.hairs), vestido: usaVestido(nome) };
@@ -789,7 +796,7 @@ class Interface {
     const m = estado.meuFusca(), ids = Object.keys(m.lista), nome = (id: string) => RELATO.find(([k]) => k === id)?.[1] ?? DADOS.complaints.find((q) => q.id === id)!.title, ok = ids.filter((k) => m.lista[k].resolvido).length;
     const outras = DADOS.complaints.filter((q) => !q.boss && !m.lista[q.id]);
     return `${this.topo('Meu Fusca')}<div class="folha meu-folha" data-rola>
-      <div class="cartao destaque meu-topo"><div class="meu-carro" aria-hidden="true"></div><div><p>Aqui é o carro de verdade. Treine o defeito no jogo, repita os testes no seu Fusca e anote o que achou.</p><p><b>${ok} de ${ids.length} resolvidos</b></p><div class="cores-carro" role="group" aria-label="Cor do meu Fusca">${[[BRANCO], ...DADOS.carColors].map(([c]) => `<button class="cor" style="--c:${c}" data-a="corcarro:${c}" aria-label="Pintar de ${c}" aria-pressed="${m.cor === c}"></button>`).join('')}</div></div></div>
+      <div class="cartao destaque meu-topo"><div class="meu-carro" aria-hidden="true"></div><div><p>Aqui é o carro de verdade. Treine o defeito no jogo, repita os testes no seu Fusca e anote o que achou.</p><p><b>${ok} de ${ids.length} resolvidos</b></p><button data-a="visual">Pintura e plotagem</button></div></div>
       ${this.hPasseio()}
       ${estado.trabalho ? '<p class="recado">Tem um carro no box. Termine a OS para treinar com o seu.</p>' : ''}
       ${ids.map((id) => { const q = DADOS.complaints.find((x) => x.id === id)!, k = m.lista[id]; return `<details ${this.meu === id ? 'open' : ''} class="${k.resolvido ? 'pronto' : ''}"><summary>${esc(nome(id))} <small>${k.resolvido ? 'Resolvido no carro' : `${k.feitos.length} de ${q.causes.length} testes no carro`}</small></summary>
@@ -797,6 +804,25 @@ class Interface {
         <label class="nota-meu">Minhas anotações<textarea data-nota="${id}" rows="3" maxlength="1500" placeholder="O que medi, o que troquei, onde comprei">${esc(k.nota)}</textarea></label>
         <div class="linha"><button class="forte" data-a="treinarmeu:${id}" ${estado.trabalho ? 'disabled' : ''}>Treinar no jogo${k.treinos ? ` (${k.treinos})` : ''}</button><button data-a="resolvi:${id}">${k.resolvido ? 'Voltou a dar defeito' : 'Resolvi no meu carro'}</button></div></details>`; }).join('')}
       <label class="nota-meu">Meu Fusca tem outro defeito<select id="mais-defeito"><option value="">Escolha para adicionar</option>${outras.map((q) => `<option value="${q.id}">${esc(q.title)}</option>`).join('')}</select></label></div>`;
+  }
+  // ---------- pintura e plotagem do Fusca, amizades e bolsa ----------
+  private rv: Visual | null = null;
+  private meuCarro(v: Visual): HTMLCanvasElement { return fuscaDoDono({}, v, { nome: estado.perfil.oficina, cor: estado.perfil.cor }, true); }
+  private hVisual(): string {
+    const V = this.rv!, tem = estado.temVisual, custo = estado.custoVisual(V), at = estado.visual, igual = (['cor', 'plot', 'teto'] as const).every((k) => V[k] === at[k]) && (!PLOTAGENS[V.plot].duas || V.cor2 === at.cor2);
+    const cores = (k: 'cor' | 'cor2', nome: string) => `<fieldset><legend>${nome}</legend>${[[BRANCO, 'Branco'], ['#c2272d', 'Vermelho'], ['#ffc629', 'Amarelo'], ['#2b2a30', 'Preto'], ['#f2a7bd', 'Rosa'], ['#5b9bb5', 'Azul-claro'], ...DADOS.carColors.filter(([c]) => ![BRANCO, '#ffc629'].includes(c))].map(([c, n]) => `<button class="cor" style="--c:${c}" data-a="vis:${k}:${c}" aria-label="${esc(String(n))}" aria-pressed="${V[k] === c}"></button>`).join('')}</fieldset>`;
+    const op = (k: 'plot' | 'teto', id: string, nome: string, preco: number, ja: boolean) => `<button data-a="vis:${k}:${id}" aria-pressed="${V[k] === id}"><b>${esc(nome)}</b><small>${ja || !preco ? (preco ? 'Já é sua' : 'De graça') : reais(preco)}</small></button>`;
+    return `<header class="topo"><h2>Pintura e plotagem</h2><button class="fecha" data-a="meu">Voltar</button></header><div class="perfil-corpo visual" data-rola>
+      <div class="vitrine-carro"><div class="meu-carro" aria-hidden="true"></div><p><b>${esc(PLOTAGENS[V.plot].nome)}</b> ${esc(PLOTAGENS[V.plot].faz)}</p><p class="custo" role="status">${igual ? 'É assim que ele está hoje.' : custo ? `Fica em ${reais(custo)}. O caixa tem ${reais(estado.dinheiro)}.` : 'Sem custo: você já tem tudo isso.'}</p>${this.recado ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="status">${esc(this.recado)}</p>` : ''}<button class="forte" data-a="pintar" ${igual ? 'disabled' : ''}>Mandar fazer</button></div>
+      <div class="escolhas"><fieldset class="opcoes-v"><legend>Plotagem</legend>${(Object.keys(PLOTAGENS) as PlotId[]).map((k) => op('plot', k, PLOTAGENS[k].nome, PLOTAGENS[k].preco, tem.includes(k))).join('')}</fieldset>${cores('cor', 'Cor da pintura')}${PLOTAGENS[V.plot].duas ? cores('cor2', 'Cor de baixo') : ''}<fieldset class="opcoes-v"><legend>No teto</legend>${(Object.keys(TETOS) as TetoId[]).map((k) => op('teto', k, TETOS[k].nome, TETOS[k].preco, tem.includes(`t:${k}`))).join('')}</fieldset></div></div>`;
+  }
+  private hAmigos(): string {
+    const l = Object.entries(estado.progresso.afeto ?? {}).sort((a, b) => b[1] - a[1]);
+    return `<header class="topo"><h2>Amizades</h2><button class="fecha" data-a="menu">Voltar</button></header><div class="menu" data-rola><p>Bom serviço, conversa e favor na praça aproximam. Demora e erro afastam. Quem gosta de você espera mais e às vezes deixa um presente na porta.</p>${l.length ? `<ul class="amigos">${l.map(([n, v]) => { const g = estado.grau(n), q = GENIOS[n]; return `<li>${this.hRosto(this.rosto(n))}<div><b>${esc(n)}</b><small>${GRAUS[g].nome}${q ? `. ${q.rotulo}${estado.progresso.amoleceu?.includes(n) ? ', mas tem bom coração' : ''}` : ''}</small><i class="afeto ${v < 0 ? 'mau' : ''}" role="img" aria-label="${GRAUS[g].nome}" style="--p:${v < 0 ? 12 : Math.round((v / TETO_AFETO) * 100)}%"></i></div></li>`; }).join('')}</ul>` : '<p class="recado">Você ainda não conhece ninguém. Entregue um carro ou dê uma volta na praça.</p>'}</div>`;
+  }
+  private hBolsa(): string {
+    const b = estado.progresso.bolsa ?? {}, ids = (Object.keys(b) as PresenteId[]).filter((k) => b[k]), cup = estado.progresso.cupom;
+    return `${this.topo('Bolsa')}<div class="menu" data-rola>${this.recado ? `<p class="recado" role="alert">${esc(this.recado)}</p>` : ''}${ids.map((k) => `<div class="cartao presente"><h3>${esc(PRESENTES[k].nome)}</h3><p>${esc(PRESENTES[k].faz)}</p><p><small>${b[k] === 1 ? 'Resta 1.' : `Restam ${b[k]}.`}</small></p><button class="forte" data-n data-a="presente:${k}">${PRESENTES[k].usar}</button></div>`).join('')}${cup ? `<div class="cartao"><h3>Cupom de ${cup}%</h3><p>Vale uma compra na Peças do Zé. Ligue no carrinho, antes de fechar o pedido.</p></div>` : ''}${!ids.length && !cup ? '<p>Vazia por enquanto. Quem gosta de você às vezes deixa uma cesta na porta da oficina.</p>' : ''}</div>`;
   }
   // ---------- personalizar ----------
   private rasc: Perfil | null = null; private depois: (() => void) | null = null;
@@ -817,10 +843,11 @@ class Interface {
     l.fillStyle = r.cor; l.fillRect(0, 0, 200, 34); l.fillStyle = '#ffc629'; l.fillRect(0, 0, 200, 2); l.font = '20px "Jersey 10", monospace'; l.textAlign = 'center'; l.textBaseline = 'middle'; l.fillText(r.oficina.toUpperCase(), 100, 18);
     $('.custo', this.dlg).textContent = !estado.progresso.perfil ? 'Esta primeira escolha é de graça. Mudar depois custa dinheiro da oficina.' : custo ? `Custa ${reais(custo)}. O caixa tem ${reais(estado.dinheiro)}.` : 'Nada mudou ainda.';
   }
-  private hCarrinho(total: number, resta: number): string {
-    const t = estado.trabalho, onde: Record<string, string> = { caminho: 'a caminho', porta: 'na porta', maosFechada: 'nas suas mãos', bancada: 'na bancada, falta conferir', testada: 'na bancada, conferida', maos: 'nas suas mãos', instalada: 'instalada' };
+  private comCupom = false;
+  private hCarrinho(cheio: number, resta: number): string {
+    const cup = estado.progresso.cupom ?? 0, total = this.comCupom && cup ? this.carrinho.reduce((s, id) => s + Math.round(item(id)!.price * (1 - cup / 100)), 0) : cheio, t = estado.trabalho, onde: Record<string, string> = { caminho: 'a caminho', porta: 'na porta', maosFechada: 'nas suas mãos', bancada: 'na bancada, falta conferir', testada: 'na bancada, conferida', maos: 'nas suas mãos', instalada: 'instalada' };
     return `<section class="carrinho" aria-label="Carrinho de compras"><h3>Seu carrinho</h3>${this.carrinho.length
-      ? `<ul>${this.carrinho.map((id, i) => { const x = item(id)!; return `<li>${this.foto(id)}<span>${esc(x.name)}</span><b>${reais(x.price)}</b><button data-a="tirar:${i}" aria-label="Tirar ${esc(x.name)} do carrinho">Tirar</button></li>`; }).join('')}</ul><p>Total: <b>${reais(total)}</b>${t && total > resta ? ' <strong class="passou">Passa do que resta no orçamento da OS.</strong>' : ''}</p><button class="fechar-pedido" data-a="pedido">Fechar pedido</button>`
+      ? `<ul>${this.carrinho.map((id, i) => { const x = item(id)!; return `<li>${this.foto(id)}<span>${esc(x.name)}</span><b>${reais(x.price)}</b><button data-a="tirar:${i}" aria-label="Tirar ${esc(x.name)} do carrinho">Tirar</button></li>`; }).join('')}</ul>${cup ? `<button data-a="cupom" aria-pressed="${this.comCupom}">${this.comCupom ? 'Tirar' : 'Usar'} cupom de ${cup}%</button>` : ''}<p>Total: ${this.comCupom && cup ? `<s>${reais(cheio)}</s> ` : ''}<b>${reais(total)}</b>${t && total > resta ? ' <strong class="passou">Passa do que resta no orçamento da OS.</strong>' : ''}</p><button class="fechar-pedido" data-a="pedido">Fechar pedido</button>`
       : '<p>Vazio por enquanto. Procure a peça, leia a ficha e só então adicione.</p>'}${t?.pecas.length ? `<h3>Já compradas</h3><ul>${t.pecas.map((p) => `<li>${this.foto(p.itemId)}<span>${esc(item(p.itemId)!.name)}<small>${onde[p.local]}</small></span></li>`).join('')}</ul>` : ''}</section>`;
   }
   private hCatalogo(): string {
@@ -914,7 +941,7 @@ class Interface {
     return `${this.topo('Pausa')}<div class="menu" data-rola>
       <p class="agora"><b>${esc(clima.nome)}</b><span>Nível ${n.n}</span><span>Caixa ${reais(estado.dinheiro)}</span></p>
       <button class="forte volta-jogo" autofocus data-a="fechar"><b>Voltar ao jogo</b><small>${esc(estado.objetivo())}</small></button>
-      <div class="fichas-m">${ficha('caderno', 'caderno', 'Caderno', 'O que você já aprendeu')}${ficha('quadro', 'quadro', 'Missões', `${estado.progresso.campanha.length} de ${DADOS.campaign.length} da campanha`)}${ficha('meu', 'fusca', 'Meu Fusca', `${prontos.filter((k) => k.resolvido).length} de ${prontos.length} resolvidos`)}${ficha('conquistas', 'trofeu', 'Conquistas', `${med} de ${Object.keys(CONQUISTAS).length}`)}</div>
+      <div class="fichas-m">${ficha('caderno', 'caderno', 'Caderno', 'O que você já aprendeu')}${ficha('quadro', 'quadro', 'Missões', `${estado.progresso.campanha.length} de ${DADOS.campaign.length} da campanha`)}${ficha('meu', 'fusca', 'Meu Fusca', `${prontos.filter((k) => k.resolvido).length} de ${prontos.length} resolvidos`)}${ficha('conquistas', 'trofeu', 'Conquistas', `${med} de ${Object.keys(CONQUISTAS).length}`)}${ficha('amigos', 'coracao', 'Amizades', 'Quem gosta de você')}${ficha('bolsa', 'bolsa', 'Bolsa', `${Object.values(estado.progresso.bolsa ?? {}).reduce((a, b) => a + b, 0) || 'Nenhum'} ${Object.values(estado.progresso.bolsa ?? {}).reduce((a, b) => a + b, 0) > 1 ? 'presentes' : 'presente'}`)}</div>
       <div class="atalhos-m"><button data-a="perfil" data-ic="boneco"><span>Personalizar</span></button><button data-a="controles" data-ic="teclas"><span>Controles</span></button><button data-a="som" data-ic="${liga ? 'som' : 'mudo'}" aria-pressed="${liga}"><span>Som ${liga ? 'ligado' : 'desligado'}</span></button><button data-a="titulo" data-ic="casa"><span>Tela inicial</span></button></div>
       <div class="perigo-m">${t && !['chegando', 'saindo'].includes(t.fase) ? '<button class="discreto" data-a="desistir">Dispensar este cliente</button>' : ''}<button class="discreto" data-a="save">Recomeçar o jogo</button></div></div>`;
   }
@@ -928,7 +955,7 @@ class Interface {
   }
   private hControles(): string {
     const grupos: [string, [string[], string][]][] = [
-      ['Na oficina', [[['W', 'A', 'S', 'D'], 'Andar (ou as setas)'], [['Shift'], 'Correr. Gasta fôlego'], [['Ctrl'], 'Andar devagar'], [['E'], 'Usar o que está perto'], [['Q'], 'Caderno'], [['M'], 'Quadro de missões'], [['Tab'], 'Ver o objetivo inteiro'], [['Esc'], 'Pausar ou voltar']]],
+      ['Na oficina', [[['W', 'A', 'S', 'D'], 'Andar (ou as setas)'], [['Shift'], 'Correr. Gasta fôlego'], [['Ctrl'], 'Andar devagar'], [['E'], 'Usar o que está perto'], [['Q'], 'Caderno'], [['M'], 'Quadro de missões'], [['B'], 'Bolsa de presentes'], [['Tab'], 'Ver o objetivo inteiro'], [['Esc'], 'Pausar ou voltar']]],
       ['Olhando o Fusca', [[['C'], 'Girar a chave'], [['Espaço'], 'Acelerar (segure)'], [['←', '→'], 'Seta'], [['↑', '↓'], 'Lanterna e farol'], [['L'], 'Limpador'], [['X'], 'Pisca-alerta'], [['B'], 'Buzina'], [['G'], 'Borrifador'], [['T'], 'Tampa da frente']]],
       ['Conversas e escolhas', [[['Espaço'], 'Continuar'], [['1', '9'], 'Escolher uma opção']]],
       ['Mouse ou toque', [[[], 'Clique no chão para andar até lá.'], [[], 'Clique numa peça para examinar.'], [[], 'Na bancada, arraste a ferramenta até a peça.'], [[], 'No celular, use o direcional e o botão de ação.']]],
@@ -972,7 +999,12 @@ class Interface {
       case 'golpe': { const r = estado.responder(v === 'clicar'); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.certo() : som.erro(); this.pintar(); return; }
       case 'meu': this.meu = ''; this.abrir('meu'); return;
       case 'passear': { const r = estado.passear(v as PasseioId); r.ok ? (som.caixa(), this.fechar()) : som.erro(); this.aviso(r.texto); return; }
-      case 'corcarro': estado.meuFusca().cor = v; estado.mudou(); som.clique(); this.pintar(); return;
+      case 'visual': this.rv = { ...estado.visual }; this.recado = ''; som.clique(); this.abrir('visual'); return;
+      case 'amigos': case 'bolsa': this.recado = ''; som.clique(); this.abrir(a); return;
+      case 'vis': { const [k, x] = v.split(':'), V = this.rv!; if (k === 'plot') { V.plot = x as PlotId; V.cor = PLOTAGENS[V.plot].cor ?? V.cor; } else if (k === 'teto') V.teto = x as TetoId; else V[k as 'cor' | 'cor2'] = x; this.recado = ''; som.clique(); this.pintar(); return; }
+      case 'pintar': { const r = estado.pintar(this.rv!); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.dinheiro() : som.erro(); this.pintar(); return; }
+      case 'presente': { const r = estado.usarPresente(v as PresenteId); this.recadoBom = r.ok; if (r.ok) { som.certo(); this.aoPresente(v as PresenteId); this.fechar(); this.aviso(r.texto); } else { this.recado = r.texto; som.erro(); this.pintar(); } return; }
+      case 'cupom': this.comCupom = !this.comCupom; som.clique(); this.pintar(); return;
       case 'resolvi': { const k = estado.meuFusca().lista[v]; k.resolvido = !k.resolvido; this.meu = v; estado.mudou(); k.resolvido ? som.certo() : som.clique(); this.pintar(); return; }
       case 'treinarmeu': if (T) return; this.fechar(); estado.treinarMeuFusca(v); return;
       case 'editarfoto': this.editando = !this.editando; this.recado = ''; som.clique(); this.pintar(); if (this.editando) $('#arroba', this.dlg).focus(); return;
@@ -1011,8 +1043,9 @@ class Interface {
       case 'tirar': this.carrinho.splice(Number(v), 1); this.recado = ''; som.clique(); this.pintar(); return;
       case 'pedido': {
         const n = this.carrinho.length; let r = { ok: false, texto: '' };
-        for (const id of this.carrinho) { r = estado.comprar(id); if (!r.ok) break; }
+        const d = this.comCupom ? estado.progresso.cupom ?? 0 : 0; for (const id of this.carrinho) { r = estado.comprar(id, d); if (!r.ok) break; }
         this.recadoBom = r.ok; this.recado = r.ok && n > 1 ? `Pedido fechado: ${n} peças a caminho. A caixa chega na porta.` : r.texto;
+        if (r.ok && d) { delete estado.progresso.cupom; this.comCupom = false; estado.mudou(); }
         if (r.ok) { som.dinheiro(); this.carrinho = []; this.verCarrinho = false; this.ficha = ''; } else som.erro();
         this.pintar(); $('.site', this.dlg).scrollTop = 0; return;
       }

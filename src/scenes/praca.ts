@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import type { Cliente } from '../missions/types';
 import { usaVestido, type Visual } from '../art/personagens';
 import * as arte from '../art/praca';
-import { fuscaDoDono, GARAGEM, PAINEL, painel } from '../art/garagem';
+import { FOLGA_TETO, fuscaDoDono } from '../art/plotagem';
+import { GARAGEM, PAINEL, painel } from '../art/garagem';
 import { clima } from '../core/clima';
 import { estado } from '../core/estado';
 import { som } from '../core/som';
@@ -93,6 +94,7 @@ export class Praca {
     if (quer('gato')) this.nova('zuleide', 'Dona Zuleide', v('#6a4c8c', '#38405a', '#f0c297', '#e8e8e8', true), [[ARVORE_GATO[0] - 30, ARVORE_GATO[1] + 12]], { sec: 'gato' });
     if (quer('gatinho')) this.nova('olavo', 'Seu Olavo', v('#7d8a99', '#4a3226', '#a96b43', '#c9c9c9'), [[X0 + 60, 310]], { sec: 'gatinho' });
     if (quer('te')) this.nova('nelson', 'Nelson', v('#3f6b45', '#38323a', '#7c4a2d', '#17110c'), [[X0 + 300, 266]], { sec: 'te' });
+    if (quer('cupom')) this.nova('tico', 'Tico', v('#5fbf80', '#38405a', '#a96b43', '#17110c'), [[X0 + 190, 232]], { sec: 'cupom' }, true);
     if (quer('bola')) this.nova('pedrinho', 'Pedrinho', v('#ffc629', '#2456a6', '#e8a87c', '#7a4a2c'), [[742, 150]], { sec: 'bola' }, true);
     if (quer('guarda')) this.nova('alzira', 'Vovó Alzira', v('#2f7d74', '#38405a', '#f0c297', '#e8e8e8', true), [[X0 + 330, 186]], { sec: 'guarda' });
     if (quer('taxi')) { this.nova('marcao', 'Marcão', v('#8e2f35', '#3d383f', '#e8a87c', '#17110c'), [[X0 + 30, 222]], { sec: 'taxi' }); this.levar('garrafa', 11, -14); }
@@ -145,7 +147,7 @@ export class Praca {
   /** Um pedido por vez, com um respiro entre eles. */
   private ofertar(dt: number): void {
     const P = estado.progresso, ids = Object.keys(SECUNDARIAS) as SecId[]; if (ids.some((k) => k !== 'bone' && estado.sec(k).passo)) return;
-    const noite = clima.periodo === 'noite', chove = clima.chove, cabe = { sol: !noite && !chove, chuva: chove && !noite, noite: noite && !chove, dia: !noite && !chove }, serve = (k: SecId) => k !== 'bone' && cabe[SECUNDARIAS[k].quando ?? 'dia'];
+    const noite = clima.periodo === 'noite', chove = clima.chove, cabe = { sol: !noite && !chove, chuva: chove && !noite, noite: noite && !chove, dia: !noite && !chove }, serve = (k: SecId) => k !== 'bone' && (k !== 'cupom' || !P.cupom) && cabe[SECUNDARIAS[k].quando ?? 'dia'];
     if (P.oferta) { if (!serve(P.oferta)) { P.oferta = undefined; P.folga = 25; } return; }
     if ((P.folga = (P.folga ?? 15) - dt) > 0) return;
     const l = ids.filter((k) => serve(k) && k !== P.ultimaSec && (SECUNDARIAS[k].repete || !estado.sec(k).vezes)); if (!l.length) { P.folga = 40; return; }
@@ -168,7 +170,8 @@ export class Praca {
   private coracao(): void { for (const g of this.gente.filter((x) => x.ama)) for (let i = 0; i < 3; i++) { const h = this.c.add.image(g.x + (i - 1) * 9, g.y - 48, 'coracao').setDepth(903).setScale(0.8); this.c.tweens.add({ targets: h, y: h.y - 26 - i * 6, alpha: 0, delay: i * 220, duration: 1300, onComplete: () => h.destroy() }); } }
   private falar(g: Gente): void {
     if (g.sec === 'coberta') { this.cobrir(g); return; }
-    this.falante = g; estado.contar('prosas'); g.im.setFrame('baixo-0').setFlipX(false);
+    this.falante = g; estado.contar('prosas'); g.im.setFrame('baixo-0').setFlipX(false); const fixo = !NOMES_ADULTOS.includes(g.nome) && !g.id.startsWith('fs') && !g.brinca; if (fixo) estado.prosear(g.nome);
+    const vira = !g.sec && fixo ? estado.amolecer(g.nome) : null; if (vira) { som.certo(); this.dizer(g, vira); return; }
     if (!g.sec) { if (g.id === 'alzira' && estado.sec('sorvete').passo) { this.entregar(g, 'sorvete'); return; } this.dizer(g, g.no!()); return; }
     const id = g.sec as Exclude<SecId, 'bone' | 'coberta'>, p = estado.sec(id).passo, fim = SECUNDARIAS[id].passos.length;
     if (!p) this.dizer(g, PEDIDO_SEC[id].pede); else if (p === fim && id !== 'sorvete') this.entregar(g, id); else this.dizer(g, { falas: PEDIDO_SEC[id].espera });
@@ -197,13 +200,14 @@ export class Praca {
   }
   private entregar(g: Gente, id: Exclude<SecId, 'bone' | 'coberta'>): void {
     this.derrete = 0;
-    ui.conversa(this.pessoa(g), PEDIDO_SEC[id].obrigado, () => { this.falante = null; const v = estado.terminarSec(id); som.dinheiro(); ui.aviso(`${SECUNDARIAS[id].nome}: feito! Você ganhou R$ ${v}.`); const q = id === 'sorvete' ? this.gente.find((x) => x.sec === 'sorvete') : g; if (q) { q.marca?.destroy(); q.marca = undefined; q.sec = undefined; q.no ??= () => ({ falas: ['Obrigado de novo pela ajuda!'] }); } });
+    ui.conversa(this.pessoa(g), PEDIDO_SEC[id].obrigado, () => { this.falante = null; const v = estado.terminarSec(id); som.dinheiro(); ui.aviso(id === 'cupom' ? `Cupom de ${estado.progresso.cupom}% na Peças do Zé! Use no carrinho, no PC da oficina.` : `${SECUNDARIAS[id].nome}: feito! Você ganhou R$ ${v}.`); const q = id === 'sorvete' ? this.gente.find((x) => x.sec === 'sorvete') : g; if (q) { q.marca?.destroy(); q.marca = undefined; q.sec = undefined; q.no ??= () => ({ falas: ['Obrigado de novo pela ajuda!'] }); } });
   }
 
   // ---------- objetos ----------
   private espalhar(): void { this.doces.forEach((d) => d.destroy()); this.doces = [...LUGAR_DOCE].sort(() => Math.random() - 0.5).slice(0, 5).map(([x, y], i) => this.c.add.image(x, y, `doce-${i}`).setOrigin(0.5, 1).setDepth(y)); }
   private bazar(): void {
     const c: Cliente = { nome: 'Dona do bazar', camisa: '#c98f3d', calca: '#38405a', pele: '#a96b43', cabelo: '#17110c', vestido: true, corCarro: '', falas: [], despedida: '' };
+    if (estado.sec('cupom').passo === 1) { ui.conversa(c, ['Bala de morango? Saquinho cheio, R$ 6.', '> É para um sócio meu. Ele tem uns oito anos.'], undefined, [{ t: 'Levar o saquinho', f: () => { if (!estado.gastar(6)) ui.aviso('A dona do bazar anotou no caderninho: fiado.'); som.certo(); estado.passoSec('cupom', 2); ui.aviso(SECUNDARIAS.cupom.passos[1]); } }, { t: 'Volto depois', f: () => undefined }]); return; }
     if (estado.sec('te').passo !== 1) { ui.conversa(c, ['Aqui tem de tudo: agulha, balde e a pilha do controle.', 'Se precisar de alguma coisa miúda, já sabe.']); return; }
     const pergunta = (falas: string[]): void => ui.conversa(c, falas, undefined, [...BAZAR.map((b) => ({ t: b.t, f: () => { if (!b.certo) { som.erro(); pergunta([b.retorno, 'Qual vai ser?']); return; } if (!estado.gastar(12)) { ui.conversa(c, ['Custa R$ 12, e o seu caixa está vazio. Leva fiado, o Nelson é meu vizinho.'], () => estado.passoSec('te', 2)); return; } som.certo(); ui.conversa(c, [b.retorno], () => { estado.passoSec('te', 2); ui.aviso(SECUNDARIAS.te.passos[1]); }); } })), { t: 'Volto depois', f: () => undefined }]);
     pergunta(['Um T? Tenho três: de tomada, de mangueira e de cano.', 'É para ligar o quê?']);
@@ -297,7 +301,7 @@ export class Praca {
 
   /** O carro do dono sai de ré pelo portão e volta de frente. */
   private levarMeu(anima: boolean): void {
-    const fora = !!estado.progresso.passeio; if (fora === this.fora) return; this.fora = fora; const m = this.carro, { x, y } = GARAGEM.fusca; this.c.tweens.killTweensOf(m); this.sombraMeu.setVisible(false);
+    const fora = !!estado.progresso.passeio || !!estado.trabalho?.os.meu; if (fora === this.fora) return; this.fora = fora; const m = this.carro, { x, y } = GARAGEM.fusca; this.c.tweens.killTweensOf(m); this.sombraMeu.setVisible(false);
     const fim = () => { m.setPosition(x, y).setAlpha(1).setVisible(!fora).setDepth(y - 4); this.sombraMeu.setVisible(!fora); }; if (!anima) { fim(); return; }
     som.motor(true); this.c.time.delayedCall(2600, () => { if (!estado.trabalho) som.motor(false); });
     m.setVisible(true).setAlpha(1).setDepth(y + 16).setPosition(fora ? x : 700, y + 14);
@@ -306,10 +310,10 @@ export class Praca {
   sincronizar(): void {
     this.fila.sincronizar(this.relogio > 0); this.levarMeu(this.relogio > 1);
     const pl = (estado.progresso.placas ?? []).join(); if (pl !== this.placas) { this.placas = pl; const k = `placas-${Phaser.Math.RND.uuid()}`, v = this.quadro.texture.key; this.c.textures.addCanvas(k, painel(estado.progresso.placas ?? [])); this.quadro.setTexture(k); if (v.startsWith('placas-')) this.c.textures.remove(v); }
-    const s = (id: SecId) => estado.sec(id), cor = estado.meuFusca().cor;
-    if (cor !== this.corCarro) { this.corCarro = cor; if (this.c.textures.exists('meu-carro')) this.c.textures.remove('meu-carro'); this.c.textures.addCanvas('meu-carro', fuscaDoDono({ cor })); this.carro.setTexture('meu-carro'); }
+    const s = (id: SecId) => estado.sec(id), vis = estado.visual, of = { nome: estado.perfil.oficina, cor: estado.perfil.cor }, cor = JSON.stringify([vis, of]);
+    if (cor !== this.corCarro) { this.corCarro = cor; const alto = vis.teto === 'nada' ? 66 : 66 + FOLGA_TETO; if (this.c.textures.exists('meu-carro')) this.c.textures.remove('meu-carro'); this.c.textures.addCanvas('meu-carro', fuscaDoDono({}, vis, of, true)); this.carro.setTexture('meu-carro').setOrigin(0, (alto - 2) / alto); }
     this.gatoArvore.setVisible(!s('gato').vezes); this.escada.setVisible(s('gato').passo !== 2); this.gatinho.setVisible(s('gatinho').passo === 2); this.bola.setVisible(s('bola').passo === 1); this.guarda.setVisible(s('guarda').passo === 1); this.coberta.setVisible(s('coberta').passo === 1);
-    const leva = s('gato').passo === 2 ? 'escada' : s('gatinho').passo === 3 ? 'parafuso' : s('bola').passo === 2 ? 'bola' : s('guarda').passo === 2 ? 'guarda-0' : s('coberta').passo === 2 ? 'coberta' : s('te').passo === 2 ? 'tomada' : s('sorvete').passo === 1 ? 'sorvete' : '';
+    const leva = s('gato').passo === 2 ? 'escada' : s('gatinho').passo === 3 ? 'parafuso' : s('bola').passo === 2 ? 'bola' : s('guarda').passo === 2 ? 'guarda-0' : s('coberta').passo === 2 ? 'coberta' : s('cupom').passo === 2 ? 'doce-0' : s('te').passo === 2 ? 'tomada' : s('sorvete').passo === 1 ? 'sorvete' : '';
     this.mao.setVisible(!!leva); if (leva) this.mao.setTexture(leva);
   }
   atualizar(dt: number): void {

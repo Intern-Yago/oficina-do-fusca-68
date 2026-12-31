@@ -68,6 +68,9 @@ naEtapa(causa('limpador-luz-interna', 'interruptor-limpador'), { 'interruptor-li
 naEtapa(causa('motor-ap', 'manter-boxer-revisado'), { condensador: 1, 'jogo-velas': 1, 'cabos-vela': 1, 'kit-reparo-carb': 2, 'filtro-ar': 2 });
 // Estes serviços trocavam peça que ninguém comprava.
 (causa('luz-bateria-acesa', 'fio-excitacao').parts ??= []).push({ itemId: 'lampada-painel', label: 'lâmpada do painel / luz de carga', atStep: 0 });
+// Clientes difíceis: a gente aprende a lidar.
+DADOS.clientNames.push('Dr. Régis', 'Dona Berenice', 'Márcio');
+Object.assign(DADOS.clientStyles, { 'Dr. Régis': { carColor: '#2b2a30', shirt: '#f2f1e6', pants: '#2b2a30', skin: '#e8a87c', hair: '#8a8a8a' }, 'Dona Berenice': { carColor: '#c9a24a', shirt: '#6e4a35', pants: '#38405a', skin: '#c98a5a', hair: '#a8432a' }, Márcio: { carColor: '#c2272d', shirt: '#5b9bb5', pants: '#38323a', skin: '#a96b43', hair: '#17110c' } });
 // Câmera e sensor são duas compras: a tela não vem com os sensores do para-choque.
 (causa('angel-camera-sensor', 'camera-sensor').parts ??= []).push({ itemId: 'sensor-estacionamento', label: 'sensor de estacionamento', atStep: 1 });
 (causa('quick-quinta', 'quick-com-revisao-completa').parts ??= []).push({ itemId: 'oleo-cambio', label: 'óleo de câmbio', atStep: 0 });
