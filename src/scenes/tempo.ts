@@ -62,7 +62,7 @@ export class Tempo {
     // Pegadas molhadas no piso seco, que secam devagar
     if (sai && f > 0.2) return; const d = Math.hypot(j.x - this.passo.x, j.y - this.passo.y); if (d < 11) return;
     const lado = Math.round((j.x + j.y) / 11) % 2 ? 3 : -3, deita = Math.abs(j.x - this.passo.x) > Math.abs(j.y - this.passo.y); this.passo = { x: j.x, y: j.y };
-    if (!sai && Math.random() < 0.22) this.pisou?.(j.x, j.y);
+    if (!sai && estado.veste.pes !== 'botina' && Math.random() < 0.22) this.pisou?.(j.x, j.y);
     const p = this.c.add.ellipse(j.x + (deita ? 0 : lado), j.y - 1 + (deita ? lado * 0.6 : 0), deita ? 8 : 5, deita ? 4 : 6, 0x3f6a80, 0.25 + 0.4 * this.molhado).setDepth(-2.5); this.c.tweens.add({ targets: p, alpha: 0, scale: 0.6, delay: 5000, duration: 13000, onComplete: () => p.destroy() });
   }
 }

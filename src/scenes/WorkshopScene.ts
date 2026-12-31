@@ -26,6 +26,7 @@ import { Correria } from './correria';
 import { Praca } from './praca';
 import { Cao, CANTO } from './cao';
 import { LACOS } from '../data/pet';
+import { dobrar, NA_RUA, pelaRua, REBOQUE } from './manobra';
 import { LUGARES, NO_SOFA } from './fila';
 import { MOTORISTA } from '../core/espera';
 import { Tempo } from './tempo';
@@ -190,7 +191,9 @@ export class WorkshopScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, -FOLGA, w, h + FOLGA).startFollow(this.jogador, true, 0.14, 0.14);
     this.scale.on('resize', () => this.enquadrar());
     this.enquadrar();
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.clique(p));
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (p.button === 0) this.clique(p); });
+    // O menu do botão direito engole o "soltou a tecla" e o boneco sai andando sozinho
+    window.addEventListener('contextmenu', (e) => { if (!(e.target as HTMLElement).closest?.('input, textarea, a, img')) e.preventDefault(); });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => { this.input.setDefaultCursor(this.alvoEm(p) ? 'pointer' : 'default'); });
 
     window.addEventListener('keydown', (e) => { if (!ui.ocupado()) this.teclas.add(e.code); });
@@ -694,13 +697,13 @@ export class WorkshopScene extends Phaser.Scene {
   }
   /** O guincho entra de ré com o carro na lança, solta no box e vai embora. */
   private rebocar(parou: () => void): void {
-    const g = this.add.image(0, BOX.y + 1, 'guincho').setOrigin(0, 0.97).setDepth(BOX.y - 3), x0 = MUNDO.rua - 20; this.animando = true; this.praca.guincho.setVisible(false);
+    const g = this.add.image(0, BOX.y + 1, 'guincho').setOrigin(0, 0.97).setDepth(BOX.y - 3), x0 = REBOQUE; this.animando = true; this.praca.guincho.setVisible(false);
     const por = (x: number) => { this.porCarro(x); if (this.dirigindo) this.jogador.setPosition(Math.min(700, x + FUSCA.w + 40), BOX.y + 34); g.setX(x + FUSCA.w - 12); this.atropelar(x); this.carro.setTexture(`fusca-${Math.abs(Math.floor(x / 4)) % 4}`); };
     som.motor(true);
-    g.setAlpha(0); this.carro.setAlpha(0); this.tweens.add({ targets: [g, this.carro], alpha: 1, duration: 350 });
-    this.tweens.addCounter({ from: x0, to: BOX.x, duration: 3600, ease: 'Sine.easeInOut', onUpdate: (t) => por(Math.round(t.getValue() ?? BOX.x)), onComplete: () => {
-      this.carro.setTexture('fusca'); som.ferramenta(); this.tweens.add({ targets: g, x: MUNDO.rua - 20, duration: 1900, delay: 500, ease: 'Sine.easeIn', onComplete: () => { this.tweens.add({ targets: g, alpha: 0, duration: 250, onComplete: () => { g.destroy(); this.praca.guincho.setVisible(true); } }); som.motor(false); this.animando = false; this.dirigindo?.(); if (this.achatado) this.levantar(); parou(); } });
-    } });
+    por(x0); g.setVisible(false); this.carro.setVisible(false); this.sombraCarro.setVisible(false); this.bagagem.setVisible(false);
+    pelaRua(this, -FOLGA - 12, BOX.y + 2, estado.trabalho!.os.cliente.corCarro, () => dobrar(this, [this.carro, g], true, () => { this.sombraCarro.setVisible(true); this.porTeto(null, this.osAtual); this.tweens.addCounter({ from: x0, to: BOX.x, duration: 2700, ease: 'Sine.easeInOut', onUpdate: (t) => por(Math.round(t.getValue() ?? BOX.x)), onComplete: () => {
+      this.carro.setTexture('fusca'); som.ferramenta(); this.tweens.add({ targets: g, x: NA_RUA, duration: 1700, delay: 500, ease: 'Sine.easeIn', onComplete: () => { dobrar(this, [g], false, () => { g.destroy(); pelaRua(this, BOX.y + 2, MUNDO.h + 60, null, () => this.praca.guincho.setVisible(true), (im) => this.naRua(im)); }); som.motor(false); this.animando = false; this.dirigindo?.(); if (this.achatado) this.levantar(); parou(); } });
+    } }); }), (im) => this.naRua(im));
   }
   private entrar(jeito: string, fora: number, naoPega: boolean, nome: string, parou: () => void, espera: (ms: number, f: () => void) => void): void {
     // Ainda está aprendendo: passa do box, volta demais e só acerta na terceira.

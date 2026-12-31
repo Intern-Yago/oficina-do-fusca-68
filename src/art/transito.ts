@@ -1,5 +1,5 @@
 import { Pincel } from './pincel';
-import { shade } from './pixel';
+import { canvas, shade } from './pixel';
 
 // Trânsito da rua, visto do alto e de trás ou de frente. A rua fica na vertical, à direita da oficina.
 export const MODELOS = ['fusca', 'kombi', 'sedan', 'picape'] as const;
@@ -24,4 +24,15 @@ export function carroRua(m: Modelo, cor: string, desce: boolean): HTMLCanvasElem
   }
   p.circ('#c3c8cc', 8, 35, 3).circ(luz, 8, 35, 2).circ('#c3c8cc', 26, 35, 3).circ(luz, 26, 35, 2).ret('#c3c8cc', 3, 41, 28, 3, 1).ret('#3d383f', 13, 40, 8, 4);
   return p.pronto(o);
+}
+/** O guincho da oficina na rua. Com `cor`, o Fusca vai preso pela traseira, atrás dele. */
+export function guinchoRua(desce: boolean, cor: string | null): HTMLCanvasElement {
+  const p = new Pincel(40, 60), o = '#1d1519', am = '#ffc629', br = '#f2f1e6', luz = desce ? '#fff3c0' : '#c2272d';
+  p.ret('#2b252b', 3, 46, 8, 12, 2).ret('#2b252b', 29, 46, 8, 12, 2);
+  if (desce) p.ret(o, 13, 2, 14, 18, 2).ret('#5c5a63', 17, 0, 6, 22).ret(o, 4, 14, 32, 40, 5).ret(br, 5, 15, 30, 24, 4).ret('#e8821e', 12, 11, 16, 4, 2).ret('#a9d3dc', 8, 21, 24, 13, 2).ret('#d8eef0', 11, 22, 4, 11).ret(am, 5, 39, 30, 14, 2).ret('#3d383f', 13, 43, 14, 5, 1);
+  else p.ret(o, 5, 4, 30, 24, 4).ret(br, 6, 5, 28, 20, 4).ret('#e8821e', 12, 2, 16, 4, 2).ret('#a9d3dc', 10, 11, 20, 8, 1).ret(o, 4, 24, 32, 30, 3).ret(am, 5, 25, 30, 28, 2).ret('#c98f12', 8, 28, 24, 16, 1).ret('#8b8e96', 17, 20, 6, 30).ret('#5c5a63', 14, 46, 12, 5, 1);
+  p.circ('#c3c8cc', 9, 49, 3).circ(luz, 9, 49, 2).circ('#c3c8cc', 31, 49, 3).circ(luz, 31, 49, 2).ret('#c3c8cc', 4, 53, 32, 3, 1);
+  const g = p.pronto(o); if (!cor) return g;
+  // Preso pela traseira: subindo a rua vê-se a frente do Fusca; descendo, ele fica atrás da cabine
+  const [t, x] = canvas(40, 96), f = carroRua('fusca', cor, !desce); if (desce) { x.drawImage(f, 3, 0); x.drawImage(g, 0, 36); } else { x.drawImage(g, 0, 0); x.drawImage(f, 3, 46); } return t;
 }

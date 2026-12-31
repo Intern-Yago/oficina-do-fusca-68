@@ -1,3 +1,5 @@
+import { dobrar, NA_RUA, pelaRua, REBOQUE } from './manobra';
+import { MUNDO } from '../art/oficina';
 import Phaser from 'phaser';
 import { desenharFusca, FUSCA } from '../art/fusca';
 import { GARAGEM, obra, relogioHumor, VAGAS } from '../art/garagem';
@@ -58,26 +60,26 @@ export class Fila {
   private trazer(e: Espera): void {
     const c = this.c, g = this.guincho, v = VAGAS[e.vaga], y = v.y + 14, dirige = !this.j.visible;
     e.gente.setVisible(false); e.pe.setVisible(false); e.sombra.setVisible(false); e.andando = true; c.tweens.killTweensOf(g); som.motor(true);
-    e.carro.setPosition(640, y).setAlpha(0).setDepth(y); g.setPosition(790, y).setAlpha(1).setDepth(y); c.tweens.add({ targets: e.carro, alpha: 1, duration: 300 });
-    c.tweens.add({ targets: e.carro, x: v.x, duration: 3000, ease: 'Sine.easeInOut', onUpdate: () => { g.setX(e.carro.x + 154); if (dirige) this.j.setPosition(g.x + 20, y); }, onComplete: () => {
+    e.carro.setPosition(REBOQUE, y).setVisible(false).setDepth(y); g.setPosition(NA_RUA, y).setScale(1).setAlpha(1).setVisible(false).setDepth(y); if (dirige) this.j.setPosition(NA_RUA, y);
+    pelaRua(c, MUNDO.h + 60, y, e.os.cliente.corCarro, () => dobrar(c, [e.carro, g], true, () => c.tweens.add({ targets: e.carro, x: v.x, duration: 2400, ease: 'Sine.easeInOut', onUpdate: () => { g.setX(e.carro.x + 154); if (dirige) this.j.setPosition(g.x + 20, y); }, onComplete: () => {
       som.ferramenta(); e.carro.setY(v.y).setDepth(v.y - 4); e.sombra.setVisible(true);
       e.gente.setPosition(v.x + 90, y).setVisible(true); e.pe.setVisible(true); this.andar(e, [{ x: 220, y }, { x: 220, y: 492 }, { x: PORTA, y: 492 }, { x: PORTA, y: 390 }, LUGARES[e.lugar]]);
       this.estacionar(() => { if (!estado.trabalho || estado.trabalho.chave !== 'running') som.motor(false); });
-    } });
+    } })));
   }
   private estacionar(fim: () => void): void {
     const g = this.guincho, { x, y } = GARAGEM.guincho, dirige = !this.j.visible, vai = (de: number) => { g.setPosition(de, y).setDepth(y - 4); this.c.tweens.add({ targets: g, x, duration: 900, ease: 'Sine.easeOut', onUpdate: () => { if (dirige) this.j.setPosition(g.x + 20, y + 14); }, onComplete: () => { fim(); this.voltou?.(); this.voltou = null; } }); };
-    this.c.time.delayedCall(400, () => { if (g.y === y + 14) { vai(g.x); return; } this.c.tweens.add({ targets: g, x: 790, duration: 1300, ease: 'Sine.easeIn', onUpdate: () => { if (dirige) this.j.setPosition(Math.min(700, g.x + 20), y + 14); }, onComplete: () => vai(790) }); });
+    this.c.time.delayedCall(400, () => { if (g.y === y + 14) { vai(g.x); return; } this.c.tweens.add({ targets: g, x: NA_RUA, duration: 1300, ease: 'Sine.easeIn', onUpdate: () => { if (dirige) this.j.setPosition(Math.min(700, g.x + 20), y + 14); }, onComplete: () => dobrar(this.c, [g], false, () => { g.setPosition(NA_RUA, y); dobrar(this.c, [g], true, () => vai(NA_RUA)); }) }); });
   }
   /** Quem dirigiu desce quando o guincho para. */
   voltou: (() => void) | null = null;
   /** O carro foi direto para o box: o guincho só volta para o lugar. */
-  guardar(): void { this.c.tweens.killTweensOf(this.guincho); this.guincho.setPosition(GARAGEM.guincho.x, GARAGEM.guincho.y).setDepth(GARAGEM.guincho.y - 4); }
+  guardar(): void { this.c.tweens.killTweensOf(this.guincho); this.guincho.setScale(1).setPosition(GARAGEM.guincho.x, GARAGEM.guincho.y).setDepth(GARAGEM.guincho.y - 4); }
   get falando(): boolean { return this.l.some((e) => e.fala); }
   /** O guincho sai pelo portão. */
   partir(fim: () => void): void {
     const g = this.guincho, { x, y } = GARAGEM.guincho; som.motor(true); g.setPosition(x, y).setDepth(y + 14);
-    this.c.tweens.add({ targets: g, x: 790, duration: 1500, ease: 'Sine.easeIn', onUpdate: () => this.j.setPosition(Math.min(700, g.x + 20), y + 14), onComplete: fim });
+    this.c.tweens.add({ targets: g, x: NA_RUA, duration: 1500, ease: 'Sine.easeIn', onUpdate: () => this.j.setPosition(Math.min(700, g.x + 20), y + 14), onComplete: () => dobrar(this.c, [g], false, () => pelaRua(this.c, y, MUNDO.h + 60, null, fim)) });
   }
   private andar(e: Espera, pontos: XY[]): void {
     const [p, ...resto] = pontos, s = e.gente; this.c.tweens.killTweensOf(s); if (!p) { e.andando = false; return; } e.andando = true;

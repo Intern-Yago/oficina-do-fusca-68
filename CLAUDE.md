@@ -63,6 +63,7 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Cachorro: `src/data/pet.ts` (loja Pedigree, graus de amizade, faro), cena em `src/scenes/cao.ts`, `estado.cuidar()`, `farejar()`, `caixaLeve()`. O faro dá pista real, nunca a causa. A Pedigree só abre depois da adoção.
 - PC abre na página inicial (`ui.pc()`, nomes em `SITES`); site novo entra ali, não em abas.
 - Bilhete abre na tela (`ui.bilhete()`); ligação e mensagem do celular abrem no aparelho (`fone.receber()`), nunca na fala do rodapé. Mochila: `src/art/mochila.ts`.
+- Guincho na rua: `src/scenes/manobra.ts` (`dobrar()` vira na esquina, `pelaRua()` anda pela pista). Carro nenhum passa de x 740, onde começa a praça.
 - Fogo na praça: o relógio só corre depois do primeiro passo; se falhar, o carro pode virar serviço (`estado.trazerQueimado()`, `os.queimado`, chega de guincho e só liga depois do conserto).
 - Correrias (fôlego e agachar com C ou Ctrl): regras em `src/data/correrias.ts`, cena em `src/scenes/correria.ts`, `estado.correria`. O primeiro carro não tem relógio (`semRelogio`).
 - Celular do jogador (tecla F): aparelho e câmera em `src/ui/celular.ts`, ligações, encontros e temporada da Copa em `src/data/celular.ts`; agenda em `estado.marcar()` e `estado.olharAgenda()`. A foto sai do jogo por `src/scenes/fotografar.ts`.
