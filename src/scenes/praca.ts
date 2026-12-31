@@ -11,11 +11,13 @@ import { som } from '../core/som';
 import { DADOS } from '../data';
 import { ROUPAS } from '../data/roupas';
 import { PAPO_PESSOA } from '../data/papo';
-import { ADULTOS, BAZAR, CRIANCAS, encontro, NA_CHUVA, NOMES_ADULTOS, VIAJANTE, PEDIDO_SEC, SECUNDARIAS, type No, type SecId } from '../data/praca';
+import { ADULTOS, BAZAR, CRIANCAS, POMBOS, SEM_BONE, encontro, NA_CHUVA, NOMES_ADULTOS, VIAJANTE, PEDIDO_SEC, SECUNDARIAS, type No, type SecId } from '../data/praca';
 import { AMOR, NA_FESTA, RIVAIS, type Conhecido, type Rival } from '../data/prosas';
 import { ui } from '../ui/ui';
 import { Festa, PISTA } from './festa';
+import { MUNDO } from '../art/oficina';
 import { Fila } from './fila';
+import { dobrar, FUSCA_NA_RUA, pelaRua } from './manobra';
 import { texturaPessoa } from './BootScene';
 
 type XY = [number, number];
@@ -152,8 +154,12 @@ export class Praca {
     const vistos = [...new Map((estado.progresso.avaliacoes ?? []).map((a) => [a.nome, a])).values()].filter((a) => a.nome !== estado.trabalho?.os.cliente.nome && a.nome !== estado.visita && !this.gente.some((g) => g.nome === a.nome)).sort(() => Math.random() - 0.5).slice(0, noite || chove ? 1 : 2);
     const voltas: XY[][] = [[[X0 + 20, 219], [X0 + 340, 219], [X0 + 372, 340], [X0 + 372, 130]], [[X0 + 98, 120], [X0 + 98, 190], [X0 + 30, 222], [X0 + 98, 270], [X0 + 98, 370]], [[770, 200], [850, 190], [851, 350], [760, 380]], [[X0 + 380, 219], [X0 + 480, 226], [X0 + 480, 340]], [[X0 + 140, 120], [X0 + 340, 116], [X0 + 200, 214]]];
     vistos.forEach((a, i) => { const e = DADOS.clientStyles[a.nome], n = a.nome.length, r = a.rosto ?? { camisa: e?.shirt ?? DADOS.shirts[n % DADOS.shirts.length], pele: e?.skin ?? DADOS.skins[n % DADOS.skins.length], cabelo: e?.hair ?? '#2b2118' }; this.nova(`cli${i}`, a.nome, v(r.camisa, '#38405a', r.pele, r.cabelo, usaVestido(a.nome)), voltas[i], { no: () => encontro(a.nome, a.servico, a.estrelas, sorteia(PAPO_PESSOA[a.nome] ?? [['Vim tomar um ar.']]), !!a.conversado) }); });
+    // Quem tem assunto do passado aparece antes dos outros, com o sinal em cima da cabeça
+    const quer1 = noite || chove ? undefined : estado.comMemoria.find((q) => DADOS.clientNames.includes(q) && q !== estado.trabalho?.os.cliente.nome && q !== estado.visita && !this.gente.some((g) => g.nome === q));
+    if (quer1) { const c = ui.rosto(quer1); this.nova('cli9', quer1, v(c.camisa, '#38405a', c.pele, c.cabelo, !!c.vestido || usaVestido(quer1)), voltas[1], { no: () => ({ falas: sorteia(PAPO_PESSOA[quer1] ?? [['Vim tomar um ar.']]) }) }, quer1 === 'Tico'); }
+    for (const g of this.gente) if (!g.sec && !g.marca && estado.memoria(g.nome)) g.marca = this.c.add.image(g.x, g.y - 52 * g.im.scaleY, 'pedido').setOrigin(0.5, 1).setDepth(902);
     const papos = [...(chove ? NA_CHUVA : ADULTOS)].sort(() => Math.random() - 0.5), nomes = [...NOMES_ADULTOS].sort(() => Math.random() - 0.5);
-    if (!noite) for (let i = 0; i < (chove ? 2 : 3); i++) { const nome = nomes[i]; this.nova(`ad${i}`, nome, { ...v(sorteia(DADOS.shirts), sorteia(['#38405a', '#4a3226', '#3d383f']), sorteia(DADOS.skins), nome.startsWith('Senh') ? '#c9c9c9' : sorteia(DADOS.hairs), /Moradora|Senhora|Moça/.test(nome)), bone: nome.includes('boné') ? '#2e7d6b' : undefined }, voltas[i + 2], { no: () => papos[i] }); if (chove) this.levar(`guarda-${i + 1}`, 0, -34); }
+    if (!noite) for (let i = 0; i < (chove ? 2 : 3); i++) { const nome = nomes[i]; this.nova(`ad${i}`, nome, { ...v(sorteia(DADOS.shirts), sorteia(['#38405a', '#4a3226', '#3d383f']), sorteia(DADOS.skins), nome.startsWith('Senh') ? '#c9c9c9' : sorteia(DADOS.hairs), /Moradora|Senhora|Moça/.test(nome)), bone: nome.includes('boné') ? '#e8821e' : undefined }, voltas[i + 2], { no: () => (!chove && nome.includes('boné') ? POMBOS : papos[i]) }); if (chove) this.levar(`guarda-${i + 1}`, 0, -34); }
     if (chove) this.gente.filter((g) => g.id.startsWith('cli')).forEach((g) => this.levar('guarda-1', 0, -34, g));
     if (noite && !chove) {
       // Vida noturna: a turma em volta da fonte e do poste
@@ -217,10 +223,12 @@ export class Praca {
     const n = CAFES[(estado.progresso.ligacoes ?? 0) % CAFES.length]; estado.contar('prosas'); const diz = (x: No): void => ui.conversa(this.pessoa(g), x.falas, () => { fim(); estado.tomarCafe(); som.certo(); ui.aviso(`Café tomado. A amizade com ${g.nome} cresceu.`); }, x.ops?.map((o) => ({ t: o.t, f: () => { if (o.vai) diz(o.vai); } }))); diz(n);
   }
   private falar(g: Gente): void {
+    if (this.furto?.g === g) { ui.aviso(`${g.nome}: "Agora não! Meu boné está voando!"`); return; }
     if (g.id === 'encontro') { this.encontrar(g); return; }
     if (g.sec === 'coberta') { this.cobrir(g); return; }
     this.falante = g; estado.contar('prosas'); g.im.setFrame('baixo-0').setFlipX(false); const fixo = !NOMES_ADULTOS.includes(g.nome) && !g.id.startsWith('fs') && !g.brinca; if (fixo) estado.prosear(g.nome);
     const vira = !g.sec && fixo ? estado.amolecer(g.nome) : null; if (vira) { som.certo(); this.dizer(g, vira); return; }
+    const m = g.sec || this.festa.ativa ? undefined : estado.memoria(g.nome); if (m) { g.marca?.destroy(); g.marca = undefined; this.dizer(g, estado.lembrar(m)); return; }
     if (!g.sec) { if (g.id === 'alzira' && estado.sec('sorvete').passo) { this.entregar(g, 'sorvete'); return; } this.dizer(g, g.no!()); return; }
     const id = g.sec as Exclude<SecId, 'bone' | 'coberta'>, p = estado.sec(id).passo, fim = SECUNDARIAS[id].passos.length;
     if (!p) this.dizer(g, PEDIDO_SEC[id].pede); else if (p === fim && id !== 'sorvete') this.entregar(g, id); else this.dizer(g, { falas: PEDIDO_SEC[id].espera });
@@ -231,10 +239,11 @@ export class Praca {
     this.falante = g; ui.conversa(this.pessoa(g), [...VIAJANTE.falas, '> Coitado, está tremendo de frio. Tem uma coberta na garagem.'], () => { this.falante = null; estado.passoSec('coberta', 1); ui.aviso(SECUNDARIAS.coberta.passos[0]); });
   }
   private dizer(g: Gente, n: No): void {
-    const fim = () => { this.falante = null; g.pausa = 1.5; };
-    ui.conversa(this.pessoa(g), n.falas, fim, n.ops?.map((o) => ({ t: o.t, f: () => { if (o.faz) this.fazer(g, o.faz); if (o.vai) this.dizer(g, o.vai); else fim(); } })));
+    const fim = () => { this.falante = null; g.pausa = 1.5; if (this.mira === g) { this.mira = null; this.furtar(g); } };
+    ui.conversa(this.pessoa(g), n.falas, fim, n.ops?.filter((o) => o.faz !== 'passarinho' || (!!g.v.bone && !this.passaro && !this.furto)).map((o) => ({ t: o.t, f: () => { if (o.fato) estado.fato(o.fato); if (o.faz) this.fazer(g, o.faz); if (o.vai) this.dizer(g, o.vai); else fim(); } })));
   }
   private fazer(g: Gente, a: string): void {
+    if (a === 'passarinho') { this.mira = g; return; }
     if (a === 'desculpa') { estado.desculpar(g.nome); return; }
     if (a === 'cerveja' || a === 'guarana' || a === 'agua') { this.festa.beber(a); return; }
     if (a === 'dama') { setTimeout(() => ui.partida(a, (ganhou) => { if (ganhou) { estado.contar('damas'); estado.receber(10); ui.aviso('Valendo um café: R$ 10 para o vencedor.'); } })); return; }
@@ -319,6 +328,39 @@ export class Praca {
   }
 
   // ---------- passarinho ----------
+  /** Quem acabou de ouvir "cuidado com o boné", e o furto em andamento. */
+  private mira: Gente | null = null;
+  private furto: { g: Gente; im: Phaser.GameObjects.Image; tex: string; de: XY; para: XY; k: number; voos: number; rota: XY[]; fase: 'vem' | 'foge' | 'solta' } | null = null;
+  /** O passarinho leva o boné de quem duvidou, e a pessoa sai correndo atrás. */
+  private furtar(g: Gente): void {
+    const cor = g.v.bone!; for (const a of [0, 1, 2] as const) for (const [k, b] of [['gatuno', cor], ['gatuno-vazio', '']]) { const n = `${k}-${a}`; if (this.c.textures.exists(n)) this.c.textures.remove(n); this.c.textures.addCanvas(n, arte.passaro(a, '#5b9bb5', b)); }
+    texturaPessoa(this.c, 'sem-bone', { ...g.v, bone: undefined }); g.pausa = 0;
+    const de: XY = [g.x + 150, g.y - 190]; this.furto = { g, im: this.c.add.image(...de, 'gatuno-vazio-1').setDepth(901), tex: g.im.texture.key, de, para: [g.x, g.y - 44], k: 0, voos: 0, rota: [], fase: 'vem' };
+  }
+  private perseguir(dt: number): void {
+    const f = this.furto; if (!f) return; const { g, im } = f;
+    if (!this.gente.includes(g) || g.vai) { im.destroy(); if (g.im.active) g.im.setTexture(f.tex, 'baixo-0'); this.furto = null; return; }
+    // O voo: desce na cabeça, depois pula de galho em galho
+    const antes = f.k; f.k = Math.min(1, f.k + dt / (f.fase === 'vem' ? 0.8 : 1.5)); const s = f.k * f.k * (3 - 2 * f.k), arco = f.fase === 'foge' ? Math.sin(f.k * Math.PI) * 40 : 0;
+    const vazio = f.fase === 'foge' ? '' : '-vazio'; im.setPosition(f.de[0] + (f.para[0] - f.de[0]) * s, f.de[1] + (f.para[1] - f.de[1]) * s - arco).setFlipX(f.para[0] > f.de[0]).setTexture(`gatuno${vazio}-${f.k < 1 ? 1 + (Math.floor(this.relogio * 11) % 2) : 0}`);
+    const voa = (para: XY): void => { f.de = [im.x, im.y]; f.para = para; f.k = 0; const chao: XY = [para[0], Math.min(MUNDO.h - 60, para[1] + 44)]; f.rota = this.api.caminho([g.x, g.y], chao); };
+    const galho = (): XY => sorteia(GALHOS.filter(([x, y]) => Math.hypot(x - im.x, y - im.y) > 60 && Math.hypot(x - g.x, y - g.y) < 330));
+    if (f.fase === 'vem') {
+      g.im.setFrame('baixo-0').setFlipX(false); if (f.k < 1) return;
+      f.fase = 'foge'; g.im.setTexture('sem-bone', 'baixo-0'); som.pista(); this.estalo(g.x, g.y - 52, 'MEU BONÉ!'); ui.aviso(`${g.nome}: "Ei! Volta aqui! Você sabia!"`); voa(galho()); return;
+    }
+    if (f.fase === 'solta') { if (f.k < 1) return; im.destroy(); this.furto = null; return; }
+    // A corrida atrás dele
+    const p = f.rota[0]; let anda = false;
+    if (p) { const dx = p[0] - g.x, dy = p[1] - g.y, d = Math.hypot(dx, dy); if (d < 4) f.rota.shift(); else { anda = true; const v = Math.min(d, 125 * dt); g.x += (dx / d) * v; g.y += (dy / d) * v; const l = Math.abs(dx) > Math.abs(dy) ? 'lado' : dy < 0 ? 'cima' : 'baixo'; g.im.setFrame(`${l}-${Math.floor(this.relogio * 13) % 4}`).setFlipX(l === 'lado' && dx > 0); } }
+    if (!anda) g.im.setFrame('cima-0');
+    if (f.k < 1 || antes < 1 || f.rota.length) return;
+    if (++f.voos < 4) { this.estalo(g.x, g.y - 52, ['QUASE!', 'DESCE DAÍ!', 'ME DÁ!'][f.voos - 1]); voa(galho()); return; }
+    // Cansou da brincadeira: larga o boné na cabeça do dono
+    const b = this.c.add.ellipse(im.x, im.y + 6, 12, 5, Phaser.Display.Color.HexStringToColor(g.v.bone!).color).setDepth(902); f.fase = 'solta'; voa([im.x + 170, -60]);
+    this.c.tweens.add({ targets: b, x: g.x, y: g.y - 40, duration: 420, ease: 'Quad.easeIn', onComplete: () => { b.destroy(); if (!g.im.active) return; g.im.setTexture(f.tex, 'baixo-0'); som.certo(); this.estalo(g.x, g.y - 52, 'UFA!'); } });
+    g.i = 0; g.pausa = 3; g.no = () => SEM_BONE;
+  }
   semBone(): boolean { return estado.sec('bone').passo > 0 && estado.roubo !== 'chave'; }
   /** Um presente que cai do céu. Fica no ombro por um tempo. */
   private presente(): void {
@@ -353,8 +395,10 @@ export class Praca {
     const fora = !!estado.progresso.passeio || !!estado.trabalho?.os.meu; if (fora === this.fora) return; this.fora = fora; const m = this.carro, { x, y } = GARAGEM.fusca; this.c.tweens.killTweensOf(m); this.sombraMeu.setVisible(false);
     const fim = () => { m.setPosition(x, y).setAlpha(1).setVisible(!fora).setDepth(y - 4); this.sombraMeu.setVisible(!fora); }; if (!anima) { fim(); return; }
     som.motor(true); this.c.time.delayedCall(2600, () => { if (!estado.trabalho) som.motor(false); });
-    m.setVisible(true).setAlpha(1).setDepth(y + 16).setPosition(fora ? x : 700, y + 14);
-    this.c.tweens.add({ targets: m, x: fora ? 700 : x, duration: 3000, ease: fora ? 'Sine.easeIn' : 'Sine.easeOut', onComplete: fim });
+    const cor = estado.visual.cor, ainda = (f: () => void) => () => { if (this.fora === fora) f(); }, anda = (ate: number, f: () => void) => this.c.tweens.add({ targets: m, x: ate, duration: 1800, ease: fora ? 'Sine.easeIn' : 'Sine.easeOut', onComplete: ainda(f) });
+    m.setScale(1).setAlpha(1).setDepth(y + 16).setPosition(fora ? x : FUSCA_NA_RUA, y + 14).setVisible(fora);
+    if (fora) anda(FUSCA_NA_RUA, () => dobrar(this.c, [m], false, ainda(() => pelaRua(this.c, y + 14, MUNDO.h + 60, cor, ainda(fim), undefined, true))));
+    else pelaRua(this.c, MUNDO.h + 60, y + 14, cor, ainda(() => dobrar(this.c, [m], true, ainda(() => anda(x, fim)))), undefined, true);
   }
   sincronizar(): void {
     this.fila.sincronizar(this.relogio > 0); this.levarMeu(this.relogio > 1);
@@ -374,10 +418,11 @@ export class Praca {
     if (!this.falante && !ui.ocupado()) this.ofertar(dt);
     const d = this.destino(); this.seta.setVisible(!!d); if (d) this.seta.setPosition(d[0], d[1] + Math.sin(this.relogio * 5) * 3);
     const abre = Math.floor(this.relogio * 10) % 2 === 1;
-    this.brincar(dt);
+    this.brincar(dt); this.perseguir(dt);
     for (const g of this.gente) {
       let anda = false;
-      if (g === this.falante) g.im.setFrame(ui.falando === 'cliente' && abre ? 'baixo-fala' : 'baixo-0').setFlipX(false);
+      if (this.furto?.g === g && this.furto.fase !== 'solta') { /* quem move é perseguir() */ }
+      else if (g === this.falante) g.im.setFrame(ui.falando === 'cliente' && abre ? 'baixo-fala' : 'baixo-0').setFlipX(false);
       else if (g.vai) { this.caminhar(g, dt); continue; }
       else if (g.brinca) { /* quem move é brincar() */ }
       else if (g.pausa > 0) { g.pausa -= dt; g.im.setFrame('baixo-0'); }

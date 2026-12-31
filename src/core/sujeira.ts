@@ -3,6 +3,12 @@ export type TipoSujeira = 'pneu' | 'oleo' | 'barro';
 /** [tipo, x, y, largura, altura] */
 export type Mancha = [TipoSujeira, number, number, number, number];
 export const LIMITE = 90;
+/** Só estas causas pingam óleo no chão enquanto não consertam. As de MEXE sujam porque o serviço abre o óleo. */
+export const VAZA = ['vazamento-bujao-peneira', 'vazamento-tampa', 'nivel-baixo-vazamento'];
+export const MEXE = [...VAZA, 'oleo-vencido-completar', 'troca-vencida', 'oleo-cambio', 'so-oleo-chefao', 'cambio-combinado'];
+/** Onde a manta absorvente fica, embaixo do carro no box. O óleo que cai ali não suja o piso. */
+export const MANTA = { x: 206, y: 275, w: 186, h: 28 };
+export const naManta = (x: number, y: number): boolean => x >= MANTA.x && x <= MANTA.x + MANTA.w && y >= MANTA.y - MANTA.h && y <= MANTA.y;
 const PESO: Record<TipoSujeira, number> = { pneu: 0.6, oleo: 2, barro: 0.7 };
 export const COR_SUJEIRA: Record<TipoSujeira, [number, number]> = { pneu: [0x2b252b, 0.5], oleo: [0x17100d, 0.7], barro: [0x5a4028, 0.5] };
 /** 0 limpo, 1 sujo, 2 imundo. */

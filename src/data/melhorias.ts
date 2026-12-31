@@ -3,7 +3,7 @@ import { QUEIXA_SUJEIRA } from '../core/sujeira';
 import { QUEIXA_ESPERA } from '../core/espera';
 // O que o lucro das OS compra. "util" muda o jogo, "enfeite" só alegra a oficina.
 export type LojaId = 'casa' | 'ferramentas' | 'telefonia';
-export type MelhoriaId = 'ventilador' | 'frigobar' | 'fliperama' | 'aquario' | 'tapete' | 'relogio' | 'samambaia' | 'miniatura' | 'cafe' | 'sofa' | 'tv' | 'radio' | 'poster' | 'neon' | 'luz' | 'elevador' | 'alinhador' | 'telefone' | 'celular';
+export type MelhoriaId = 'ventilador' | 'frigobar' | 'fliperama' | 'aquario' | 'tapete' | 'relogio' | 'samambaia' | 'miniatura' | 'cafe' | 'sofa' | 'tv' | 'radio' | 'poster' | 'neon' | 'luz' | 'elevador' | 'absorvente' | 'alinhador' | 'telefone' | 'celular';
 export interface Melhoria { nome: string; loja: LojaId; preco: number; faz: string; util: boolean; /** Quanto o cliente aguenta a mais. */ paciencia?: number }
 export const LOJAS: Record<LojaId, { nome: string; sub: string; endereco: string; texto: string; /** Loja de verdade: abre fora do jogo, em outra aba. */ links?: [string, string][] }> = {
   casa: { nome: 'CASAS BAIANAS', sub: 'móveis e eletrônicos', endereco: 'casasbaianas.exemplo/oficina', texto: 'Cliente bem acomodado reclama menos da demora. A entrega já deixa tudo montado.' },
@@ -29,6 +29,7 @@ export const MELHORIAS: Record<MelhoriaId, Melhoria> = {
   neon: { nome: 'Luminoso OPEN', loja: 'casa', preco: 380, util: false, faz: 'Enfeite que pisca na parede.' },
   luz: { nome: 'Lâmpada de ponto', loja: 'ferramentas', preco: 260, util: true, faz: 'Mostra o ponto de ignição com o motor ligado. Serviço no distribuidor leva 30% menos tempo.' },
   elevador: { nome: 'Elevador pantográfico', loja: 'ferramentas', preco: 2200, util: true, faz: 'Fica embutido no piso do box. Serviço nas rodas, no freio e no câmbio leva 30% menos tempo.' },
+  absorvente: { nome: 'Manta absorvente de óleo', loja: 'ferramentas', preco: 190, util: true, faz: 'Fica embaixo do carro, no box, e segura os pingos de óleo. Carro com vazamento ainda pinga no caminho até ela.' },
   alinhador: { nome: 'Alinhador de direção', loja: 'ferramentas', preco: 1500, util: true, faz: 'Libera o serviço de alinhamento: clientes com o carro puxando e pneu comido de um lado começam a aparecer.' },
   telefone: { nome: 'Telefone fixo', loja: 'telefonia', preco: 320, util: true, faz: 'Toca na parede da oficina, e quase toda ligação é de cliente.' },
   celular: { nome: 'Celular', loja: 'telefonia', preco: 1300, util: true, faz: 'Atende de qualquer lugar e publica fotos dos seus serviços no Foto68.' },

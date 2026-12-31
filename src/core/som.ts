@@ -87,6 +87,7 @@ export const som = {
   ferramenta: () => { const n = sorteio(3); if (toca(`catraca-${n + 1}` as Gravacao, 0.9, 0, 0.94 + Math.random() * 0.12)) return; for (let i = 0; i < 5; i++) ruido(0.03, 3500, 'highpass', i * 0.07, 0.09); },
   telefone: () => { for (let i = 0; i < 12; i++) nota(i % 2 ? 1180 : 1420, 0.05, 'square', i * 0.05, 0.03); },
   campainha: () => { nota(1568, 0.16, 'sine', 0, 0.09); nota(1318, 0.3, 'sine', 0.2, 0.09); },
+  papel: () => { ruido(0.09, 3200, 'bandpass', 0, 0.22); ruido(0.07, 2400, 'bandpass', 0.07, 0.16); },
   caixa: () => ruido(0.12, 420, 'lowpass', 0, 0.3),
   dinheiro: () => { nota(1318, 0.09, 'square', 0, 0.04); nota(1760, 0.16, 'square', 0.09, 0.04); },
   buzina: () => { if (toca('buzina', 0.8)) { toca('buzina', 0.8, 0.55); return; } nota(392, 0.22, 'square', 0, 0.05); nota(494, 0.22, 'square', 0, 0.04); nota(392, 0.3, 'square', 0.3, 0.05); nota(494, 0.3, 'square', 0.3, 0.04); },

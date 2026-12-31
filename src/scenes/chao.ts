@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { MUNDO } from '../art/oficina';
 import { estado } from '../core/estado';
 import { som } from '../core/som';
-import { COR_SUJEIRA, nivelSujeira, type Mancha, type TipoSujeira } from '../core/sujeira';
+import { COR_SUJEIRA, naManta, nivelSujeira, type Mancha, type TipoSujeira } from '../core/sujeira';
 import { ui } from '../ui/ui';
 
 export const LUGAR_RODO = { x: 38, y: 108 };
@@ -24,6 +24,7 @@ export class Chao {
     this.vistas.push({ m, im });
   }
   marcar(tipo: TipoSujeira, x: number, y: number, w: number, h: number): void {
+    if (tipo === 'oleo' && estado.itens.includes('absorvente') && naManta(x, y)) return;
     const m: Mancha = [tipo, Math.round(x), Math.round(y), Math.round(w), Math.round(h * 10) / 10];
     for (const velha of estado.sujar(m)) { const i = this.vistas.findIndex((v) => v.m === velha); if (i >= 0) { this.vistas[i].im.destroy(); this.vistas.splice(i, 1); } }
     this.desenhar(m);
@@ -31,10 +32,13 @@ export class Chao {
     if (n > this.aviso) ui.aviso(n === 2 ? 'O chão está imundo! Os clientes vão reclamar no site.' : 'O chão está ficando sujo. Tem um rodo ao lado do quadro.');
     this.aviso = n;
   }
-  /** Graxa e pingos que sobram embaixo do carro depois do serviço. */
-  respingar(x: number, w: number, y: number, oleo: boolean): void {
-    for (let i = 0; i < (oleo ? 5 : 2); i++) this.marcar('oleo', x + 20 + Math.random() * (w - 40), y - 2 + Math.random() * 12, 7 + Math.random() * 8, 3 + Math.random() * 2);
+  /** Pingos que sobram embaixo do carro depois de um serviço que abriu o óleo. */
+  respingar(x: number, w: number, y: number): void {
+    for (let i = 0; i < 4; i++) this.marcar('oleo', x + 20 + Math.random() * (w - 40), y - 2 + Math.random() * 12, 7 + Math.random() * 8, 3 + Math.random() * 2);
   }
+  /** Uma mancha para o aprendiz limpar. Com carro na oficina, ele fica fora do box. */
+  sujo(): Mancha | undefined { const b = MUNDO.box, box = (x: number, y: number): boolean => x > b.x - 36 && x < b.x + 212 && y > b.y - 90 && y < b.y + 40; return this.vistas.find(({ m }) => this.dentro(m[1], m[2]) && m[2] > 130 && !(estado.trabalho && box(m[1], m[2])))?.m; }
+  apagar(m: Mancha): void { const i = this.vistas.findIndex((v) => v.m === m); if (i < 0) return; const [v] = this.vistas.splice(i, 1); estado.limpar(m); this.aviso = nivelSujeira(estado.sujeira); this.c.tweens.add({ targets: v.im, alpha: 0, scaleX: 1.5, duration: 400, onComplete: () => v.im.destroy() }); }
   usar(): void {
     this.naMao = !this.naMao; som.ferramenta(); this.parado.setTexture(this.naMao ? 'balde' : 'rodo-balde');
     if (this.naMao) ui.aviso(estado.sujeira.length ? 'Ande por cima das manchas para limpar.' : 'O chão já está limpo. Que orgulho!');

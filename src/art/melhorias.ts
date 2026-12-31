@@ -22,6 +22,7 @@ export const DESENHO: Record<MelhoriaId, () => HTMLCanvasElement> = {
   poster: () => new Pincel(30, 34).ret(B, 1, 1, 28, 31).ret('#f0b35a', 3, 3, 24, 16).circ(VM, 20, 9, 4).poli('#2e7d6b', [5, 21], [7, 16], [11, 11], [18, 11], [23, 16], [25, 21]).circ(O, 10, 21, 3).circ(O, 20, 21, 3).ret(M, 7, 26, 16, 2).pronto(O),
   neon: () => new Pincel(32, 22).ret('#2b252b', 1, 1, 30, 20, 3).ret('#e2574d', 3, 3, 26, 1).ret('#e2574d', 3, 18, 26, 1).texto('#7fd0c0', 'OPEN', 16, 11, 8).pronto(O),
   luz: () => new Pincel(26, 16).ret(AM, 2, 2, 17, 7, 2).ret(O, 18, 2, 4, 7).ret('#d8eef0', 20, 3, 4, 5).ret(AM, 5, 8, 5, 7, 1).ret(VM, 11, 9, 2, 3).pronto(O),
+  absorvente: () => { const p = new Pincel(186, 28); p.ret('#6f7a80', 1, 1, 184, 26, 3).ret('#8b979d', 3, 3, 180, 22, 2); for (let y = 6; y < 24; y += 5) for (let x = 7 + (y % 2) * 4; x < 180; x += 8) p.ret('#76828a', x, y, 3, 2); return p.ret(AM, 1, 1, 184, 2, 1).ret(AM, 1, 25, 184, 2, 1).pronto(O); },
   elevador: () => { const p = new Pincel(170, 18); p.ret(M, 1, 1, 168, 16, 2).ret(C, 3, 3, 164, 5).ret(C, 3, 10, 164, 5); for (let x = 6; x < 164; x += 8) p.ret(M, x, 5, 4, 1).ret(M, x, 12, 4, 1); return p.ret(AM, 1, 1, 6, 16, 1).ret(AM, 163, 1, 6, 16, 1).pronto(O); },
   alinhador: () => new Pincel(32, 62).ret(VM, 2, 22, 28, 34, 2).ret('#8e1d22', 5, 32, 22, 20, 1).ret(L, 13, 40, 6, 2).ret(G, 3, 2, 26, 20, 2).ret('#17324a', 5, 4, 22, 15).linha('#7fd0c0', 1.5, [9, 16], [11, 7]).linha('#7fd0c0', 1.5, [23, 16], [21, 7]).ret(AM, 14, 10, 4, 2).circ(O, 7, 58, 3).circ(O, 25, 58, 3).pronto(O),
 };

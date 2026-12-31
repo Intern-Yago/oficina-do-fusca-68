@@ -5,6 +5,7 @@ import { fundo, caixa, pecaNaMao, balde, rodo, MOVEIS } from '../art/oficina';
 import { mecanicoDe, QUADRO, pessoa, type Direcao, type Visual } from '../art/personagens';
 import { desenharFusca as fuscaComum, type FuscaOpts } from '../art/fusca';
 import { fuscaDoDono } from '../art/plotagem';
+import { taca } from '../art/taca';
 import { arvore, bagageiro, banco, cesta, DESENHO, fachada, guincho, orelhao } from '../art/melhorias';
 import { estado } from '../core/estado';
 
@@ -64,7 +65,7 @@ export class BootScene extends Phaser.Scene {
   constructor() { super('boot'); }
   create(): void {
     void document.fonts.load('14px "Jersey 10"').catch(() => undefined).then(() => {
-      texturaOficina(this); for (const [k, f] of Object.entries({ cesta, bagageiro, guincho, arvore, banco, orelhao: () => orelhao(), 'orelhao-solto': () => orelhao(true), 'loja-casa': () => fachada('CASAS BAIANAS', '#14406b', 'moveis'), 'loja-roupas': () => fachada('CHEIN', '#8e2f35', 'roupas'), 'loja-casa-noite': () => fachada('CASAS BAIANAS', '#14406b', 'moveis', 'FECHADO'), 'loja-roupas-noite': () => fachada('CHEIN', '#8e2f35', 'roupas', 'FECHADO'), 'loja-pet': () => fachada('PEDIGREE', '#2f6b4f', 'pet'), 'loja-pet-noite': () => fachada('PEDIGREE', '#2f6b4f', 'pet', 'FECHADO'), 'loja-pet-breve': () => fachada('PEDIGREE', '#2f6b4f', 'pet', 'EM BREVE') })) this.textures.addCanvas(k, f());
+      texturaOficina(this); this.textures.addCanvas('taca', taca(true)); for (const [k, f] of Object.entries({ cesta, bagageiro, guincho, arvore, banco, orelhao: () => orelhao(), 'orelhao-solto': () => orelhao(true), 'loja-casa': () => fachada('CASAS BAIANAS', '#14406b', 'moveis'), 'loja-roupas': () => fachada('CHEIN', '#8e2f35', 'roupas'), 'loja-casa-noite': () => fachada('CASAS BAIANAS', '#14406b', 'moveis', 'FECHADO'), 'loja-roupas-noite': () => fachada('CHEIN', '#8e2f35', 'roupas', 'FECHADO'), 'loja-pet': () => fachada('PEDIGREE', '#2f6b4f', 'pet'), 'loja-pet-noite': () => fachada('PEDIGREE', '#2f6b4f', 'pet', 'FECHADO'), 'loja-pet-breve': () => fachada('PEDIGREE', '#2f6b4f', 'pet', 'EM BREVE') })) this.textures.addCanvas(k, f());
       for (const [k, v] of [['cao', ''], ['caoc', 'coleira'], ['caob', 'bandana']] as const) for (const i of [0, 1, 2, 3] as const) this.textures.addCanvas(`${k}-${i}`, caramelo(i, v)); for (const [k, f] of Object.entries(PET_ART)) this.textures.addCanvas(`pet-${k}`, f());
       for (const [k, f] of Object.entries(DESENHO)) this.textures.addCanvas(`m-${k}`, f());
       for (const [k, f] of Object.entries(MOVEIS)) this.textures.addCanvas(k, f());

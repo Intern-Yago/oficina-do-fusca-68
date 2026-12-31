@@ -27,6 +27,7 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Pausa congela tudo: `ui.pausado` e `congelar()` na cena.
 - Mais de um caminho certo para o mesmo defeito: `src/data/escolhas.ts` e `estado.combinar()`. Só opção real e segura; fora da campanha.
 - Sujeira do chão e efeito da fama no ganho: `src/core/sujeira.ts`, rodo e manchas em `src/scenes/chao.ts`.
+- Óleo no chão só com causa que vaza ou serviço que abre o óleo: `VAZA` e `MEXE` em `src/core/sujeira.ts`. A manta (`absorvente`) segura o que cai no box.
 - Lugar dos móveis e fotos da oficina no Foto68: `src/art/lugares.ts`. Publicação automática: `autoPublicar` no estado.
 - Passeio e exposição do Fusca do dono, placas da garagem: `src/data/passeios.ts`. Conversas fixas da praça e rivais do truco:
   `src/data/prosas.ts`. Festa da noite: `src/scenes/festa.ts`, música gerada por `node tools/musica-festa.mjs`.
@@ -37,6 +38,8 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Plano aprovado pelo dono, em ordem: `docs/PLANO.md`.
 - Roda em estrela, correia, óleo e sangria com a mão: `src/data/servicosMao.ts`, desenho em `src/art/servicos.ts` (mesmos gestos de `reparoVivo.ts`; ligação com as missões em `reparoDo()`).
 - Reparo com a mão: passos em `src/data/reparos.ts`, desenho `src/art/reparo.ts`, gestos `src/ui/reparoVivo.ts`.
+- Ritmo do dinheiro: o cliente paga as peças e a mão de obra de `MAO_DE_OBRA` (`src/missions/gerador.ts`). Celular só lá pela 20ª entrega; prêmio novo entra pequeno (a Copa é exceção), e `npm test` confere.
+- Preço só sobe com a fama: `src/core/fama.ts` soma Foto68, Copa, ajuda, amizade e bom serviço; `comFama()` multiplica só a mão de obra.
 - Caixa da oficina, compras, perfil, avaliações e jeito de dirigir: `src/data/melhorias.ts` (desenhos em `src/art/melhorias.ts`).
   Telefone, trotes e rede social fictícia: `src/data/telefone.ts`. Conversa de espera: `src/data/papo.ts`.
 - Modo Meu Fusca (defeitos reais do dono, tudo liberado, sem dinheiro): `src/data/meuFusca.ts`.
@@ -51,9 +54,14 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Romance da praça em capítulos: `AMOR` em `src/data/prosas.ts`. Piada de duplo sentido só com adulto, nunca criança.
 - Pintura, plotagem e teto do Fusca do dono: preços em `src/data/plotagens.ts`, desenho em `src/art/plotagem.ts` (`fuscaDoDono`), `estado.visual` e `estado.pintar()`.
 - Afinidade, clientes difíceis (`GENIOS`), presentes na porta e bolsa: `src/data/afinidade.ts`; `estado.gostar()`, `estado.abrirCesta()`. Cupom do Tico: `estado.progresso.cupom`.
+- Foto da Dona Marta: recebe na mão, abre grande (`ui.verFoto()`, desenho em `src/art/retrato.ts`) e na parede dá para virar e ler o verso (`VERSO_FOTO`). Lembrança na parede nunca fica atrás de móvel.
 - Tela inicial viva e cenas da abertura: `src/ui/vitrine.ts`. Histórias, visitas, lembranças e tutorial: `src/data/vidas.ts` (`estado.visita`, `estado.receberVisita()`), arte em `src/art/lembrancas.ts`.
+- Dificuldade da Copa sobe por etapa (`rivais`, `folga`, `oleos`, `erro`, `parada`, `verde` em `PROVAS_COPA`): a primeira é estreia, a Final é a mais dura. Troféu da Final: `src/art/taca.ts` e `porTaca()`.
+- Treino da Copa (`ui.correr(..., true)`): de graça, em qualquer etapa, nunca grava nada no estado.
 - Copa Besouro: provas, equipe e panes reais em `src/data/corrida.ts`, pista e box em `src/ui/corrida.ts`, regras em `estado.copa`, `podeCorrer()`, `largar()` e `chegada()`.
 - Serviços especiais: `src/data/especiais.ts`; dois defeitos no mesmo carro usam `os.segundo` (`osEspecial()` no gerador, troca em `estado.testeFinal()`). Uma estrela volta em garantia (`progresso.garantia`).
+- Aprendiz: o Rafa pede para ficar e fica (`src/data/aprendiz.ts`, cena `src/scenes/aprendiz.ts`): uma lição real por carro entregue, despedida, e depois conta da faculdade na praça.
+- O passado vira conversa: `estado.fato(id)` guarda o que aconteceu e `src/data/memorias.ts` diz quem comenta, quando e o quê (uma vez cada). Coisa marcante nova deve ganhar um fato e uma lembrança.
 - Troca de turno na praça: ninguém some nem brota, `trocar()` em `src/scenes/praca.ts` faz a gente ir e vir andando (o cochilo e o recarregar usam `povoar()`). A chave do Marcão: `estado.olharChave()`.
 - As lojas da rua fecham à noite (`lojaAberta` na cena); as online, nunca.
 - Personalizar o boneco só na Chein, a loja de roupas (a pé na praça, pelo PC ou pelo celular); nunca no menu de pausa.
@@ -63,7 +71,8 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Cachorro: `src/data/pet.ts` (loja Pedigree, graus de amizade, faro), cena em `src/scenes/cao.ts`, `estado.cuidar()`, `farejar()`, `caixaLeve()`. O faro dá pista real, nunca a causa. A Pedigree só abre depois da adoção.
 - PC abre na página inicial (`ui.pc()`, nomes em `SITES`); site novo entra ali, não em abas.
 - Bilhete abre na tela (`ui.bilhete()`); ligação e mensagem do celular abrem no aparelho (`fone.receber()`), nunca na fala do rodapé. Mochila: `src/art/mochila.ts`.
-- Guincho na rua: `src/scenes/manobra.ts` (`dobrar()` vira na esquina, `pelaRua()` anda pela pista). Carro nenhum passa de x 740, onde começa a praça.
+- Guincho na rua: `src/scenes/manobra.ts` (`dobrar()` vira na esquina, `pelaRua()` anda pela pista). Carro nenhum (cliente, guincho ou o Fusca do dono em `levarMeu()`) anda sobre a praça, que começa em x 748.
+- Passarinho que rouba o boné do rapaz avisado: `furtar()` e `perseguir()` em `src/scenes/praca.ts`.
 - Fogo na praça: o relógio só corre depois do primeiro passo; se falhar, o carro pode virar serviço (`estado.trazerQueimado()`, `os.queimado`, chega de guincho e só liga depois do conserto).
 - Correrias (fôlego e agachar com C ou Ctrl): regras em `src/data/correrias.ts`, cena em `src/scenes/correria.ts`, `estado.correria`. O primeiro carro não tem relógio (`semRelogio`).
 - Celular do jogador (tecla F): aparelho e câmera em `src/ui/celular.ts`, ligações, encontros e temporada da Copa em `src/data/celular.ts`; agenda em `estado.marcar()` e `estado.olharAgenda()`. A foto sai do jogo por `src/scenes/fotografar.ts`.

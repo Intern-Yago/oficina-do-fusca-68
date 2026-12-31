@@ -3,9 +3,9 @@ import { Pincel } from './pincel';
 // O que os amigos deixaram: fica na parede da oficina, no lado azul.
 const O = '#1d1519', B = '#f2f1e6', MD = '#6e4a35', AM = '#ffc629', VM = '#c2272d', L = '#c3c8cc';
 /** Canto de cima de cada lembrança, na parede. */
-export const LUGAR_LEMBRANCA: Record<LembrancaId, [number, number]> = { foto: [236, 48], desenho: [254, 48], prova: [278, 47], convite: [298, 49], flanela: [342, 48], taxi: [362, 50], torquimetro: [394, 48], socorros: [404, 48] };
+export const LUGAR_LEMBRANCA: Record<LembrancaId, [number, number]> = { foto: [87, 48], desenho: [254, 48], prova: [278, 47], convite: [298, 49], flanela: [342, 48], taxi: [362, 50], torquimetro: [394, 48], socorros: [404, 48] };
 export const LEMBRANCA_ART: Record<LembrancaId, () => HTMLCanvasElement> = {
-  foto: () => new Pincel(18, 18).ret(MD, 1, 1, 16, 15).ret('#e3c98d', 3, 3, 12, 11).ret('#2e7d6b', 3, 8, 12, 6).circ('#c98a5a', 9, 8, 2.5).ret('#2b2118', 7, 5, 5, 2).pronto(O),
+  foto: () => new Pincel(24, 20).ret(MD, 1, 1, 21, 17).ret(B, 3, 3, 17, 13).ret('#2e7d6b', 4, 4, 15, 11).ret('#c9a06a', 5, 6, 13, 6).circ('#2b2118', 12, 8, 3).circ('#c98a5a', 12, 9, 2.4).ret(B, 9, 11, 6, 1).pronto(O),
   desenho: () => new Pincel(20, 18).ret(B, 1, 1, 18, 15).ret('#5b9bb5', 3, 3, 14, 3).ret('#6da860', 3, 13, 14, 2).ret('#c2272d', 4, 9, 6, 4).circ(O, 5, 13, 1).circ(O, 9, 13, 1).ret('#2456a6', 12, 7, 4, 6).circ('#c98a5a', 14, 6, 2).pronto(O),
   prova: () => new Pincel(16, 20).ret(B, 1, 1, 13, 17).ret('#8b8e96', 3, 7, 9, 1).ret('#8b8e96', 3, 10, 9, 1).ret('#8b8e96', 3, 13, 6, 1).ret(VM, 9, 3, 1, 3).ret(VM, 11, 2, 1, 5).ret(VM, 9, 5, 3, 1).pronto(O),
   convite: () => new Pincel(18, 14).ret('#f7e7d4', 1, 1, 15, 11).ret(AM, 1, 1, 15, 1).ret(AM, 1, 11, 15, 1).circ(VM, 7, 5, 2).circ(VM, 10, 5, 2).ret(VM, 7, 6, 4, 2).pronto(O),

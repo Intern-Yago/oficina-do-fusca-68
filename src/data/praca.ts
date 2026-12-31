@@ -15,7 +15,7 @@ export const SECUNDARIAS: Record<SecId, Secundaria> = {
   cupom: { quando: 'sol', nome: 'Negócio de balas', quem: 'Tico', premio: 0, passos: ['Compre um saquinho de balas no Bazar da praça.', 'Leve as balas para o Tico.'], repete: true },
   bone: { nome: 'Ladrão voador', quem: 'Um passarinho', premio: 0, passos: ['Um passarinho roubou você! Corra atrás dele.'], repete: true },
 };
-export interface Opcao { t: string; vai?: No; /** Nome da ação que a cena executa. */ faz?: string }
+export interface Opcao { t: string; vai?: No; /** Nome da ação que a cena executa. */ faz?: string; /** Fato que a resposta deixa guardado, para virar conversa depois. */ fato?: string }
 export interface No { falas: string[]; ops?: Opcao[] }
 
 /** No dia seguinte ao táxi, o Marcão vai à oficina buscar a chave. */
@@ -77,6 +77,9 @@ export const BAZAR: { t: string; certo: boolean; retorno: string }[] = [
 
 // ---------- gente da praça ----------
 const f = (...falas: string[]): No => ({ falas });
+/** O rapaz de boné sempre puxa este assunto. Avisado, ele é a próxima vítima do passarinho. */
+export const POMBOS: No = { falas: ['Contei 32 pombos. Ontem eram 33.'], ops: [{ t: 'Um foi passear', vai: { falas: ['Tomara. Era o meu preferido.'] } }, { t: 'Cuidado com o boné', faz: 'passarinho', vai: { falas: ['Por quê? ...O que você sabe?'] } }] };
+export const SEM_BONE: No = { falas: ['Você sabia! Você e aquele passarinho estão de combinação?'], ops: [{ t: 'Ele já levou o meu também', vai: { falas: ['Então somos dois. Vamos fundar um sindicato.'] } }, { t: 'Eu avisei', vai: { falas: ['Avisou com meio segundo de antecedência!'] } }] };
 export const ADULTOS: No[] = [
   { falas: ['Meu marido passou a noite inteira embaixo do Fusca do vizinho.'], ops: [{ t: 'Consertando?', vai: f('Foi o que ele disse. Só que voltou sem uma mancha de graxa.') }, { t: 'E o vizinho?', vai: f('Vizinha.') }] },
   { falas: ['A minha embreagem está patinando.'], ops: [{ t: 'Leva o carro na oficina', vai: f('Que carro?') }, { t: 'Desde quando?', vai: f('Desde os quarenta. Mas em descida eu ainda vou bem.') }] },
@@ -90,7 +93,7 @@ export const ADULTOS: No[] = [
   { falas: ['Dizem que vão pintar os bancos da praça.'], ops: [{ t: 'De que cor?', vai: f('Verde. Ou seja, da cor que já está.') }, { t: 'Vou olhar antes de sentar' }] },
   { falas: ['Meu Fusca só pega se eu conversar com ele.'], ops: [{ t: 'E o que você diz?', vai: f('"Por favor". Funciona melhor que afogador.') }, { t: 'Traga para eu olhar', vai: f('Tenho medo de você contar que ele não me escuta.') }] },
   { falas: ['O pão da padaria hoje saiu queimado.'], ops: [{ t: 'Que pena', vai: f('Pena nada! Vendem mais barato. Eu chego sempre depois da fumaça.') }, { t: 'Eu gosto torrado' }] },
-  { falas: ['Contei 32 pombos. Ontem eram 33.'], ops: [{ t: 'Um foi passear', vai: f('Tomara. Era o meu preferido.') }, { t: 'Cuidado com o boné', vai: f('Por quê? ...O que você sabe?') }] },
+  POMBOS,
   { falas: ['Meu despertador é o Fusca do vizinho. Seis e dez, todo dia.'], ops: [{ t: 'Deve ser o escapamento', vai: f('Não conserta, não! Eu perderia a hora.') }, { t: 'Compre um relógio' }] },
   { falas: ['Estou aprendendo a dirigir. Já matei o carro onze vezes hoje.'], ops: [{ t: 'Solte a embreagem devagar', vai: f('Foi o que o instrutor disse. Mais alto.') }, { t: 'Onze é pouco', vai: f('Obrigado! Você é a primeira pessoa boa do meu dia.') }] },
   { falas: ['Perdi meus óculos.'], ops: [{ t: 'Estão na sua testa', vai: f('...Eu ia olhar aí agora.') }, { t: 'Quer ajuda?', vai: f('Quero. Mas primeiro, quem é você?') }] },

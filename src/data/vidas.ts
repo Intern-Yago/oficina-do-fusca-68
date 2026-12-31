@@ -6,6 +6,11 @@ export const LEMBRANCAS: Record<LembrancaId, string> = {
   foto: 'Foto sua, dormindo no Fusca da Dona Marta', flanela: 'A flanela amarela do Seu Aristides', taxi: 'O luminoso do táxi do Seu Jorge', prova: 'Sua prova de matemática da 3ª série',
   socorros: 'A caixa de curativos da Camila', desenho: 'O desenho do Tico', torquimetro: 'O torquímetro do pai do Dr. Régis', convite: 'O convite de casamento do Rafa',
 };
+/** Atrás da foto: primeiro a letra da mãe, embaixo a da Dona Marta. */
+export const VERSO_FOTO = {
+  mae: ['Marta,', 'dormiu antes da esquina, de novo. O barulho do seu motor acalma mais que a minha cantiga.', 'Obrigada por buscar na escola quando eu estou no plantão. Um dia eu conto quem me ajudou.', 'Guarda esta foto. Quando crescer, você entrega.'], assinaMae: 'Mamãe',
+  marta: 'Cresceu. Conserta o carro onde dormia. Está entregue.', assinaMarta: 'Marta',
+};
 export interface Capitulo {
   /** Quanto a pessoa precisa gostar de você. */ pede: number;
   /** Só depois desta missão da campanha. */ depois?: string;
@@ -32,8 +37,8 @@ export const VIDAS: Record<string, Capitulo[]> = {
       no: n(['Fui ao cartório hoje. Não faz essa cara, é coisa boa.', 'Quando eu não puder mais dirigir, o Fusca é seu. Está escrito e carimbado.', '> Não fala isso.', 'Falo, sim! E pode tirar o cavalinho da chuva: eu passei no exame de vista. Ainda vou dirigir muito!'], ['Prefiro a senhora ao Fusca', 'Eu sei, meu filho. Por isso é que ele vai ser seu.'], ['Então eu cuido dos dois', 'Você já cuida. Agora chega, senão eu borro o olho. Tem bolo no carro.']) },
   ],
   Rafa: [
-    { pede: 3, depois: 'camp-04-palheta', lembra: 'Ele pediu para aprender com você. Começou pela vassoura.', deixa: { dinheiro: 40 },
-      no: n(['Chefe, me deixa ficar um pouco aqui? Prometo que não encosto em nada.', '> O que você quer, Rafa?', 'Aprender. Todo mundo na faculdade sabe explicar um motor. Ninguém sabe abrir um.'], ['Começa varrendo o chão', 'Sério? Demorou! ...Chefe, achei quarenta reais embaixo da bancada. São seus.'], ['Senta aí e só olha', 'Só olhar já é muito. ...Ó, achei quarenta reais aqui no sofá. São seus, né?']) },
+    { pede: 3, depois: 'camp-04-palheta', lembra: 'Ele pediu para aprender com você. Ficou de aprendiz, começando pela vassoura.',
+      no: n(['Chefe, me deixa ficar um pouco aqui? Prometo que não encosto em nada.', '> O que você quer, Rafa?', 'Aprender. Todo mundo na faculdade sabe explicar um motor. Ninguém sabe abrir um.'], ['Começa varrendo o chão', 'Sério? Demorou! Onde fica a vassoura? ...Achei. Pode trabalhar, chefe, que daqui eu não saio.'], ['Senta aí e só olha', 'Só olhar já é muito. ...Mas e se eu varrer enquanto olho? Assim eu posso ficar uns dias?']) },
     { pede: 6, lembra: 'Falaram mal da oficina na internet, e ele te defendeu sem te contar.', deixa: { fas: 30 },
       no: n(['Chefe, promete que não fica bravo?', '> Depende.', 'Um cara falou mal da oficina na internet. Nem era cliente! Eu respondi. Com educação. Quase toda.', 'Contei dos quatro pneus que você não me deixou comprar. Aí começou a chegar gente contando história parecida.'], ['Obrigado, Rafa', 'Que isso. Você me tratou bem quando eu não sabia nem onde ficava o motor.'], ['Quase toda?', 'Chamei ele de porca espanada. Foi a única.']) },
     { pede: 9, depois: 'camp-14-velas-cabos', lembra: 'Ele quase desistiu da faculdade. Vocês conversaram até fechar a oficina.',
@@ -88,7 +93,7 @@ export const VIDAS: Record<string, Capitulo[]> = {
   'Dr. Régis': [
     { pede: 6, amolecido: true, lembra: 'Trouxe o torquímetro do pai, que ele escondia por vergonha.', deixa: { lembranca: 'torquimetro' },
       no: n(['Não estou aqui pelo carro.', 'Isto era do meu pai. Um torquímetro. Eu disse para os colegas que era peça de decoração.', '> E por que trazer para cá?', 'Porque na minha estante ele não aperta nada. E porque... aqui ele não precisa de desculpa.'], ['Quer apertar o primeiro?', '(Ele tirou o paletó, apertou, ouviu o clique e ficou olhando para a mão por um bom tempo.)'], ['Seu pai ia ficar feliz', 'Meu pai ia dizer que eu estou segurando errado. ...E estaria certo.']) },
-    { pede: 10, amolecido: true, lembra: 'Passou um sábado inteiro de macacão com você. E sorriu, uma vez.', deixa: { dinheiro: 150 },
+    { pede: 10, amolecido: true, lembra: 'Passou um sábado inteiro de macacão com você. E sorriu, uma vez.', deixa: { dinheiro: 80 },
       no: n(['Bom dia. Eu comprei um macacão.', '> O senhor o quê?', 'É sábado. Eu não tenho plantão nem amigos. Em que eu posso ser útil?', '(Ele lavou peça, organizou as chaves por tamanho e foi grosso com o compressor.)'], ['O senhor já tem um amigo', '...Você é muito inconveniente. (Ele sorriu. Durou um segundo.)'], ['Volta sábado que vem?', 'Se eu não tiver nada melhor. E eu não vou ter.']) },
   ],
 };

@@ -4,7 +4,7 @@ export type CorreriaId = 'fogo' | 'roda' | 'gata';
 export interface Correria { nome: string; texto: string; quem: string; premio: number; /** Prêmio a mais por fazer sem erro. */ capricho: number; /** O que a pessoa diz ao chamar. */ chama: string[]; aceita: string; /** Explicação de quem pergunta antes. */ dica: string; passos: string[]; fim: string[]; falhou: string[]; fica: string }
 export const CORRERIAS: Record<CorreriaId, Correria> = {
   fogo: {
-    nome: 'Fumaça no motor', texto: 'Correr até o extintor da oficina e chegar antes que o fogo cresça.', quem: 'Tião do sorvete', premio: 60, capricho: 30,
+    nome: 'Fumaça no motor', texto: 'Correr até o extintor da oficina e chegar antes que o fogo cresça.', quem: 'Tião do sorvete', premio: 35, capricho: 15,
     chama: ['Corre! Tem um Fusca soltando fumaça pelo motor, lá no fundo da praça!', '> Tira todo mundo de perto! O extintor está na parede da oficina.'], aceita: 'Já estou indo!',
     dica: 'Andando não dá tempo. Correndo sem parar, você cansa e fica arfando. Corra, ande um pouco para respirar e corra de novo.',
     passos: ['Pegue o extintor na parede da oficina, ao lado da bancada.', 'Leve o extintor até o Fusca, no fundo da praça!'],
@@ -13,7 +13,7 @@ export const CORRERIAS: Record<CorreriaId, Correria> = {
     fica: 'Olhe as mangueiras de gasolina e as abraçadeiras do seu Fusca. Tenha extintor na validade. Fogo alto: não chegue perto, afaste todos e ligue 193.',
   },
   roda: {
-    nome: 'A roda fujona', texto: 'Uma roda deixada em pé saiu rolando pela praça. Alcance antes que ela chegue ao gol.', quem: 'Rafa', premio: 35, capricho: 0,
+    nome: 'A roda fujona', texto: 'Uma roda deixada em pé saiu rolando pela praça. Alcance antes que ela chegue ao gol.', quem: 'Rafa', premio: 25, capricho: 0,
     chama: ['Então... sabe a roda que eu tirei? Eu deixei em pé, só um minutinho.', '> Rafa. Cadê a roda?', 'Ela está indo embora. Olha lá!'], aceita: 'Volta aqui, roda!',
     dica: 'Ela dispara na descida e perde força quando sobe na grama. É ali que você ganha distância.',
     passos: ['Corra atrás da roda antes que ela chegue ao gol da quadra!'],
@@ -22,7 +22,7 @@ export const CORRERIAS: Record<CorreriaId, Correria> = {
     fica: 'Roda tirada fica deitada no chão, embaixo da lateral do carro. Ela não rola e ainda serve de segurança junto com o cavalete.',
   },
   gata: {
-    nome: 'A gata da chave 10', texto: 'A Biela levou a chave 10 mm e dormiu em cima. Chegue agachado, sem fazer barulho.', quem: 'Dona Zuleide', premio: 30, capricho: 30,
+    nome: 'A gata da chave 10', texto: 'A Biela levou a chave 10 mm e dormiu em cima. Chegue agachado, sem fazer barulho.', quem: 'Dona Zuleide', premio: 20, capricho: 15,
     chama: ['Querido, você perdeu uma chave pequenininha?', '> A 10. Sempre a 10.', 'Então, a Biela achou. E dormiu em cima. Ela foge de qualquer barulho, viu?'], aceita: 'Eu chego de mansinho',
     dica: 'Segure C para andar agachado. No celular, toque em Agachar. Se ela levantar a orelha, pare. E folha seca faz barulho até de mansinho.',
     passos: ['Ache a Biela na praça e chegue agachado até a chave 10.'],
@@ -46,8 +46,8 @@ export const DIANTE_DO_FOGO: { p: string; ops: { t: string; ok?: boolean; diz: s
 export const ANDA = 140;
 /** Tempo para o extintor: um pouco menos do que levaria andando. `caminho`: distância a pé, em pontos do mapa. */
 export const prazoFogo = (caminho: number): number => Math.round(((caminho / ANDA) * 0.93 + 0.4) * 10) / 10;
-/** A roda dispara e perde força, sempre no mesmo ritmo. */
-export const velRoda = (t: number): number => (t % 2.8 < 1.5 ? 215 : 110);
+/** A roda dispara e perde força, sempre no mesmo ritmo. Andando não se alcança; correndo, dá mesmo reagindo 1,5 s depois. */
+export const velRoda = (t: number): number => (t % 2.8 < 1.5 ? 175 : 90);
 export type Sono = 'dorme' | 'orelha' | 'olha';
 /** Em que pé está o cochilo da gata: dorme, levanta a orelha (aviso) e olha em volta. */
 export const sonoEm = (t: number): Sono => { const k = t % 4; return k < 2 ? 'dorme' : k < 2.6 ? 'orelha' : 'olha'; };

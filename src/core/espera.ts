@@ -11,7 +11,7 @@ export const PESO_EM_PE = 1.6;
 /** Pagar alguém para dirigir o guincho. */
 export const MOTORISTA = 40;
 /** Caixinha de quem chegou sem nenhum tranco. */
-export const GORJETA = 20;
+export const GORJETA = 10;
 export type Humor = 0 | 1 | 2;
 /** 0 tranquilo, 1 olhando o relógio, 2 bravo. */
 export const humor = (esperou: number, conforto: number): Humor => { const k = esperou / (LIMITE_ESPERA * conforto); return k >= 1 ? 2 : k >= 0.55 ? 1 : 0; };

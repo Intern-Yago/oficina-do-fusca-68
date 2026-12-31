@@ -46,7 +46,7 @@ export class Correria {
     if (!estado.podeCorreria().ok) return;
     this.limpar(); this.limpo = true; this.t = 0; this.api.preparar(); estado.correria = { id, passo: 0 }; estado.mudou(); som.pista();
     if (id === 'fogo') { this.chama = 0.55; this.carro.setVisible(true); this.sombraCarro.setVisible(true); if (this.noFogo(this.j.x, this.j.y)) this.j.setPosition(FOGO[0] - 20, FOGO[1] + 20); this.prazo(prazoFogo(this.api.caminho([this.j.x, this.j.y], [EXTINTOR[0], 116]) + this.api.caminho([EXTINTOR[0], 116], TRASEIRA))); }
-    if (id === 'roda') { this.andou = 0; this.c.cameras.main.fadeIn(350, 29, 21, 25); this.j.setPosition(530, 238); this.roda.setVisible(true).setPosition(...PERCURSO[0]); this.prazo(0); }
+    if (id === 'roda') { this.andou = 0; this.c.cameras.main.fadeIn(350, 29, 21, 25); this.j.setPosition(555, 238); this.roda.setVisible(true).setPosition(...PERCURSO[0]); this.prazo(0); }
     if (id === 'gata') { this.cama = Math.floor(Math.random() * CAMAS.length); this.deitar(); ui.botaoAgachar(true); this.prazo(0); }
     ui.aviso(CORRERIAS[id].passos[0]);
   }

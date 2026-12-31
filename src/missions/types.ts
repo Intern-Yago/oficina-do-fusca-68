@@ -46,6 +46,8 @@ export interface Cliente {
 
 /** Uma ordem de serviço completa. É serializável: vai inteira para o save. */
 export interface OrdemServico {
+  /** Quanto a fama multiplicou a mão de obra. Já está no orçamento. */
+  fama?: number;
   id: string;
   campanhaId?: string;
   chefao: boolean;

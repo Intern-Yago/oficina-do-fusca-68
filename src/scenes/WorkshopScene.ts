@@ -26,6 +26,9 @@ import { Correria } from './correria';
 import { Praca } from './praca';
 import { Cao, CANTO } from './cao';
 import { LACOS } from '../data/pet';
+import { APRENDIZ } from '../data/aprendiz';
+import { Aprendiz } from './aprendiz';
+import { LUGAR_TACA } from '../art/taca';
 import { dobrar, NA_RUA, pelaRua, REBOQUE } from './manobra';
 import { LUGARES, NO_SOFA } from './fila';
 import { MOTORISTA } from '../core/espera';
@@ -35,7 +38,8 @@ import { texturaFusca, texturaOficina, texturaPessoa } from './BootScene';
 import { atender, PEDIDO, type Aparelho } from '../data/telefone';
 import { LUGAR, MOVEIS_FIXOS } from '../art/lugares';
 import { Chao, LUGAR_RODO } from './chao';
-import type { TipoSujeira } from '../core/sujeira';
+import { MEXE, VAZA, type TipoSujeira } from '../core/sujeira';
+import type { OrdemServico } from '../missions/types';
 import { cantaPneu, comBagagem, jeitoDe, type MelhoriaId } from '../data/melhorias';
 
 const BOX = MUNDO.box;
@@ -112,6 +116,7 @@ export class WorkshopScene extends Phaser.Scene {
   constructor() { super('workshop'); }
 
   create(): void {
+    this.abriu = this.time.now; this.taca = false;
     const { w, h, rua } = MUNDO;
     this.fundo = this.add.image(0, 0, 'fundo').setOrigin(0).setDepth(-10);
     this.add.rectangle(0, -FOLGA, rua, FOLGA, 0xdcd8c6).setOrigin(0);
@@ -174,6 +179,7 @@ export class WorkshopScene extends Phaser.Scene {
     this.tempo = new Tempo(this, this.jogador); this.chao = new Chao(this, this.jogador);
     this.tempo.pisou = (x, y) => { if (this.chao.dentro(x, y)) this.chao.marcar('barro', x, y, 8, 4); };
     this.tempo.raioEm = () => this.levarRaio();
+    this.aprendiz = new Aprendiz(this, this.chao, (de, ate) => this.grade.rota(de.x, de.y, ate.x, ate.y), this.pessoaDe(APRENDIZ));
     this.cao = new Cao(this, this.jogador, { rota: (de, ate) => this.grade.rota(de.x, de.y, ate.x, ate.y), porta: { x: TAPETE.x, y: TAPETE.y + 12 }, bancada: { x: 458, y: 130 } });
     estado.addEventListener('laco', () => { const g = LACOS[estado.grauCao]; som.certo(); setTimeout(() => ui.aviso(`${estado.nomeCao} agora é ${g.nome.toLowerCase()}! ${g.faz}`), 900); });
     this.vestir(false);
@@ -225,6 +231,19 @@ export class WorkshopScene extends Phaser.Scene {
     this.grade = new Grade(MUNDO.w, MUNDO.h, o, [8, 4]);
   }
 
+  private taca = false; private abriu = 0;
+  /** Quem vence a Grande Final ganha o troféu. Em `festa`, ele acabou de chegar. */
+  private porTaca(festa: boolean): void {
+    this.taca = true; const { x, y, w } = LUGAR_TACA, im = this.add.image(x + w / 2, y, 'taca').setOrigin(0.5, 1).setDepth(y), o = { x: x + 3, y: y - 11, w: w - 6, h: 10 };
+    this.add.ellipse(x + w / 2, y - 1, w + 4, 8, 0x1d1519, 0.25).setDepth(-3); this.obstaculos.push(o); this.solidos.add(this.add.rectangle(o.x + o.w / 2, o.y + o.h / 2, o.w, o.h).setVisible(false)); this.refazGrade();
+    const j = this.jogador; if (j.x > o.x - 8 && j.x < o.x + o.w + 8 && j.y > o.y - 4 && j.y < o.y + o.h + 8) j.setPosition(300, 330);
+    if (!festa) return; som.brilho(); ui.aviso('O troféu da Copa Besouro chegou! Está ao lado da porta da garagem.'); this.tweens.add({ targets: im, scale: { from: 0, to: 1 }, duration: 700, ease: 'Back.easeOut' });
+    for (let i = 0; i < 40; i++) { const c = this.add.rectangle(x + w / 2, y - 40, 3, 4, [0xffc629, 0xc2272d, 0x5b9bb5, 0x5fbf80, 0xf2f1e6][i % 5]).setDepth(903), a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 60; this.tweens.add({ targets: c, x: c.x + Math.cos(a) * d, y: { value: c.y + Math.sin(a) * d + 40, ease: 'Quad.easeIn' }, angle: 360, alpha: 0, duration: 1100 + Math.random() * 700, onComplete: () => c.destroy() }); }
+  }
+  private lerTaca(): void {
+    const n = estado.progresso.taca ?? 1, t = (estado.progresso.campeoes ?? []).filter((c) => !c.nome).map((c) => c.t); som.brilho();
+    ui.aviso(`Copa Besouro. ${n === 1 ? 'Uma Grande Final vencida' : `${n} Grandes Finais vencidas`}${t.length ? `, com título na temporada ${t.join(', ')}` : ''}.`);
+  }
   /** Põe na oficina o que foi comprado e repinta se o perfil mudou. */
   private mobiliar(): void {
     const v = this.cara();
@@ -236,7 +255,7 @@ export class WorkshopScene extends Phaser.Scene {
       this.postos.add(id);
       if (id === 'celular') continue;
       if (id === 'sofa') { this.moveis.get('sofa')!.setTexture('m-sofa'); continue; }
-      const [x, y, duro] = LUGAR[id], im = this.add.image(x, y, `m-${id}`).setOrigin(0, 1).setDepth(id === 'elevador' ? -4 : duro ? y : ['poster', 'neon', 'telefone', 'relogio', 'samambaia', 'tapete'].includes(id) ? -4 : id === 'miniatura' ? 115 : 113);
+      const [x, y, duro] = LUGAR[id], im = this.add.image(x, y, `m-${id}`).setOrigin(0, 1).setDepth(id === 'absorvente' ? -4.2 : id === 'elevador' ? -4 : duro ? y : ['poster', 'neon', 'telefone', 'relogio', 'samambaia', 'tapete'].includes(id) ? -4 : id === 'miniatura' ? 115 : 113);
       if (id === 'neon') this.tweens.add({ targets: im, alpha: 0.55, duration: 90, yoyo: true, repeat: -1, repeatDelay: 2600 });
       if (!duro) continue;
       const o = { x: x + 2, y: y - 12, w: im.width - 4, h: 11 };
@@ -275,12 +294,29 @@ export class WorkshopScene extends Phaser.Scene {
   }
   private sairVisita(): void { const v = this.visita; this.visitante = ''; this.andar(v, [{ x: TAPETE.x + 44, y: VISITA.y }], 90, () => { if (!this.visitante) v.setVisible(false); }); }
   /** Conversa com escolhas. O fim só vem depois da resposta. */
-  private contar(c: Cliente, n: No, fim: () => void): void { ui.conversa(c, n.falas, n.ops ? undefined : fim, n.ops?.map((o) => ({ t: o.t, f: () => (o.vai ? this.contar(c, o.vai, fim) : fim()) }))); }
+  private contar(c: Cliente, n: No, fim: () => void): void { ui.conversa(c, n.falas, n.ops ? undefined : fim, n.ops?.map((o) => ({ t: o.t, f: () => { if (o.fato) estado.fato(o.fato); if (o.vai) this.contar(c, o.vai, fim); else fim(); } }))); }
   private ouvirVisita(): void {
     const nome = estado.visita; if (!nome) return;
     if (nome === 'Marcão' && estado.temChave) { this.contar(this.pessoaDe(nome), estado.devolverChave(), () => { som.certo(); this.sairVisita(); ui.aviso('Chave devolvida. O Marcão gosta mais de você.'); }); return; }
+    if (estado.progresso.visitaPor === 'memoria') { const no = estado.ouvirLembranca(); if (no) this.contar(this.pessoaDe(nome), no, () => { som.certo(); this.sairVisita(); }); else this.sairVisita(); return; }
     const cap = estado.receberVisita(); if (!cap) return;
-    this.contar(this.pessoaDe(nome), cap.no, () => { const d = cap.deixa; som.certo(); this.sairVisita(); const ganhos = d ? [d.lembranca ? `${LEMBRANCAS[d.lembranca]}. Está na parede` : '', d.item ? `${PRESENTES[d.item].nome} na mochila` : '', d.dinheiro ? `R$ ${d.dinheiro} no caixa` : '', d.fas ? `${d.fas} seguidores novos` : ''].filter(Boolean) : []; ui.aviso(ganhos.length ? `${ganhos.join('. ')}.` : `${nome} vai lembrar desta conversa.`); });
+    const c = this.pessoaDe(nome), fim = (): void => { const d = cap.deixa; som.certo(); if (nome === APRENDIZ && estado.aprendiz) { this.visitante = ''; this.visita.setVisible(false); this.aprendiz.chegar(VISITA); ui.aviso('O Rafa agora é seu aprendiz! Fale com ele depois de cada carro entregue.'); return; } this.sairVisita(); const ganhos = d ? [d.lembranca ? `${LEMBRANCAS[d.lembranca]}. Está na parede` : '', d.item ? `${PRESENTES[d.item].nome} na mochila` : '', d.dinheiro ? `R$ ${d.dinheiro} no caixa` : '', d.fas ? `${d.fas} seguidores novos` : ''].filter(Boolean) : []; ui.aviso(ganhos.length ? `${ganhos.join('. ')}.` : `${nome} vai lembrar desta conversa.`); };
+    if (cap.deixa?.lembranca !== 'foto') { this.contar(c, cap.no, fim); return; }
+    const [mostra, ...resto] = cap.no.falas; this.contar(c, { falas: [mostra] }, () => this.pegarFoto(() => ui.verFoto(() => this.contar(c, { ...cap.no, falas: resto }, fim))));
+  }
+  private aprendiz!: Aprendiz; private zonaRafa = { x: 0, y: 0, w: 26, h: 48 };
+  /** Uma lição por carro. Depois da última, ele se despede e vai embora pela porta. */
+  private ensinar(): void {
+    const { no, achou, foi, aprende } = estado.aula(); this.contar(this.pessoaDe(APRENDIZ), no, () => {
+      if (foi) { this.aprendiz.despedir({ x: TAPETE.x + 44, y: VISITA.y }); som.certo(); ui.aviso('O Rafa voltou para a faculdade. Você ainda vai encontrar ele na praça.'); }
+      else if (aprende) { som.certo(); ui.aviso(`O Rafa aprendeu a ${aprende}.${achou ? ` R$ ${achou} no caixa.` : ''}`); }
+    });
+  }
+  /** Ela estende a foto, você pega com as duas mãos e olha. */
+  private pegarFoto(fim: () => void): void {
+    const j = this.jogador, v = this.visita, f = this.add.image(v.x, v.y - 18, 'lb-foto').setDepth(Math.max(j.y, v.y) + 3).setScale(0.3);
+    ui.travado = this.encenando = true; this.rota = []; this.aoChegar = null; j.setVelocity(0, 0).setFlipX(false).setFrame('baixo-carga-0'); this.dir = 'baixo'; som.papel();
+    this.tweens.chain({ targets: f, tweens: [{ scale: 0.8, duration: 260, ease: 'Back.easeOut' }, { x: j.x, y: j.y - 18, duration: 420, delay: 200, ease: 'Sine.easeInOut' }, { y: j.y - 21, duration: 380 }], onComplete: () => { f.destroy(); j.setFrame('baixo-0'); ui.travado = this.encenando = false; fim(); } });
   }
   /** Fim da abertura: a Dona Marta dá a ideia, e a garagem ganha nome. */
   private abrirOficina(): void {
@@ -293,7 +329,8 @@ export class WorkshopScene extends Phaser.Scene {
   }
   /** Segundos de fôlego infinito que ainda restam. */
   private turbo = 0;
-  private vaza(): boolean { const o = estado.trabalho?.os; return !!o && /[óo]leo|vaza|ping|mancha/i.test(`${o.titulo} ${o.sintoma}`) && !estado.curado(); }
+  private vaza(): boolean { const o = estado.trabalho?.os; return !!o && this.daCausa(o, VAZA) && !estado.curado(); }
+  private daCausa(o: OrdemServico, l: string[]): boolean { return o.hipoteses.some((h) => h.certa && l.includes(h.id)); }
 
   private montarAlvos(): void {
     const t = () => estado.trabalho;
@@ -301,10 +338,13 @@ export class WorkshopScene extends Phaser.Scene {
     const tem = (l: string) => !!t()?.pecas.some((p) => p.local === l);
     this.alvos = [
       { id: 'quadro', x: 82, y: 96, raio: 26, rotulo: () => 'Quadro de missões', ativo: () => true, faz: () => ui.quadro(), zona: { x: 54, y: 0, w: 54, h: 42 } },
+      { id: 'fotoMarta', x: LUGAR_LEMBRANCA.foto[0] + 14, y: 98, raio: 20, rotulo: () => 'Ver a foto da parede', ativo: () => !!estado.progresso.lembrancas?.includes('foto'), faz: () => ui.verFoto(), zona: { x: LUGAR_LEMBRANCA.foto[0] - 1, y: LUGAR_LEMBRANCA.foto[1] - 1, w: 26, h: 22 } },
+      { id: 'taca', x: LUGAR_TACA.x + LUGAR_TACA.w / 2, y: LUGAR_TACA.y + 8, raio: 26, rotulo: () => 'Ver o troféu', ativo: () => this.taca, faz: () => this.lerTaca(), zona: { x: LUGAR_TACA.x, y: LUGAR_TACA.y - 82, w: LUGAR_TACA.w, h: 82 } },
       { id: 'rodo', x: LUGAR_RODO.x, y: LUGAR_RODO.y, raio: 24, rotulo: () => (this.chao.naMao ? 'Guardar o rodo' : 'Pegar o rodo'), ativo: () => !estado.carregando(), faz: () => this.chao.usar(), zona: { x: LUGAR_RODO.x - 14, y: LUGAR_RODO.y - 44, w: 28, h: 44 } },
       { id: 'loja', x: 145, y: 124, raio: 26, rotulo: () => 'Usar o PC', ativo: () => true, faz: () => ui.pc(), zona: { x: 112, y: 56, w: 66, h: 58 } },
       { id: 'bancada', x: 458, y: 126, raio: 46, rotulo: () => (estado.carregando() === 'caixa' ? 'Abrir a caixa e testar na bancada' : tem('testada') ? 'Pegar a peça conferida' : 'Bancada'), ativo: () => true, faz: () => this.usarBancada(), zona: { x: 400, y: 62, w: 116, h: 54 } },
       { id: 'entrega', x: TAPETE.x, y: TAPETE.y + 8, raio: 32, rotulo: () => 'Pegar a caixa', ativo: () => tem('porta'), faz: () => this.pegarCaixa(), zona: { x: TAPETE.x - 27, y: TAPETE.y - 22, w: 54, h: 38 } },
+      { id: 'rafa', x: 0, y: 0, raio: 30, rotulo: () => (estado.temAula ? 'Ensinar o Rafa' : 'Falar com o Rafa'), ativo: () => this.aprendiz.presente && (estado.temAula || !this.alvos.some((a) => a.id !== 'rafa' && a.ativo() && Math.hypot(a.x - this.jogador.x, a.y - this.jogador.y) < a.raio)), faz: () => this.ensinar(), zona: this.zonaRafa },
       { id: 'cao', x: CANTO.x, y: CANTO.y, raio: 26, rotulo: () => (estado.cao === 'casa' ? `Brincar com ${estado.nomeCao}` : 'Dar comida ao caramelo'), ativo: () => estado.cao !== 'nao' && !this.cao.ocupado && (!this.cao.solto || !this.alvos.some((a) => a.id !== 'cao' && a.ativo() && Math.hypot(a.x - this.jogador.x, a.y - this.jogador.y) < a.raio)), faz: () => { if (estado.cao === 'casa') { ui.verCao(); return; } const m = estado.cuidarCao(); this.cao.latir(); if (m.includes('mora aqui')) som.certo(); else som.clique(); ui.aviso(m); }, zona: this.zonaCao },
       { id: 'visita', x: VISITA.x, y: VISITA.y + 2, raio: 40, rotulo: () => `Falar com ${this.visitante}`, ativo: () => this.visita.visible && !!estado.visita && this.visitante === estado.visita, faz: () => this.ouvirVisita(), zona: { x: VISITA.x - 13, y: VISITA.y - 44, w: 26, h: 48 } },
       { id: 'cesta', x: TAPETE.x - 46, y: TAPETE.y + 6, raio: 30, rotulo: () => `Ver o presente de ${estado.progresso.cesta?.de}`, ativo: () => this.cesta.visible, faz: () => this.abrirCesta(), zona: { x: TAPETE.x - 62, y: TAPETE.y - 22, w: 32, h: 28 } },
@@ -402,9 +442,9 @@ export class WorkshopScene extends Phaser.Scene {
   private falar(): void {
     const t = estado.trabalho!, c = t.os.cliente;
     if (t.fase === 'relato') ui.conversa(c, [...(t.os.meu ? [] : estado.saudacao(c.nome)), ...c.falas], () => { estado.fase('investigar'); this.andar(this.cliente, [{ x: 140, y: 376 }, SOFA], 70); });
-    else if (t.fase === 'entregar') ui.conversa(c, [GENIOS[c.nome] && !t.os.meu ? GENIOS[c.nome].sai[t.errosDiag || t.errosCompra || t.tempo > t.os.prazo ? 'ruim' : 'bom'] : c.despedida], () => { const r = estado.entregar(); som.dinheiro(); this.chao.respingar(BOX.x, FUSCA.w, BOX.y, /[óo]leo|c[áa]rter|bomba|cilindro|freio/i.test(`${t.os.titulo} ${t.os.sistema}`)); this.sair(() => ui.resultado(r)); });
+    else if (t.fase === 'entregar') ui.conversa(c, [GENIOS[c.nome] && !t.os.meu ? GENIOS[c.nome].sai[t.errosDiag || t.errosCompra || t.tempo > t.os.prazo ? 'ruim' : 'bom'] : c.despedida], () => { const r = estado.entregar(); som.dinheiro(); if ([t.os, t.os.inicio].some((o) => o && this.daCausa(o, MEXE))) this.chao.respingar(BOX.x, FUSCA.w, BOX.y); this.sair(() => ui.resultado(r)); });
     else if (t.aCombinar) ui.combinar();
-    else { const vira = estado.amolecer(c.nome); if (!t.os.meu) estado.prosear(c.nome); if (vira) som.certo(); ui.conversa(c, vira?.falas ?? estado.papo(sessionStorage.getItem('sujo') === t.os.id)); }
+    else { const vira = estado.amolecer(c.nome); if (!t.os.meu) estado.prosear(c.nome); if (vira) som.certo(); const m = vira || t.os.meu ? undefined : estado.memoria(c.nome); if (m) { this.contar(c, estado.lembrar(m), () => {}); return; } ui.conversa(c, vira?.falas ?? estado.papo(sessionStorage.getItem('sujo') === t.os.id)); }
   }
   /** O cliente do box está no sofá, parado. */
   private sentado(): boolean { return this.cliente.visible && this.cliente.x === SOFA.x && this.cliente.y === SOFA.y; }
@@ -773,8 +813,10 @@ export class WorkshopScene extends Phaser.Scene {
   }
   update(_t: number, dt: number): void {
     if (ui.pausado !== this.congelado) this.congelar(ui.pausado);
-    if (this.congelado) return; this.cao.atualizar(Math.min(0.1, dt / 1000), !ui.ocupado() && !this.animando && !this.encenando); Object.assign(this.zonaCao, { x: this.cao.im.x - 17, y: this.cao.im.y - 26 }); const ac = this.alvos.find((a) => a.id === 'cao')!; ac.x = this.cao.im.x; ac.y = this.cao.im.y;
+    if (this.congelado) return; this.aprendiz.atualizar(Math.min(0.1, dt / 1000), !ui.ocupado() && !this.encenando, this.jogador); Object.assign(this.zonaRafa, { x: this.aprendiz.im.x - 13, y: this.aprendiz.im.y - 44 }); Object.assign(this.alvos.find((a) => a.id === 'rafa')!, { x: this.aprendiz.im.x, y: this.aprendiz.im.y + 2 });
+    this.cao.atualizar(Math.min(0.1, dt / 1000), !ui.ocupado() && !this.animando && !this.encenando); Object.assign(this.zonaCao, { x: this.cao.im.x - 17, y: this.cao.im.y - 26 }); const ac = this.alvos.find((a) => a.id === 'cao')!; ac.x = this.cao.im.x; ac.y = this.cao.im.y;
     for (const [im, k] of this.lojas) { const t = k === 'loja-pet' && estado.cao !== 'casa' ? 'loja-pet-breve' : this.lojaAberta ? k : `${k}-noite`; if (im.texture.key !== t) im.setTexture(t); }
+    if (!this.taca && estado.progresso.taca && !ui.ocupado()) this.porTaca(_t - this.abriu > 1500);
     this.sinal.setVisible(this.visita.visible && !!estado.visita && !ui.ocupado()).setPosition(this.visita.x, this.visita.y - 52 * this.visita.scaleY + Math.sin(_t / 250) * 2);
     if (estado.progresso.historia === 'abrir' && !estado.trabalho && !this.animando && !ui.ocupado()) this.abrirOficina();
     const j = this.jogador, k = this.teclas, livre = !ui.ocupado() && !this.achatado && !this.arfa;

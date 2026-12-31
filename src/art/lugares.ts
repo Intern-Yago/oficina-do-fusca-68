@@ -3,6 +3,7 @@ import type { MelhoriaId, Perfil } from '../data/melhorias';
 import { desenharFusca } from './fusca';
 import { icone } from './icones';
 import { DESENHO } from './melhorias';
+import { MANTA } from '../core/sujeira';
 import { fundo, MOVEIS, MUNDO, type NomeMovel } from './oficina';
 import { mecanicoDe, pessoa } from './personagens';
 
@@ -11,7 +12,7 @@ export const MOVEIS_FIXOS: [NomeMovel, number, number][] = [ // chave, x esquerd
   ['bancada', 400, 114], ['pneus', 550, 128], ['sofa', 18, 352], ['planta', 108, 354],
 ];
 /** Onde cada compra fica: x esquerdo, y da base, e se dá para esbarrar nela. */
-export const LUGAR: Record<Exclude<MelhoriaId, 'sofa' | 'celular'>, [number, number, boolean]> = { cafe: [8, 292, true], tv: [146, 354, true], radio: [196, 64, false], poster: [128, 38, false], neon: [380, 32, false], luz: [314, 62, false], elevador: [MUNDO.box.x - 2, MUNDO.box.y + 7, false], alinhador: [519, 118, true], telefone: [530, 56, false], ventilador: [236, 356, true], frigobar: [6, 176, true], fliperama: [200, 356, true], aquario: [6, 236, true], tapete: [4, 384, false], relogio: [3, 32, false], samambaia: [211, 40, false], miniatura: [446, 70, false] };
+export const LUGAR: Record<Exclude<MelhoriaId, 'sofa' | 'celular'>, [number, number, boolean]> = { cafe: [8, 292, true], tv: [146, 354, true], radio: [196, 64, false], poster: [128, 38, false], neon: [380, 32, false], luz: [314, 62, false], elevador: [MUNDO.box.x - 2, MUNDO.box.y + 7, false], absorvente: [MANTA.x, MANTA.y, false], alinhador: [519, 118, true], telefone: [530, 56, false], ventilador: [236, 356, true], frigobar: [6, 176, true], fliperama: [200, 356, true], aquario: [6, 236, true], tapete: [4, 384, false], relogio: [3, 32, false], samambaia: [211, 40, false], miniatura: [446, 70, false] };
 
 export interface FotoOficina { itens: MelhoriaId[]; carro?: string; /** Compra que é a notícia da foto. */ foco?: MelhoriaId; /** Comemoração com confete e troféu. */ festa?: boolean }
 /** Na foto posada, o que é da sala de espera vem para perto: x de cada vaga. */
@@ -29,7 +30,7 @@ export function fotoOficina(f: FotoOficina, perfil: Perfil): HTMLCanvasElement {
   const coisas: { im: HTMLCanvasElement; x: number; y: number; z: number }[] = MOVEIS_FIXOS.map(([k, x, y]) => ({ im: k === 'sofa' && f.itens.includes('sofa') ? DESENHO.sofa() : MOVEIS[k](), x, y, z: y }));
   const perto = alvo ? [] : POSADOS.filter((k) => f.itens.includes(k)).slice(0, f.carro ? 2 : 4);
   perto.forEach((k, i) => { const im = DESENHO[k](); coisas.push({ im, x: VAGAS[i] - (i % 2 ? 0 : im.width / 2 - 12), y: chao - 22, z: chao - 22 }); });
-  for (const id of f.itens) if (id !== 'sofa' && id !== 'celular' && !perto.includes(id)) { const [x, y, duro] = LUGAR[id]; coisas.push({ im: DESENHO[id](), x, y, z: duro ? y : id === 'miniatura' ? 115 : id === 'elevador' ? 1 : 2 }); }
+  for (const id of f.itens) if (id !== 'sofa' && id !== 'celular' && !perto.includes(id)) { const [x, y, duro] = LUGAR[id]; coisas.push({ im: DESENHO[id](), x, y, z: duro ? y : id === 'miniatura' ? 115 : id === 'absorvente' ? 0.5 : id === 'elevador' ? 1 : 2 }); }
   if (f.carro) coisas.push({ im: desenharFusca({ cor: f.carro }), x: 212, y: chao, z: chao });
   const eu = pessoa(mecanicoDe(perfil), 'baixo', 0), px = alvo ? Math.min(x0 + LARG - 34, alvo[0] + 46) : f.carro ? 384 : 140 + (LARG - eu.width) / 2, py = alvo ? Math.max(alvo[1] + 8, 150) : chao;
   coisas.push({ im: eu, x: px, y: py, z: py + 1 });

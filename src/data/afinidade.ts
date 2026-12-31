@@ -49,7 +49,7 @@ export const DOADORES: (Cesta & { pede: number })[] = [
   { de: 'Vovó Alzira', pede: 3, item: 'toalha', quantos: 1, bilhete: ['Vi você pingando na praça. Bordei esta toalha.', 'O desenho é um Fusca. Parece uma tartaruga, mas é um Fusca.'] },
   { de: 'Dona Lúcia', pede: 4, item: 'gabarito', quantos: 2, bilhete: ['Professora também dá cola, uma vez na vida.', 'Use quando travar. Ninguém aprende tudo sozinho.'] },
   { de: 'Seu Jorge', pede: 4, item: 'cafe', quantos: 3, bilhete: ['Café de taxista: forte, sem açúcar e sem conversa.', 'Com isto eu atravessava a madrugada.'] },
-  { de: 'Dr. Régis', pede: 4, dinheiro: 90, bilhete: ['Isto é pela última vez que eu fui grosso. E pela próxima.', 'Não precisa agradecer. É sério, não agradeça.'] },
+  { de: 'Dr. Régis', pede: 4, dinheiro: 50, bilhete: ['Isto é pela última vez que eu fui grosso. E pela próxima.', 'Não precisa agradecer. É sério, não agradeça.'] },
   { de: 'Dona Berenice', pede: 4, item: 'cafe', quantos: 2, bilhete: ['Reclamei tanto do seu café que resolvi trazer o meu.', 'Se achar ruim, não quero saber. Reclamar é comigo.'] },
   { de: 'Márcio', pede: 4, item: 'cafe', quantos: 2, bilhete: ['Deixei correndo, mas pensei em você com calma.', 'Café: a única coisa que eu tomo devagar.'] },
   { de: 'Rafa', pede: 6, item: 'marmita', quantos: 1, bilhete: ['Chefe, minha vó fez a mais. Quer dizer, eu pedi para ela fazer a mais.', 'Não esquenta com o pote de plástico fechado. Eu já tentei.'] },

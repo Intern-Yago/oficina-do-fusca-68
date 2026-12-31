@@ -123,11 +123,11 @@ export function gerarOS(o: Opcoes = {}): OrdemServico {
   const custo = pecas.reduce((s, p) => s + (item(p.itemId)?.price ?? 0), 0);
   const maoDeObra = c.laborBase ?? { facil: 120, media: 200, dificil: 300, especialista: 380 }[dif];
   const folga = { facil: 1.35, media: 1.22, dificil: 1.12, especialista: 1.05 }[dif];
-  const orcamento = c.budgetBase
+  const antigo = c.budgetBase
     ? Math.max(custo + maoDeObra, Math.round((c.budgetBase * folga) / 10) * 10)
     : Math.max(150, Math.round(((custo + maoDeObra) * D.budgetMul) / 10) * 10);
   const sis = DADOS.systems.find((s) => s.id === q.system)!;
-  const m = o.campanha;
+  const m = o.campanha, orcamento = custo + maoDeObraDe(antigo - custo, dif, !!m?.boss);
 
   return {
     id: `${m?.id ?? q.id}-${Date.now().toString(36)}`, campanhaId: m?.id, chefao: !!m?.boss, capitulo: m?.chapter ?? `${sis.label} · avulsa`, titulo: m?.title ?? q.title,
@@ -158,7 +158,7 @@ export function osEspecial(id: 'revisao' | 'dois' | 'segunda', xpJogador = 0, fo
   if (id === 'segunda') {
     // Só vale quando a peça trocada à toa é diferente da que resolve.
     const op = DADOS.complaints.filter(seguro).flatMap((q) => causas(q).flatMap((c) => q.causes.filter((k) => k.id !== c.id && k.part && ![c.part, ...(c.parts ?? [])].some((p) => p?.itemId === k.part!.itemId)).map((k) => ({ q, c, k })))), { q, c, k } = sorteia(op), os = gerarOS({ queixaId: q.id, causaId: c.id, dificuldade: 'media' });
-    return { ...os, id: `segunda-${os.id}`, capitulo: 'Segunda opinião', titulo: `Já trocaram e não resolveu: ${os.titulo.toLowerCase()}`, orcamento: os.orcamento + 40, cliente: { ...os.cliente, falas: [`Já passei em outra oficina. Puseram ${(item(k.part!.itemId)?.name ?? k.part!.label).toLowerCase()} e continua igual.`, '> Eles testaram antes de trocar?', 'Disseram que "costuma ser isso".', '> Aqui a gente mede primeiro.', os.sintoma] } };
+    return { ...os, id: `segunda-${os.id}`, capitulo: 'Segunda opinião', titulo: `Já trocaram e não resolveu: ${os.titulo.toLowerCase()}`, orcamento: os.orcamento + 20, cliente: { ...os.cliente, falas: [`Já passei em outra oficina. Puseram ${(item(k.part!.itemId)?.name ?? k.part!.label).toLowerCase()} e continua igual.`, '> Eles testaram antes de trocar?', 'Disseram que "costuma ser isso".', '> Aqui a gente mede primeiro.', os.sintoma] } };
   }
   const ids = id === 'revisao' ? ['revisao-pre-viagem'] : EM_DUPLA, acha = (x: string): Queixa => DADOS.complaints.find((q) => q.id === x)!, q1 = acha(sorteia(ids)), a = gerarOS({ queixaId: q1.id, causaId: sorteia(causas(q1)).id, xpJogador, dificuldade: 'media' });
   const q2 = acha(sorteia((id === 'revisao' ? NA_REVISAO : EM_DUPLA).filter((x) => x !== q1.id && (id !== 'dois' || acha(x).system !== q1.system)))), b = doCliente(gerarOS({ queixaId: q2.id, causaId: sorteia(causas(q2)).id, dificuldade: 'facil' }), a.cliente);
@@ -166,11 +166,19 @@ export function osEspecial(id: 'revisao' | 'dois' | 'segunda', xpJogador = 0, fo
   return { ...a, ...fim, id: `${id}-${a.id}`, titulo: `${nome}: ${a.titulo}`, segundo: { ...b, ...fim, titulo: `${nome}: ${b.titulo}` }, cliente: { ...a.cliente, falas: id === 'revisao' ? ['Vou pegar estrada com a família. Quero o Fusca inteiro, sem susto.', '> Quantos quilômetros?', 'Uns quatrocentos, com serra no meio.', '> Então eu reviso, conserto o que aparecer e reviso de novo.'] : [...a.cliente.falas, 'E tem mais uma coisinha, mas essa eu lembro depois.'] } };
 }
 
+/** Menor e maior mão de obra por dificuldade. É daqui que sai o ritmo do caixa: celular lá pela vigésima entrega. */
+export const MAO_DE_OBRA: Record<Dificuldade, [number, number]> = { facil: [30, 60], media: [60, 100], dificil: [100, 160], especialista: [140, 240] };
+export const EXTRA_CHEFAO = 60;
+/** O cliente paga as peças e uma mão de obra justa. Peça cara não vira lucro para a oficina. */
+export function maoDeObraDe(bruto: number, dif: Dificuldade, chefao: boolean): number {
+  const [min, max] = MAO_DE_OBRA[dif]; return Math.round(Math.max(min, Math.min(max, bruto * 0.25)) / 5) * 5 + (chefao ? EXTRA_CHEFAO : 0);
+}
 /** Missões escritas à mão no protótipo (tutoriais longos). */
 function osPronta(m: MissaoPronta, camp: MissaoCampanha): OrdemServico {
+  const pecas = m.repair.reduce((s, r) => s + (item(DADOS.craftParts[r.id]?.itemId)?.price ?? 0), 0);
   return {
     id: `${camp.id}-${Date.now().toString(36)}`, campanhaId: camp.id, chefao: !!camp.boss, capitulo: camp.chapter, titulo: camp.title, sistema: m.system, dificuldade: m.difficulty,
-    sintoma: m.symptom, intro: m.intro, orcamento: m.budget + m.repair.reduce((s, r) => s + (item(DADOS.craftParts[r.id]?.itemId)?.price ?? 0), 0), xp: camp.xp ?? m.xp, prazo: camp.deadline ?? m.deadlineMinutes, minTestes: m.minTestsForDiagnosis,
+    sintoma: m.symptom, intro: m.intro, orcamento: pecas + maoDeObraDe(m.budget, camp.difficulty, !!camp.boss), xp: camp.xp ?? m.xp, prazo: camp.deadline ?? m.deadlineMinutes, minTestes: m.minTestsForDiagnosis,
     testes: m.tests.map((t) => {
       const v = DADOS.craftTests[t.id];
       return {
