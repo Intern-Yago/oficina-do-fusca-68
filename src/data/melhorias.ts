@@ -1,3 +1,4 @@
+import { QUEIXA_SUJEIRA } from '../core/sujeira';
 // O que o lucro das OS compra. "util" muda o jogo, "enfeite" só alegra a oficina.
 export type LojaId = 'casa' | 'ferramentas' | 'telefonia';
 export type MelhoriaId = 'ventilador' | 'frigobar' | 'fliperama' | 'aquario' | 'tapete' | 'relogio' | 'samambaia' | 'miniatura' | 'cafe' | 'sofa' | 'tv' | 'radio' | 'poster' | 'neon' | 'luz' | 'elevador' | 'alinhador' | 'telefone' | 'celular';
@@ -53,11 +54,11 @@ export const custoPerfil = (de: Perfil, para: Perfil): number => (Object.keys(TA
 export interface Avaliacao { nome: string; estrelas: number; texto: string; servico: string; /** Aparência de quem avaliou e cor do carro. */ rosto?: { camisa: string; pele: string; cabelo: string }; cor?: string; /** Já conversou com o cliente na praça sobre isto. */ conversado?: boolean }
 const BOAS = ['Explicou o defeito antes de trocar qualquer coisa. Virei cliente.', 'Serviço limpo, preço justo e o carro voltou a ser carro.', 'Achou o problema com teste, sem chute. Recomendo de olho fechado.', 'Saí de lá sorrindo e buzinando.'];
 const MEDIAS = ['Resolveu, mas dava para ter sido mais direto.', 'O carro ficou bom. Da próxima vez levo um livro.', 'Atendimento bom, acabamento ok. Volto se precisar.'];
-export function avaliar(nome: string, servico: string, estrelas: number, falhas: { diag: number; compra: number; forcado: number; atraso: number }, sorte: () => number = Math.random): Avaliacao {
+export function avaliar(nome: string, servico: string, estrelas: number, falhas: { diag: number; compra: number; forcado: number; atraso: number; sujo?: 0 | 1 | 2 }, sorte: () => number = Math.random): Avaliacao {
   const um = (l: string[]) => l[Math.floor(sorte() * l.length)];
   const queixa = falhas.diag > 1 ? 'Mudou de opinião sobre o defeito mais de uma vez. Fiquei com medo da conta.' : falhas.forcado ? 'Ouvi um "ops" vindo do motor. Consertaram, mas eu ouvi.' : falhas.atraso > 0 ? 'Ficou bom, só que passou da hora combinada. Perdi compromisso.' : falhas.compra ? 'Pediram peça errada e tive que esperar outra chegar.' : '';
-  const n = estrelas === 3 ? 5 : estrelas === 2 ? 4 : falhas.diag > 1 ? 2 : 3;
-  return { nome, servico, estrelas: n, texto: n === 5 ? um(BOAS) : queixa || um(MEDIAS) };
+  const sujo = falhas.sujo ?? 0, n = Math.max(1, (estrelas === 3 ? 5 : estrelas === 2 ? 4 : falhas.diag > 1 ? 2 : 3) - sujo);
+  return { nome, servico, estrelas: n, texto: n === 5 ? um(BOAS) : [queixa, QUEIXA_SUJEIRA[sujo]].filter(Boolean).join(' ') || um(MEDIAS) };
 }
 
 // ---------- jeito de dirigir ----------

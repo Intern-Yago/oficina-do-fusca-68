@@ -18,20 +18,17 @@ import { Tempo } from './tempo';
 import { clima } from '../core/clima';
 import { texturaFusca, texturaOficina, texturaPessoa } from './BootScene';
 import { atender, PEDIDO, type Aparelho } from '../data/telefone';
+import { LUGAR, MOVEIS_FIXOS } from '../art/lugares';
+import { Chao, LUGAR_RODO } from './chao';
+import type { TipoSujeira } from '../core/sujeira';
 import { cantaPneu, comBagagem, jeitoDe, type MelhoriaId } from '../data/melhorias';
 
 const BOX = MUNDO.box;
 const FOLGA = 28; // parede extra no alto, para o HUD não cobrir o quadro e o letreiro
-const MOVEIS: [string, number, number][] = [ // chave, x esquerdo, y da base
-  ['loja', 112, 112], ['estante', 184, 112], ['compressor', 250, 110], ['ferramentas', 306, 112], ['tambor', 356, 108],
-  ['bancada', 400, 114], ['pneus', 550, 128], ['sofa', 18, 352], ['planta', 108, 354],
-];
 const TAPETE = { x: 566, y: 346 }, ESPERA = { x: 372, y: 318 }, SOFA = { x: 60, y: 366 };
 const PONTOS_CARRO: [Estacao, number, string][] = [
   ['frente', -7, 'Frente'], ['rodas', 26, 'Rodas'], ['painel', 54, 'Painel'], ['porta', 74, 'Porta'], ['cambio', 92, 'Câmbio'], ['bateria', 111, 'Bateria'], ['pintura', 134, 'Pintura'], ['motor', 172, 'Motor'],
 ];
-/** Onde cada compra fica: x esquerdo, y da base, e se dá para esbarrar nela. */
-const LUGAR: Record<Exclude<MelhoriaId, 'sofa' | 'celular'>, [number, number, boolean]> = { cafe: [8, 292, true], tv: [146, 354, true], radio: [196, 64, false], poster: [128, 38, false], neon: [380, 32, false], luz: [314, 62, false], elevador: [BOX.x - 2, BOX.y + 7, false], alinhador: [519, 118, true], telefone: [530, 56, false], ventilador: [236, 356, true], frigobar: [6, 176, true], fliperama: [200, 356, true], aquario: [6, 236, true], tapete: [4, 384, false], relogio: [3, 32, false], samambaia: [211, 40, false], miniatura: [446, 70, false] };
 /** Onde o carro troca entre a rua e a entrada, e o orelhão da pracinha. */
 const ESQUINA = MUNDO.rua - 30, ORELHAO = { x: 744, y: 246 };
 const LIGA_MAE = [['Meu filho! Você almoçou?', '> Almocei, mãe.', 'Pastel não é almoço.'], ['Está frio aí? Leva um casaco!', '> Mãe, eu trabalho do lado de um motor.', 'Leva o casaco.'], ['Quando você vem aqui ver o meu carro?', '> Domingo, mãe. O que ele tem?', 'Saudade de você.']];
@@ -58,7 +55,7 @@ export class WorkshopScene extends Phaser.Scene {
   private moveis = new Map<string, Phaser.GameObjects.Image>();
   private visual = '';
   private orelhao!: Phaser.GameObjects.Image;
-  private tinhaFila = !!estado.fila; private praca!: Praca; private tempo!: Tempo;
+  private vagas = ''; private praca!: Praca; private tempo!: Tempo; private chao!: Chao;
   private vertical: Phaser.GameObjects.Image | null = null;
   /** Aparelho tocando agora, e há quanto tempo. */
   private toca: Aparelho | null = null; private tocando = 0; private silencio = 9; private ultima = ''; private noFone = false;
@@ -108,7 +105,7 @@ export class WorkshopScene extends Phaser.Scene {
       if (solido) this.obstaculos.push(k === 'arvore' ? { x: x + 17, y: y - 8, w: 14, h: 7 } : { x: x + 3, y: y - 10, w: im.width - 6, h: 9 });
     }
     this.orelhao = this.add.image(ORELHAO.x, ORELHAO.y, 'orelhao').setOrigin(0.5, 1).setDepth(ORELHAO.y); this.obstaculos.push({ x: ORELHAO.x - 8, y: ORELHAO.y - 7, w: 16, h: 7 });
-    for (const [k, x, y] of MOVEIS) {
+    for (const [k, x, y] of MOVEIS_FIXOS) {
       const im = this.add.image(x, y, k).setOrigin(0, 1).setDepth(y); this.moveis.set(k, im);
       this.add.ellipse(x + im.width / 2, y - 1, im.width + 4, 9, 0x1d1519, 0.25).setDepth(-3);
       this.obstaculos.push({ x: x + 3, y: y - 16, w: im.width - 6, h: 14 });
@@ -141,13 +138,16 @@ export class WorkshopScene extends Phaser.Scene {
     this.physics.add.collider(this.jogador, this.corpoCarro, undefined, () => this.carro.visible && !this.animando);
     const vagaFila = this.add.rectangle(GARAGEM.fila.x + FUSCA.w / 2, GARAGEM.fila.y - 14, FUSCA.w - 10, 28).setVisible(false); this.physics.add.existing(vagaFila, true);
     this.physics.add.collider(this.jogador, vagaFila, undefined, () => !!estado.fila);
+    const vagaMeu = this.add.rectangle(GARAGEM.fusca.x + 83, GARAGEM.fusca.y - 14, 156, 28).setVisible(false); this.physics.add.existing(vagaMeu, true);
+    this.physics.add.collider(this.jogador, vagaMeu, undefined, () => !estado.progresso.passeio);
     this.physics.world.setBounds(0, 0, w, h);
 
     this.praca = new Praca(this, this.jogador, {
       solido: (x, y, w, h) => { this.obstaculos.push({ x, y, w, h }); solidos.add(this.add.rectangle(x + w / 2, y + h / 2, w, h).setVisible(false)); },
       vestir: () => this.vestir(!!estado.trabalho && sessionStorage.getItem('sujo') === estado.trabalho.os.id), livre: () => !ui.ocupado() && !this.achatado && !this.encenando, cair: () => this.cairSentado(),
     });
-    this.tempo = new Tempo(this, this.jogador);
+    this.tempo = new Tempo(this, this.jogador); this.chao = new Chao(this, this.jogador);
+    this.tempo.pisou = (x, y) => { if (this.chao.dentro(x, y)) this.chao.marcar('barro', x, y, 8, 4); };
     this.vestir(false);
     this.montarAlvos(); this.alvos.push(...this.praca.alvos());
     this.marcas = this.alvos.map((a) => this.add.circle(a.x, a.y, 2.5, 0xffc629).setStrokeStyle(1, 0x1d1519).setDepth(900).setVisible(false));
@@ -166,7 +166,7 @@ export class WorkshopScene extends Phaser.Scene {
     ui.aoTestarNaRua = (fim) => this.testarNaRua(fim);
     ui.aoCena = (c, fim) => this.encenar(c, fim);
     this.visual = JSON.stringify(estado.perfil); this.mobiliar();
-    estado.addEventListener('mudou', () => { this.mobiliar(); this.sincronizar(); this.praca.sincronizar(); if (this.tinhaFila !== !!estado.fila) { this.tinhaFila = !!estado.fila; this.refazGrade(); } });
+    estado.addEventListener('mudou', () => { this.mobiliar(); this.sincronizar(); this.praca.sincronizar(); const vagas = `${!!estado.fila}${!!estado.progresso.passeio}`; if (this.vagas !== vagas) { this.vagas = vagas; this.refazGrade(); } });
     this.sincronizar();
     // Recarregou a página no meio do jogo: volta para onde estava, sem passar pela tela inicial.
     const r = estado.progresso.resultado, jogando = sessionStorage.getItem('jogando');
@@ -180,7 +180,7 @@ export class WorkshopScene extends Phaser.Scene {
     this.cameras.main.setZoom(Math.max(Math.round(h / 350), w / MUNDO.w, h / MUNDO.h));
   }
   private refazGrade(): void {
-    const vaga = estado.fila ? [{ x: GARAGEM.fila.x + 5, y: GARAGEM.fila.y - 28, w: FUSCA.w - 10, h: 28 }] : [];
+    const vaga = estado.fila ? [{ x: GARAGEM.fila.x + 5, y: GARAGEM.fila.y - 28, w: FUSCA.w - 10, h: 28 }] : []; if (!estado.progresso.passeio) vaga.push({ x: GARAGEM.fusca.x + 5, y: GARAGEM.fusca.y - 28, w: 156, h: 28 });
     const o = this.carro.visible ? [...this.obstaculos, ...vaga, { x: BOX.x + 5, y: BOX.y - 28, w: FUSCA.w - 10, h: 28 }] : [...this.obstaculos, ...vaga];
     this.grade = new Grade(MUNDO.w, MUNDO.h, o, [8, 4]);
   }
@@ -204,8 +204,9 @@ export class WorkshopScene extends Phaser.Scene {
       const j = this.jogador; if (j.x > o.x - 8 && j.x < o.x + o.w + 8 && j.y > o.y - 4 && j.y < o.y + o.h + 8) j.setPosition(300, 330);
     }
   }
-  /** Mancha no piso que some devagar. */
-  private mancha(x: number, y: number, w: number, h: number, cor: number, alfa: number, ms: number): void {
+  /** Mancha no piso: na rua some devagar, na oficina fica até alguém limpar. */
+  private mancha(x: number, y: number, w: number, h: number, cor: number, alfa: number, ms: number, tipo?: TipoSujeira): void {
+    if (tipo && this.chao.dentro(x, y)) { this.chao.marcar(tipo, x, y, w, h); return; }
     const m = this.add.ellipse(x, y, w, h, cor, alfa).setDepth(-3);
     this.tweens.add({ targets: m, alpha: 0, delay: ms * 0.6, duration: ms * 0.4, onComplete: () => m.destroy() });
   }
@@ -217,6 +218,7 @@ export class WorkshopScene extends Phaser.Scene {
     const tem = (l: string) => !!t()?.pecas.some((p) => p.local === l);
     this.alvos = [
       { id: 'quadro', x: 82, y: 96, raio: 26, rotulo: () => 'Quadro de missões', ativo: () => true, faz: () => ui.quadro(), zona: { x: 54, y: 0, w: 54, h: 42 } },
+      { id: 'rodo', x: LUGAR_RODO.x, y: LUGAR_RODO.y, raio: 24, rotulo: () => (this.chao.naMao ? 'Guardar o rodo' : 'Pegar o rodo'), ativo: () => !estado.carregando(), faz: () => this.chao.usar(), zona: { x: LUGAR_RODO.x - 14, y: LUGAR_RODO.y - 44, w: 28, h: 44 } },
       { id: 'loja', x: 145, y: 124, raio: 26, rotulo: () => 'PC: Peças do Zé', ativo: () => true, faz: () => ui.loja(), zona: { x: 112, y: 56, w: 66, h: 58 } },
       { id: 'bancada', x: 458, y: 126, raio: 46, rotulo: () => (estado.carregando() === 'caixa' ? 'Abrir a caixa e testar na bancada' : tem('testada') ? 'Pegar a peça conferida' : 'Bancada'), ativo: () => true, faz: () => this.usarBancada(), zona: { x: 400, y: 62, w: 116, h: 54 } },
       { id: 'entrega', x: TAPETE.x, y: TAPETE.y + 8, raio: 32, rotulo: () => 'Pegar a caixa', ativo: () => tem('porta'), faz: () => this.pegarCaixa(), zona: { x: TAPETE.x - 27, y: TAPETE.y - 22, w: 54, h: 38 } },
@@ -258,7 +260,7 @@ export class WorkshopScene extends Phaser.Scene {
     const livre = vaga && !ui.ocupado() && !this.animando && !this.achatado && !this.encenando;
     if (this.toca) {
       const antes = this.tocando; this.tocando += dt;
-      if (!livre || this.tocando > 26) { if (this.tocando > 26) ui.aviso('Parou de tocar.'); this.toca = null; this.silencio = 14 + Math.random() * 16; this.orelhao.setAngle(0); return; }
+      if (!livre || this.tocando > 26) { if (this.tocando > 26) ui.aviso(this.toca === 'orelhao' && !estado.itens.includes('telefone') ? 'Parou de tocar. Um telefone fixo tocaria aqui dentro: tem na loja Telefonia, no PC.' : 'Parou de tocar.'); this.toca = null; this.silencio = 14 + Math.random() * 16; this.orelhao.setAngle(0); return; }
       if (Math.floor(this.tocando / 2.4) !== Math.floor(antes / 2.4) || !antes) som.telefone();
       if (this.toca === 'orelhao') this.orelhao.setAngle(this.tocando % 2.4 < 0.7 ? Math.sin(this.tocando * 60) * 2.5 : 0);
       return;
@@ -293,7 +295,8 @@ export class WorkshopScene extends Phaser.Scene {
   private falar(): void {
     const t = estado.trabalho!, c = t.os.cliente;
     if (t.fase === 'relato') ui.conversa(c, c.falas, () => { estado.fase('investigar'); this.andar(this.cliente, [{ x: 140, y: 330 }, SOFA], 70); });
-    else if (t.fase === 'entregar') ui.conversa(c, [c.despedida], () => { const r = estado.entregar(); som.dinheiro(); this.sair(() => ui.resultado(r)); });
+    else if (t.fase === 'entregar') ui.conversa(c, [c.despedida], () => { const r = estado.entregar(); som.dinheiro(); this.chao.respingar(BOX.x, FUSCA.w, BOX.y, /[óo]leo|c[áa]rter|bomba|cilindro|freio/i.test(`${t.os.titulo} ${t.os.sistema}`)); this.sair(() => ui.resultado(r)); });
+    else if (t.aCombinar) ui.combinar();
     else ui.conversa(c, estado.papo(sessionStorage.getItem('sujo') === t.os.id));
   }
   private interagir(): void {
@@ -386,7 +389,7 @@ export class WorkshopScene extends Phaser.Scene {
     this.porCarro(de); const vaza = this.vaza();
     this.tweens.addCounter({
       from: de, to: para, duration: ms, ease: para < de ? 'Sine.easeOut' : 'Sine.easeIn',
-      onUpdate: (tw) => { const x = Math.round(tw.getValue() ?? para); this.porCarro(x); if (vaza && Math.abs(x - this.pingo) > 26 && x < MUNDO.rua) { this.pingo = x; this.mancha(x + FUSCA.w - 30, BOX.y + 2 + Math.random() * 4, 7 + Math.random() * 7, 3, 0x17100d, 0.75, 45000); } this.atropelar(x); this.carro.setTexture(`fusca-${Math.abs(Math.floor(x / 4)) % 4}`); },
+      onUpdate: (tw) => { const x = Math.round(tw.getValue() ?? para); this.porCarro(x); if (vaza && Math.abs(x - this.pingo) > 26 && x < MUNDO.rua) { this.pingo = x; this.mancha(x + FUSCA.w - 30, BOX.y + 2 + Math.random() * 4, 7 + Math.random() * 7, 3, 0x17100d, 0.75, 45000, 'oleo'); } this.atropelar(x); this.carro.setTexture(`fusca-${Math.abs(Math.floor(x / 4)) % 4}`); },
       onComplete: () => { this.porCarro(para); this.carro.setTexture('fusca'); this.fumaca.emitting = false; som.motor(false); this.animando = false; fim(); if (this.achatado) this.levantar(); },
     });
   }
@@ -567,7 +570,7 @@ export class WorkshopScene extends Phaser.Scene {
     else this.dirigir(fora, BOX.x, naoPega ? 4600 : 2600, parou, naoPega);
   }
   /** Marcas de pneu no piso. */
-  private riscar(de: number, ate: number): void { for (const y of [BOX.y - 1, BOX.y + 5]) for (let x = de; x < ate; x += 12) this.mancha(x, y, 15, 2.4, 0x2b252b, 0.55, 30000); }
+  private riscar(de: number, ate: number): void { for (const y of [BOX.y - 1, BOX.y + 5]) for (let x = de; x < ate; x += 12) this.mancha(x, y, 15, 2.4, 0x2b252b, 0.55, 30000, 'pneu'); }
   private tirarDoCarro(): void {
     const r = new Phaser.Geom.Rectangle(BOX.x - 4, BOX.y - 36, FUSCA.w + 8, 42);
     if (r.contains(this.jogador.x, this.jogador.y)) this.jogador.setPosition(300, 330);
@@ -629,7 +632,7 @@ export class WorkshopScene extends Phaser.Scene {
     if (this.congelado) return;
     const j = this.jogador, k = this.teclas, livre = !ui.ocupado() && !this.achatado && !this.arfa;
     vivo.passo(Math.min(0.1, dt / 1000), ui.noCarro());
-    this.fazerCareta(dt / 1000); this.arfar(dt / 1000); this.rodarTransito(Math.min(0.1, dt / 1000)); this.tocar(Math.min(0.1, dt / 1000)); this.praca.atualizar(Math.min(0.1, dt / 1000)); this.tempo.atualizar(Math.min(0.1, dt / 1000), !ui.ocupado());
+    this.fazerCareta(dt / 1000); this.arfar(dt / 1000); this.rodarTransito(Math.min(0.1, dt / 1000)); this.tocar(Math.min(0.1, dt / 1000)); this.praca.atualizar(Math.min(0.1, dt / 1000)); this.praca.festa.atualizar(Math.min(0.1, dt / 1000), livre && !this.achatado && !this.encenando, (this.jogador.body as Phaser.Physics.Arcade.Body).velocity.length() < 1); this.chao.atualizar(Math.min(0.1, dt / 1000), livre && !this.encenando, this.dir); this.tempo.atualizar(Math.min(0.1, dt / 1000), !ui.ocupado());
     if (!this.animando) {
       const b = vivo.balanco();
       this.carro.setPosition(BOX.x + b.x * 0.6, BOX.y + b.y * 0.6 - this.erguido); this.bagagem.setPosition(this.carro.x + 82, this.carro.y - 56); this.fumaca.frequency = 190 - vivo.vivo.giro * 150;
@@ -674,6 +677,7 @@ export class WorkshopScene extends Phaser.Scene {
     else if (fala === 'cliente' || this.clienteFalou) { this.cliente.setFrame(fala === 'cliente' && abre ? 'baixo-fala' : 'baixo-0').setFlipX(false).setOrigin(0.5, fala === 'cliente' && abre ? 0.96 : 0.94); this.clienteFalou = fala === 'cliente'; }
     if (this.noFone && !this.achatado) { this.dir = 'baixo'; j.setFlipX(false).setFrame(fala === 'mecanico' && abre ? 'fone-fala' : 'fone'); }
     else if (fala === 'mecanico' && !carga) { this.dir = 'baixo'; j.setFlipX(false).setFrame(abre ? 'baixo-fala' : 'baixo-0'); }
+    else if (!this.achatado && !this.encenando && !this.arfa && this.praca.festa.dancando && !anda && !carga) { this.dir = 'baixo'; j.setFrame(this.praca.festa.passo(0)).setFlipX(false); }
     else if (!this.achatado && !this.encenando && !this.arfa) j.setFrame(`${this.dir}${carga ? '-carga' : ''}-${anda ? Math.floor(this.relogioPasso) % 4 : 0}`);
     this.sombra.setPosition(j.x, j.y);
     this.carga.setVisible(!!carga && !this.encenando);

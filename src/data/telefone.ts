@@ -1,3 +1,4 @@
+import type { MelhoriaId } from './melhorias';
 // Quem liga para a oficina. Fala com "> " é do mecânico.
 export type Aparelho = 'orelhao' | 'telefone' | 'celular';
 export interface Ligacao { tipo: 'trote' | 'engano' | 'outro' | 'cliente'; voz: string; falas: string[] }
@@ -37,7 +38,7 @@ export function atender(a: Aparelho, f: number, ultima: string, soBesteira = fal
 export type Cenario = 'oficina' | 'praia' | 'garagem' | 'serra' | 'rua';
 export interface Comentario { de: string; texto: string }
 export interface Post { id: string; de: string; cor: string; cena: Cenario; quando: string; texto: string; curtidas: number; comentarios: Comentario[] }
-export interface MeuPost { titulo: string; cor: string; curtidas: number; id?: string; texto?: string; comentarios?: Comentario[] }
+export interface MeuPost { titulo: string; cor: string; curtidas: number; id?: string; texto?: string; /** Móveis da oficina no dia da foto. */ itens?: MelhoriaId[]; /** Publicação automática. */ auto?: boolean; foco?: MelhoriaId; /** Foto fora da oficina. */ cena?: Cenario; comentarios?: Comentario[] }
 export const PESSOAS: Record<string, { nome: string; camisa: string; pele: string; cabelo: string; vestido?: boolean }> = {
   'fuscao.do.bairro': { nome: 'Fuscão do Bairro', camisa: '#b03a2e', pele: '#a96b43', cabelo: '#2b2118' }, garagem_da_bia: { nome: 'Garagem da Bia', camisa: '#2f7d74', pele: '#e8a87c', cabelo: '#a8432a', vestido: true },
   'oficina.do.concorrente': { nome: 'Oficina do Concorrente', camisa: '#38323a', pele: '#f0c297', cabelo: '#c9c9c9' }, 'fusca.na.praia': { nome: 'Fusca na Praia', camisa: '#ffc629', pele: '#7c4a2d', cabelo: '#17110c' },
@@ -49,11 +50,22 @@ export const FEED: Post[] = [
   { id: 'f4', de: 'fusca.na.praia', cor: '#2e7d6b', cena: 'praia', quando: 'ontem', texto: 'Areia no carpete é troféu.', curtidas: 967, comentarios: [{ de: 'garagem_da_bia', texto: 'Lava por baixo depois, a maresia come tudo!' }] },
   { id: 'f5', de: 'fuscao.do.bairro', cor: '#b03a2e', cena: 'serra', quando: 'há 3 dias', texto: 'Subiu a serra em terceira e sem reclamar. Eu reclamei.', curtidas: 1103, comentarios: [] },
 ];
-const ELOGIOS = ['Ficou show!', 'Levei o meu aí e recomendo.', 'Quanto fica para olhar o meu?', 'Que capricho.', 'O ronco dele deve estar lindo.', 'Fusca bem cuidado é outra coisa.', 'Atende sábado?', 'Já quero levar o meu também.'];
-export function comentar(gente: string[], seguidores: number, sorte: () => number = Math.random): Comentario[] {
-  const n = Math.min(4, 1 + Math.floor(sorte() * (1.5 + seguidores / 60))), usados = new Set<string>(), r: Comentario[] = [];
+const PARABENS = ['Parabéns! Vocês merecem.', 'Que orgulho dessa oficina!', 'Vou passar aí para tomar um café.', 'Eu estava aí desde o começo!', 'Cada vez mais bonita a oficina.', 'Merecido demais.', 'E o bolo, sai quando?', 'Vocês são fera.'];
+const ELOGIOS_CARRO = ['Ficou show!', 'Levei o meu aí e recomendo.', 'Quanto fica para olhar o meu?', 'Que capricho.', 'O ronco dele deve estar lindo.', 'Fusca bem cuidado é outra coisa.', 'Atende sábado?', 'Já quero levar o meu também.'];
+export function comentar(gente: string[], seguidores: number, sorte: () => number = Math.random, festa = false): Comentario[] {
+  const ELOGIOS = festa ? PARABENS : ELOGIOS_CARRO, n = Math.min(4, 1 + Math.floor(sorte() * (1.5 + seguidores / 60))), usados = new Set<string>(), r: Comentario[] = [];
   while (r.length < n) { const texto = ELOGIOS[Math.floor(sorte() * ELOGIOS.length)], de = gente[Math.floor(sorte() * gente.length)]; if (usados.has(texto) || usados.has(de)) continue; usados.add(texto).add(de); r.push({ de, texto }); }
   return r;
 }
 /** Nome de usuário: letras, números, ponto e sublinhado. */
 export const limpaArroba = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^@/, '').replace(/\s+/g, '.').replace(/[^a-z0-9._]/g, '').slice(0, 24);
+
+/** Números de seguidores que a oficina comemora sozinha. */
+export const MARCOS = [50, 100, 250, 500, 1000, 2500, 5000, 10000];
+export const TEXTO_AUTO = {
+  conquista: (nomes: string[]) => (nomes.length === 1 ? `Conquista nova na oficina: ${nomes[0]}! Obrigado a quem acompanha.` : `Dia de festa: ${nomes.length} conquistas de uma vez! A maior foi "${nomes[nomes.length - 1]}".`),
+  marco: (n: number) => `Já somos ${n.toLocaleString('pt-BR')} por aqui! Obrigado a cada um que segue a oficina.`,
+  movel: (nome: string) => `Olha o que chegou: ${nome.charAt(0).toLowerCase()}${nome.slice(1)}. A oficina está ficando com cara de casa.`,
+  placa: (nome: string) => `Tem placa nova na parede da garagem: ${nome}. Essa é de vocês também!`,
+  celular: () => 'Celular novo, primeira foto. Bem-vindos à oficina!',
+};

@@ -1,0 +1,20 @@
+// Compõe a música da festa da praça (original, feita por código). Uso: node tools/musica-festa.mjs
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const SR = 22050, BPM = 116, B = 60 / BPM, COMPASSOS = 8, N = Math.round(COMPASSOS * 4 * B * SR), x = new Float32Array(N);
+const hz = (m) => 440 * 2 ** ((m - 69) / 12), T = Math.PI * 2; let semente = 68; const acaso = () => ((semente = (semente * 16807) % 2147483647) / 2147483647) * 2 - 1;
+const poe = (t, dur, f) => { const i0 = Math.round(t * SR), n = Math.round(dur * SR); for (let i = 0; i < n; i++) x[(i0 + i) % N] += f(i / SR, i / n); };
+const bumbo = (t) => poe(t, 0.22, (s) => Math.sin(T * (48 * s + 5 * (1 - Math.exp(-s * 32)))) * Math.exp(-s * 15) * 0.62);
+const palma = (t) => { let a = 0; poe(t, 0.16, (s) => { const r = acaso(); const y = r - a; a = r; return y * Math.exp(-s * 26) * 0.2; }); };
+const chimbal = (t, v) => { let a = 0; poe(t, 0.05, (s) => { const r = acaso(); const y = r - a; a = r; return y * Math.exp(-s * 80) * v; }); };
+const baixo = (t, m, d) => poe(t, d, (s, k) => { const w = hz(m) * s; return (2 * Math.abs(2 * (w % 1) - 1) - 1) * Math.min(1, s * 200) * (1 - k) ** 0.5 * 0.24; });
+const corda = (t, ms, d, v) => ms.forEach((m) => poe(t, d, (s, k) => { let y = 0; for (let h = 1; h < 6; h++) y += Math.sin(T * hz(m) * h * s) / h; return y * Math.min(1, s * 120) * (1 - k) ** 1.6 * v; }));
+const apito = (t, m, d) => poe(t, d, (s, k) => Math.sin(T * hz(m) * s + 0.25 * Math.sin(T * 5.5 * s)) * Math.min(1, s * 60) * Math.min(1, (1 - k) * 6) * 0.1);
+const ACORDES = [[57, [60, 64, 69]], [50, [62, 65, 69]], [55, [59, 62, 67]], [48, [60, 64, 67]], [53, [60, 65, 69]], [50, [62, 65, 69]], [52, [59, 64, 68]], [52, [59, 62, 68]]];
+const MELODIA = [[0, 76, 1], [1.5, 74, 0.5], [2, 72, 1], [3, 69, 1], [4, 74, 1.5], [6, 77, 1], [7, 76, 1], [8, 74, 1], [9.5, 71, 0.5], [10, 74, 1.5], [12, 72, 3], [16, 77, 1], [17.5, 76, 0.5], [18, 72, 1], [19, 69, 1], [20, 74, 1.5], [22, 72, 1], [23, 74, 1], [24, 71, 1.5], [26, 76, 1.5], [28, 80, 1], [29, 76, 1], [30, 71, 1.5]];
+ACORDES.forEach(([r, notas], c) => { const t0 = c * 4 * B; for (let b = 0; b < 4; b++) { const t = t0 + b * B; bumbo(t); if (b % 2) palma(t); chimbal(t, 0.05); chimbal(t + B / 2, 0.13); baixo(t, r - 12, B * 0.45); baixo(t + B / 2, r, B * 0.42); corda(t + B / 2, notas, B * 0.4, 0.034); } corda(t0 + 2.75 * B, notas, B * 0.22, 0.03); });
+MELODIA.forEach(([b, m, d]) => apito(b * B, m, d * B * 0.92));
+const pico = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0), b = Buffer.alloc(44 + N * 2);
+b.write('RIFF', 0); b.writeUInt32LE(36 + N * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(N * 2, 40);
+for (let i = 0; i < N; i++) b.writeInt16LE(Math.round((x[i] / pico) * 0.85 * 32767), 44 + i * 2);
+writeFileSync(fileURLToPath(new URL('../public/assets/audio/festa.wav', import.meta.url)), b); console.log(`festa.wav: ${(N / SR).toFixed(1)} s, ${Math.round(b.length / 1024)} KB, pico ${pico.toFixed(2)}`);

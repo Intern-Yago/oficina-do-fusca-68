@@ -14,11 +14,19 @@ molhado; mais móveis; menu de pausa novo; o jogo continua depois da campanha.
 Testes no carro feitos com a mão, com cada ferramenta; defeito visível na peça ruim da bancada; multímetro que
 acompanha o acelerador; menu de pausa que congela o jogo.
 
-**Próximas, pedidas pelo dono:** conversar com o cliente quando há mais de um caminho (ele escolhe, ou fica em dúvida
-e a escolha é do mecânico); limpar a oficina e cliente que reclama da sujeira; conversas variadas na praça; festa
-à noite com globo de luz; truco por diversão ou apostado, conforme a personalidade de quem está na mesa; o mecânico
-entra no guincho, dirige até a pessoa e traz o carro; o Fusca do dono com uso de verdade (passear, ir ao socorro, levar
-peça), e o modo Meu Fusca mais fácil de achar.
+Conversa com o cliente quando há mais de um caminho certo (ele escolhe, pede opinião ou se cala). Chão que suja, rodo,
+reclamação no site e fama que muda o ganho. Foto68 publica sozinho conquistas, marcos de seguidores e móveis novos, com
+foto da oficina; carro pronto é o jogador quem posta. Ladrão voador leva a chave de fenda de quem está sem boné.
+
+O Fusca do dono passeia com o clube, vai a encontros e exposições (`src/data/passeios.ts`) e volta com seguidores e
+dinheiro. Placas e troféu na parede da garagem. Praça com conversa própria de cada pessoa, truco com três rivais (por
+diversão, R$ 20 e R$ 50) e festa à noite na quadra, com globo, música e bebidas. O multímetro recusa escala errada e diz a certa.
+
+**Próxima, pedida pelo dono:** o mecânico entra no guincho, dirige até a pessoa e traz o carro.
+
+**Garagem que cresce (pedido do dono):** com dinheiro, comprar mais vagas para carros de resgate. Cada cliente espera no
+sofá; se faltar lugar, um fica em pé, perde a paciência mais depressa e a avaliação pode cair (sofá maior resolve).
+Com o box livre, o jogador escolhe quem atender: chega perto do cliente e usa o botão "Chamar para o box".
 
 **Falta:** roda em cruz, correia, sangria e óleo na mão; socorro na rua
 (cena fora da oficina); trocar o carro do mecânico; serviço mal feito que volta e cliente que esconde o que

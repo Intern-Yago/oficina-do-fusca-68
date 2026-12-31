@@ -19,3 +19,5 @@ os três e muda a velocidade conforme o acelerador.
 
 Os demais sons (cliques da interface, passos, campainha, caixa, dinheiro,
 estouro do escape e o "tec" do arranque) são sintetizados em `src/core/som.ts`.
+
+A música da festa (`festa`) é original, composta por código em `tools/musica-festa.mjs`.

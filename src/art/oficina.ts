@@ -132,6 +132,15 @@ export function caixa(): HTMLCanvasElement {
   const p = new Pincel(24, 22);
   return p.ret('#a87b49', 1, 6, 22, 15).ret('#c79c69', 1, 3, 22, 7).ret('#e3c491', 10, 3, 4, 18).ret('#8a6236', 1, 10, 22, 1).ret('#f2f1e6', 3, 13, 6, 5).ret(O, 4, 15, 4, 1).pronto(O);
 }
+/** Balde azul com ou sem o rodo dentro, e o rodo na mão. */
+export function balde(comRodo: boolean): HTMLCanvasElement {
+  const p = new Pincel(26, 48);
+  if (comRodo) p.linha('#b98a52', 3, [15, 34], [19, 3]);
+  return p.poli('#3f7fb0', [5, 28], [21, 28], [19, 46], [7, 46]).ret('#6aa7d0', 5, 27, 16, 3, 1).ret('#cfe9f2', 7, 28, 12, 1.5).ret('#2c5f86', 8, 40, 10, 2).pronto(O);
+}
+export function rodo(): HTMLCanvasElement {
+  return new Pincel(24, 40).linha('#b98a52', 3, [12, 32], [13, 2]).ret('#3d383f', 3, 31, 18, 3, 1).ret('#d8d3c4', 3, 34, 18, 4, 1).pronto(O);
+}
 export function pecaNaMao(): HTMLCanvasElement {
   const p = new Pincel(20, 16);
   return p.ret('#8b8e96', 3, 4, 14, 9, 2).ret('#c3c8cc', 4, 4, 12, 3, 1).circ('#3d383f', 10, 9, 2.6).ret('#ffc629', 14, 8, 2, 3).pronto(O);

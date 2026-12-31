@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { fundo, caixa, pecaNaMao, MOVEIS } from '../art/oficina';
+import { fundo, caixa, pecaNaMao, balde, rodo, MOVEIS } from '../art/oficina';
 import { mecanicoDe, QUADRO, pessoa, type Direcao, type Visual } from '../art/personagens';
 import { desenharFusca as fuscaComum } from '../art/fusca';
 import { fuscaDoDono } from '../art/garagem';
@@ -61,6 +61,7 @@ export class BootScene extends Phaser.Scene {
       for (const [k, f] of Object.entries(MOVEIS)) this.textures.addCanvas(k, f());
       this.textures.addCanvas('caixa', caixa());
       this.textures.addCanvas('peca', pecaNaMao());
+      this.textures.addCanvas('rodo-balde', balde(true)); this.textures.addCanvas('balde', balde(false)); this.textures.addCanvas('rodo', rodo());
       this.scene.start('workshop');
     });
   }

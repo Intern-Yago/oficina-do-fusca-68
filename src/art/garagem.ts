@@ -1,4 +1,5 @@
 import { FUSCA, desenharFusca, type FuscaOpts } from './fusca';
+import { PLACAS, type Metal } from '../data/passeios';
 import { Pincel } from './pincel';
 import { shade } from './pixel';
 /** Garagem do mecânico, colada na oficina: porta por dentro e portão para a rua. */
@@ -48,4 +49,18 @@ export function quadra(p: Pincel, x: number, y: number): void {
   p.ret('#bf9a68', x, y, 230, 104, 4); for (let i = 0; i < 46; i++) p.ret('#b08a59', x + 6 + (i * 61) % 214, y + 5 + (i * 29) % 92, 4, 1);
   p.ret(B, x + 8, y + 8, 214, 2).ret(B, x + 8, y + 94, 214, 2).ret(B, x + 8, y + 8, 2, 88).ret(B, x + 220, y + 8, 2, 88).ret(B, x + 114, y + 8, 2, 88).anel(B, x + 115, y + 52, 16, 2);
   for (const gx of [x + 2, x + 218]) p.ret(shade(L, -0.1), gx, y + 32, 10, 40).ret(B, gx, y + 30, 10, 3).ret(B, gx, y + 70, 10, 3);
+}
+
+const METAL: Record<Metal, [string, string]> = { bronze: ['#b8713a', '#e0a06a'], prata: ['#9aa1a8', '#dfe5ea'], ouro: ['#c98f12', '#ffd75e'], trofeu: ['#c98f12', '#ffd75e'] };
+export function placa(m: Metal): HTMLCanvasElement {
+  const p = new Pincel(18, 17), [e, c] = METAL[m];
+  if (m === 'trofeu') return p.anel(e, 4, 5, 3, 1.4).anel(e, 14, 5, 3, 1.4).ret(c, 5, 1, 8, 8, 2).ret('#fff3c0', 6, 2, 2, 4).ret(e, 8, 9, 2, 3).ret('#4a3226', 5, 12, 8, 4, 1).pronto();
+  return p.ret('#4a3226', 1, 0, 16, 16, 1).ret(e, 3, 2, 12, 12, 1).ret(c, 4, 3, 10, 5).ret(e, 6, 5, 6, 1).ret('#4a3226', 5, 10, 8, 1).ret('#4a3226', 6, 12, 6, 1).pronto();
+}
+/** Painel da parede da garagem com as placas já ganhas. */
+export const PAINEL = { x: 216, y: 402, w: 70, h: 44 } as const;
+export function painel(ids: string[]): HTMLCanvasElement {
+  const p = new Pincel(PAINEL.w, PAINEL.h).ret('#4a3226', 0, 0, PAINEL.w, PAINEL.h, 2).ret('#6e4a35', 2, 2, PAINEL.w - 4, PAINEL.h - 4, 1);
+  Object.keys(PLACAS).forEach((k, i) => { const x = 5 + (i % 3) * 21, y = 4 + Math.floor(i / 3) * 19; if (ids.includes(k)) p.imagem(placa(PLACAS[k].metal), x, y); else p.ret('#5b3c2b', x + 2, y + 1, 14, 14, 1).ret('#c3c8cc', x + 8, y + 2, 2, 2); });
+  return p.pronto();
 }

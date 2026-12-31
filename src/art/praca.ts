@@ -32,8 +32,8 @@ export const bola = (): HTMLCanvasElement => new Pincel(14, 14).circ(B, 7, 7, 6)
 export const sorvete = (): HTMLCanvasElement => new Pincel(12, 20).poli('#d79a4e', [2, 9], [10, 9], [6, 19]).circ(B, 6, 6, 5).ret(L, 7, 4, 2, 2).pronto(O);
 export const tomada = (): HTMLCanvasElement => new Pincel(16, 14).ret(B, 1, 4, 14, 8, 2).ret(O, 4, 7, 1, 2).ret(O, 6, 7, 1, 2).ret(O, 10, 7, 1, 2).ret(O, 12, 7, 1, 2).ret(L, 6, 1, 1, 3).ret(L, 9, 1, 1, 3).pronto(O);
 /** `asa`: 0 pousado, 1 e 2 batendo as asas. */
-export function passaro(asa: 0 | 1 | 2, cor: string, bone = ''): HTMLCanvasElement {
-  const p = new Pincel(24, 22); if (bone) p.ret(bone, 2, 15, 12, 5, 2).ret(shade(bone, -0.25), 0, 18, 6, 2);
+export function passaro(asa: 0 | 1 | 2, cor: string, bone = '', chave = false): HTMLCanvasElement {
+  const p = new Pincel(24, 22); if (chave) p.ret('#c2272d', 0, 15, 7, 4, 1).ret('#c3c8cc', 7, 16, 9, 2).ret('#8b8e96', 15, 15, 2, 4); else if (bone) p.ret(bone, 2, 15, 12, 5, 2).ret(shade(bone, -0.25), 0, 18, 6, 2);
   p.circ(cor, 13, 11, 6, 4).circ(cor, 8, 8, 4).poli(AM, [1, 8], [5, 7], [5, 10]).ret(O, 7, 7, 1, 2).poli(shade(cor, -0.25), [18, 10], [23, 8], [22, 13]);
   if (asa === 1) p.poli(shade(cor, -0.25), [10, 10], [18, 10], [17, 1]); else if (asa === 2) p.poli(shade(cor, -0.25), [10, 11], [18, 11], [16, 19]); else p.circ(shade(cor, -0.25), 14, 11, 4, 2);
   return p.pronto(O);

@@ -68,6 +68,8 @@ naEtapa(causa('limpador-luz-interna', 'interruptor-limpador'), { 'interruptor-li
 naEtapa(causa('motor-ap', 'manter-boxer-revisado'), { condensador: 1, 'jogo-velas': 1, 'cabos-vela': 1, 'kit-reparo-carb': 2, 'filtro-ar': 2 });
 // Estes serviços trocavam peça que ninguém comprava.
 (causa('luz-bateria-acesa', 'fio-excitacao').parts ??= []).push({ itemId: 'lampada-painel', label: 'lâmpada do painel / luz de carga', atStep: 0 });
+// Câmera e sensor são duas compras: a tela não vem com os sensores do para-choque.
+(causa('angel-camera-sensor', 'camera-sensor').parts ??= []).push({ itemId: 'sensor-estacionamento', label: 'sensor de estacionamento', atStep: 1 });
 (causa('quick-quinta', 'quick-com-revisao-completa').parts ??= []).push({ itemId: 'oleo-cambio', label: 'óleo de câmbio', atStep: 0 });
 
 export const TOTAL_CAUSAS = DADOS.complaints.reduce((n, q) => n + q.causes.length, 0);

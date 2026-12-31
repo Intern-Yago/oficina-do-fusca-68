@@ -18,7 +18,7 @@ export class MesaViva {
   private folga: P = [0, 0]; private ultimo: P = [0, 0]; private curso = 0; private quadro = 0;
   private el!: HTMLElement; private peca!: HTMLCanvasElement; private luz!: HTMLCanvasElement; private tela!: HTMLCanvasElement; private sob: HTMLCanvasElement[] = [];
 
-  constructor(readonly id: string, readonly e: Etapa, public modo: Modo, private ev: { guia: (t: string) => void; pronto: () => boolean; giro: () => void }, /** Peça com defeito de fábrica, e se é neste teste que ele aparece. */ private mal: { peca: boolean; aqui: boolean } = { peca: false, aqui: false }, private carro?: NoCarro) {
+  constructor(readonly id: string, readonly e: Etapa, public modo: Modo, private ev: { guia: (t: string, mau?: boolean) => void; pronto: () => boolean; giro: () => void }, /** Peça com defeito de fábrica, e se é neste teste que ele aparece. */ private mal: { peca: boolean; aqui: boolean } = { peca: false, aqui: false }, private carro?: NoCarro) {
     const d = descanso(e), t = alvos(e);
     // Alvo na direita do desenho: a ferramenta fica guardada na esquerda
     if (carro && Math.max(t.a[0], temDuas(e) ? t.b[0] : 0) > 236 && Math.min(t.a[0], temDuas(e) ? t.b[0] : 320) > 78) this.dx = -242;
@@ -120,7 +120,7 @@ export class MesaViva {
     const { toca, trocado } = this.contato(), { e } = this;
     if (DE_MEXER.includes(e.f) && e.fx) { this.ev.guia(this.curso ? 'Segure e mexa mais um pouco, para um lado e para o outro.' : this.guia()); return; }
     if (!toca) { this.ev.guia(this.guia()); return; }
-    if (e.f === 'multimetro') { const m = medir(e, true, this.modo, trocado); if (!m.ok) { this.ev.guia(m.aviso); return; } }
+    if (e.f === 'multimetro') { const m = medir(e, true, this.modo, trocado); if (!m.ok) { this.ev.guia(m.aviso, true); return; } }
     if (e.f === 'bateria' && trocado) { this.ev.guia('Fios invertidos. O vermelho é o positivo: troque um pelo outro, como no passo.'); return; }
     this.concluir();
   }

@@ -118,7 +118,7 @@ export const PROVAS: Record<string, Etapa[]> = {
   'kit-chicote-completo': [
     O('Abra o chicote na bancada e confira as etiquetas com o esquema do Fusca 68: farol, setas, painel, motor.', 'Todos os ramos presentes e identificados.', 'Ramo faltando: reclame antes de tirar o velho do carro.', { a: [28, 14] }),
     M('Fio por fio, no bip: uma ponta em cada extremidade.', 'Quase zero em todos.', 'OL: fio partido dentro da capa. Achar isso depois de montado dá muito trabalho.', { v: passa, a: [4, 10], b: [52, 10], pega: true }),
-    M('Agora entre fios vizinhos que não deveriam se tocar.', 'OL: nenhum curto.', 'Quase zero entre dois fios: curto. Não ligue na bateria.', { v: v(OL, 0.1, 'Ω'), a: [4, 10], b: [4, 20] }),
+    M('Ainda no bip, agora entre fios vizinhos que não deveriam se tocar.', 'OL: nenhum curto.', 'Quase zero entre dois fios: curto. Não ligue na bateria.', { v: v(OL, 0.1, 'Ω'), a: [4, 10], b: [4, 20] }),
   ],
   // ---------- buzina e limpador ----------
   'buzina-caracol': [
@@ -160,7 +160,7 @@ export const PROVAS: Record<string, Etapa[]> = {
   'regulador-externo': [
     O('Leia a etiqueta: 12 V, para dínamo. Terminais D+, DF, B+ e 61.', '12 V e próprio para dínamo.', 'Regulador de alternador não serve no dínamo.', { a: [28, 20] }),
     M('Sem energia, em ohms, entre D+ e DF.', 'Quase zero: em repouso esse contato fica fechado.', 'OL: o campo não liga e o dínamo não gera.', { v: v(0.2, OL, 'Ω'), a: [22, 34], b: [28, 34], pega: true }),
-    M('Agora entre D+ e B+.', 'OL. Parado, ele separa a bateria do dínamo.', 'Quase zero: contato colado. Descarrega a bateria pelo dínamo.', { v: v(OL, 0.2, 'Ω'), a: [22, 34], b: [34, 34] }),
+    M('Ainda em ohms, agora entre D+ e B+.', 'OL. Parado, ele separa a bateria do dínamo.', 'Quase zero: contato colado. Descarrega a bateria pelo dínamo.', { v: v(OL, 0.2, 'Ω'), a: [22, 34], b: [34, 34] }),
   ],
   'kit-alternador-fusca': [
     O('Confira se vieram o suporte, a polia e a ventoinha para o boxer, e se o regulador é interno.', 'Tudo no kit. O regulador externo antigo sai do circuito.', 'Sem suporte e ventoinha certos não monta, ou o motor esquenta.', { a: [47, 18] }),

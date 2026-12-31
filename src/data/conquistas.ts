@@ -1,6 +1,6 @@
 import type { SecId } from './praca';
 /** O que as conquistas olham no progresso. */
-export interface Placar { concluidas: number; tres: number; campanha: number; totalCampanha: number; chefoes: number; resgates: number; ajudas: number; sec: Partial<Record<SecId, number>>; itens: number; totalItens: number; seguidores: number; trotes: number; amassado: number; meuResolvidos: number; limpas: number; papos: number; espertezas: number; damas: number; trucos: number; ensopado: number; cochilos: number; tombos: number; noites: number }
+export interface Placar { festas: number; trofeus: number; passeios: number; concluidas: number; tres: number; campanha: number; totalCampanha: number; chefoes: number; resgates: number; ajudas: number; sec: Partial<Record<SecId, number>>; itens: number; totalItens: number; seguidores: number; trotes: number; amassado: number; meuResolvidos: number; limpas: number; faxinas: number; papos: number; espertezas: number; damas: number; trucos: number; ensopado: number; cochilos: number; tombos: number; noites: number }
 export type Grupo = 'Secretas' | 'Oficina' | 'Campanha' | 'Resgates' | 'Praça' | 'Vida de mecânico';
 export interface Conquista { nome: string; faz: string; grupo: Grupo; premio: number; de: (p: Placar) => number; ate: number | ((p: Placar) => number) }
 const c = (nome: string, faz: string, grupo: Grupo, premio: number, ate: Conquista['ate'], de: Conquista['de']): Conquista => ({ nome, faz, grupo, premio, de, ate });
@@ -22,10 +22,11 @@ export const CONQUISTAS: Record<string, Conquista> = {
   ajuda5: c('Pessoa querida', 'Ajude 5 vezes na praça.', 'Praça', 60, 5, (p) => p.ajudas),
   ajuda20: c('Estátua na praça', 'Ajude 20 vezes na praça.', 'Praça', 250, 20, (p) => p.ajudas),
   gatos: c('Amigo dos gatos', 'Salve o Mingau e ache o Parafuso.', 'Praça', 80, 2, (p) => Math.min(1, p.sec.gato ?? 0) + Math.min(1, p.sec.gatinho ?? 0)),
-  bone: c('Devolve meu boné!', 'Recupere o boné do passarinho.', 'Secretas', 30, 1, (p) => p.sec.bone ?? 0),
+  bone: c('Ladrão voador', 'Pegue de volta o que o passarinho roubou de você.', 'Secretas', 30, 1, (p) => p.sec.bone ?? 0),
   prosa: c('Bom de prosa', 'Converse 20 vezes na praça.', 'Praça', 50, 20, (p) => p.papos),
   tapete: c('Tapete oficial', 'Seja atropelado 3 vezes. Olhe para os dois lados!', 'Secretas', 10, 3, (p) => p.amassado),
   casa: c('Lar, doce oficina', 'Compre 5 itens para a oficina.', 'Vida de mecânico', 80, 5, (p) => p.itens),
+  faxina: c('Chão de espelho', 'Limpe a oficina inteira 5 vezes.', 'Vida de mecânico', 60, 5, (p) => p.faxinas),
   tudo: c('Não cabe mais nada', 'Compre tudo.', 'Vida de mecânico', 400, (p) => p.totalItens, (p) => p.itens),
   famoso: c('Famoso no Foto68', 'Chegue a 100 seguidores.', 'Vida de mecânico', 120, 100, (p) => p.seguidores),
   esperto: c('Olho vivo', 'Escape de 3 golpes no Foto68.', 'Vida de mecânico', 60, 3, (p) => p.espertezas),
@@ -37,7 +38,9 @@ export const CONQUISTAS: Record<string, Conquista> = {
   chave: c('Amigo de verdade', 'Não deixe um amigo dirigir depois de beber.', 'Secretas', 80, 1, (p) => p.sec.taxi ?? 0),
   coruja: c('Coruja de oficina', 'Entregue 3 carros de noite.', 'Secretas', 80, 3, (p) => p.noites),
   tombo: c('Dois no chão', 'Trombe com uma criança e caiam os dois sentados.', 'Secretas', 30, 1, (p) => p.tombos),
+  festa: c('Embalos de graxa', 'Entre na festa da praça e veja o globo descer.', 'Secretas', 60, 1, (p) => p.festas),
   soneca: c('Só cinco minutinhos', 'Cochile 5 vezes no sofá.', 'Secretas', 30, 5, (p) => p.cochilos),
+  passeio: c('Fusca passeador', 'Mande o seu Fusca passear ou expor 5 vezes.', 'Vida de mecânico', 80, 5, (p) => p.passeios),
   meu: c('O meu também anda', 'Marque um defeito do seu Fusca de verdade como resolvido.', 'Vida de mecânico', 100, 1, (p) => p.meuResolvidos),
 };
 /** Abas da tela. Cada grupo mora em uma só. */

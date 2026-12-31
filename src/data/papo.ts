@@ -125,17 +125,22 @@ export const PAPO_SUJO: Papo[] = [
   ['Você está todo manchado de óleo!', '> É o uniforme de gala.'],
   ['Essa mancha no macacão não sai mais, não.', '> Nem eu quero. É medalha.'],
 ];
+export const PAPO_CHAO: Papo[] = [
+  ['Olha onde pisa! Esse chão está escorregando.', '> É graxa. Vou passar o rodo.'],
+  ['Minha sola ficou preta só de vir até o sofá.', '> Desculpa! Hoje o dia foi corrido.'],
+  ['Isso no chão é óleo do meu carro ou do carro de ontem?'],
+];
 export const PAPO_LIGADO: Papo[] = [
   ['Opa, escutei o motor daqui. Isso é bom ou é ruim?', '> É teste. Ainda não comemora.'],
   ['Com ele ligado eu fico até mais calmo. Barulho bom.'],
 ];
 
-export interface Momento { nome: string; espera?: string; vistos: string[]; demorou: boolean; sujo: boolean; ligado: boolean }
+export interface Momento { nome: string; espera?: string; vistos: string[]; demorou: boolean; sujo: boolean; /** Sujeira do chão, de 0 a 2. */ chao?: number; ligado: boolean }
 /** O próximo papo: primeiro o recado desta OS, depois o que está acontecendo, depois a vida do cliente. Não repete até acabar. */
 export function proximoPapo(m: Momento, sorte: () => number = Math.random): Papo {
   if (m.espera && !m.vistos.includes(m.espera)) return [m.espera];
   const novos = (ps: Papo[]) => ps.filter((p) => !m.vistos.includes(p[0])), um = (ps: Papo[]) => ps[Math.floor(sorte() * ps.length)];
-  const agora = novos([...(m.sujo ? PAPO_SUJO : []), ...(m.ligado ? PAPO_LIGADO : []), ...(m.demorou ? PAPO_DEMORA : [])]);
+  const agora = novos([...(m.sujo ? PAPO_SUJO : []), ...(m.chao ? PAPO_CHAO : []), ...(m.ligado ? PAPO_LIGADO : []), ...(m.demorou ? PAPO_DEMORA : [])]);
   if (agora.length && sorte() < 0.6) return um(agora);
   const pessoa = novos(PAPO_PESSOA[m.nome] ?? []), geral = novos([...PAPO_OFICINA, ...PAPO_CARRO]);
   if (pessoa.length && (sorte() < 0.65 || !geral.length)) return um(pessoa);

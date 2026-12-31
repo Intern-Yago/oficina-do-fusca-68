@@ -1,3 +1,4 @@
+import { OLA_BOM, OLA_RUIM } from './prosas';
 // A praça: quem anda por ela, conversas com opções e missões secundárias. Fala com "> " é do mecânico.
 export type SecId = 'doces' | 'gato' | 'gatinho' | 'te' | 'bola' | 'sorvete' | 'bone' | 'guarda' | 'coberta' | 'taxi';
 export interface Secundaria { /** Só aparece neste tempo. */ quando?: 'sol' | 'chuva' | 'noite' | 'dia'; nome: string; quem: string; premio: number; /** O que fazer em cada passo, a partir do 1. */ passos: string[]; /** Dá para fazer de novo. */ repete: boolean }
@@ -11,7 +12,7 @@ export const SECUNDARIAS: Record<SecId, Secundaria> = {
   guarda: { nome: 'O guarda-chuva da vovó', quem: 'Vovó Alzira', premio: 20, passos: ['Ache o guarda-chuva que o vento levou para a quadra.', 'Leve o guarda-chuva para a vovó Alzira.'], repete: true, quando: 'chuva' },
   coberta: { nome: 'Frio no banco', quem: 'Seu Benê', premio: 0, passos: ['Pegue a coberta na garagem, em cima dos pneus.', 'Cubra o Seu Benê sem fazer barulho.'], repete: true, quando: 'noite' },
   taxi: { nome: 'A chave fica comigo', quem: 'Marcão', premio: 25, passos: ['Chame um táxi no orelhão.', 'Avise o Marcão que o táxi está vindo.'], repete: true, quando: 'noite' },
-  bone: { nome: 'O ladrão de boné', quem: 'Um passarinho', premio: 0, passos: ['Um passarinho levou seu boné! Corra atrás dele.'], repete: true },
+  bone: { nome: 'Ladrão voador', quem: 'Um passarinho', premio: 0, passos: ['Um passarinho roubou você! Corra atrás dele.'], repete: true },
 };
 export interface Opcao { t: string; vai?: No; /** Nome da ação que a cena executa. */ faz?: string }
 export interface No { falas: string[]; ops?: Opcao[] }
@@ -68,6 +69,12 @@ export const ADULTOS: No[] = [
   { falas: ['O orelhão ali toca o dia inteiro. Você que atende?'], ops: [{ t: 'Infelizmente', vai: f('Uma vez pediram pizza. Eu anotei o pedido.') }, { t: 'Nunca ouvi falar' }] },
   { falas: ['Estou tentando lembrar se desliguei o fogão.'], ops: [{ t: 'Vá lá conferir!', vai: f('Tem razão. Se sentir cheiro de queimado, era o feijão.') }, { t: 'Deve ter desligado' }] },
   { falas: ['Dizem que vão pintar os bancos da praça.'], ops: [{ t: 'De que cor?', vai: f('Verde. Ou seja, da cor que já está.') }, { t: 'Vou olhar antes de sentar' }] },
+  { falas: ['Meu Fusca só pega se eu conversar com ele.'], ops: [{ t: 'E o que você diz?', vai: f('"Por favor". Funciona melhor que afogador.') }, { t: 'Traga para eu olhar', vai: f('Tenho medo de você contar que ele não me escuta.') }] },
+  { falas: ['O pão da padaria hoje saiu queimado.'], ops: [{ t: 'Que pena', vai: f('Pena nada! Vendem mais barato. Eu chego sempre depois da fumaça.') }, { t: 'Eu gosto torrado' }] },
+  { falas: ['Contei 32 pombos. Ontem eram 33.'], ops: [{ t: 'Um foi passear', vai: f('Tomara. Era o meu preferido.') }, { t: 'Cuidado com o boné', vai: f('Por quê? ...O que você sabe?') }] },
+  { falas: ['Meu despertador é o Fusca do vizinho. Seis e dez, todo dia.'], ops: [{ t: 'Deve ser o escapamento', vai: f('Não conserta, não! Eu perderia a hora.') }, { t: 'Compre um relógio' }] },
+  { falas: ['Estou aprendendo a dirigir. Já matei o carro onze vezes hoje.'], ops: [{ t: 'Solte a embreagem devagar', vai: f('Foi o que o instrutor disse. Mais alto.') }, { t: 'Onze é pouco', vai: f('Obrigado! Você é a primeira pessoa boa do meu dia.') }] },
+  { falas: ['Perdi meus óculos.'], ops: [{ t: 'Estão na sua testa', vai: f('...Eu ia olhar aí agora.') }, { t: 'Quer ajuda?', vai: f('Quero. Mas primeiro, quem é você?') }] },
 ];
 export const CRIANCAS: No[] = [
   { falas: ['Tio, o seu carro solta fumaça?'], ops: [{ t: 'Só quando está triste', vai: f('Então dá um abraço nele!') }, { t: 'Se soltar, eu conserto', vai: f('Quando eu crescer, eu quero soltar fumaça também.') }] },
@@ -81,17 +88,7 @@ export const NA_CHUVA: No[] = [
   { falas: ['Você não trouxe guarda-chuva?'], ops: [{ t: 'Eu enxugo fácil', vai: f('Então não entra na oficina assim, que molha tudo!') }, { t: 'Esqueci', vai: f('Eu também esquecia. Aí comprei doze.') }] },
   { falas: ['Em dia assim, carro que falha é um atrás do outro.'], ops: [{ t: 'Umidade na tampa e nos cabos de vela', vai: f('Olha só! O meu só pega quando seca. Vou te procurar.') }, { t: 'Bom para o caixa', vai: f('Sincero. Gostei.') }] },
 ];
-export const DA_NOITE: No[] = [
-  { falas: ['Aê, mecânico! Senta aí, a gente está discutindo se cometa é sorte ou azar.'], ops: [{ t: 'Sorte', vai: f('Ganhei! Me deve uma batata frita.') }, { t: 'Azar', vai: f('Você viu um cometa e o seu carro quebrou, foi?') }, { t: 'É um satélite', vai: f('Pronto. Acabou com a poesia da noite.') }] },
-  { falas: ['De dia aqui é uma praça. De noite é o nosso escritório.'], ops: [{ t: 'E o que vocês fazem?', vai: f('Reunião. A pauta é sempre o lanche.') }, { t: 'Boa noite, chefe' }] },
-  { falas: ['Prometi que este era o último cigarro.'], ops: [{ t: 'Prometeu quando?', vai: f('Terça. De março.') }, { t: 'O pulmão agradece', vai: f('É. Escapamento furado ninguém quer, né? Vou parar mesmo.') }] },
-];
 export const VIAJANTE: No = { falas: ['...zzz... mais cinco minutos, mãe... zzz...'] };
-/** Os donos das mesas de jogo. */
-export const MESA = {
-  dama: { nome: 'Seu Nonô', no: { falas: ['Dama? Eu jogo aqui desde que a praça era de barro.'], ops: [{ t: 'Uma partida!', faz: 'dama' }, { t: 'Qual é o segredo?', vai: f('Guardar a fila de trás. E esperar o outro se empolgar.') }, { t: 'Hoje não' }] } as No },
-  truco: { nome: 'Seu Valdir', no: { falas: ['Truco! ...Ah, desculpa, é força do hábito. Vai uma partida?'], ops: [{ t: 'Pode embaralhar', faz: 'truco' }, { t: 'O senhor blefa?', vai: f('Eu? Nunca. (Ele piscou.)') }, { t: 'Hoje não' }] } as No },
-};
 export const NOMES_ADULTOS = ['Moradora', 'Vizinho', 'Senhora de sacola', 'Rapaz de boné', 'Moça apressada', 'Senhor de bengala'];
 
 /** Encontrar um cliente na praça. `estrelas` é a avaliação que ele deixou. */
@@ -101,5 +98,5 @@ export function encontro(nome: string, servico: string, estrelas: number, papo: 
     ? { falas: [`Está uma beleza! Nunca mais tive problema com "${s}".`], ops: [{ t: 'Que bom! Fale de mim por aí', vai: f('Já falei para a rua inteira. Até para quem não perguntou.') }, { t: 'Faça a revisão em dia', vai: f('Pode deixar. Anotei na geladeira, do lado do ímã da pizza.') }] }
     : conversado ? f('Depois da nossa conversa eu mudei a avaliação. Errar todo mundo erra, voltar para resolver é raro.')
     : { falas: [`Olha, vou ser sincero: o serviço de "${s}" deixou a desejar.`], ops: [{ t: 'Peço desculpa. Passe lá que eu confiro de graça', faz: 'desculpa', vai: f('Isso eu respeito. Vou melhorar a minha avaliação.') }, { t: 'Carro velho é assim mesmo', vai: f('Carro velho é. Desculpa velha também.') }] };
-  return { falas: [`Olha só, é você! Tudo bem?`], ops: [{ t: 'Como está o Fusca?', vai: carro }, { t: 'E a vida, como vai?', vai: vida }, { t: 'Estou com pressa, até mais!', vai: f(`Vai lá! Bom serviço.`) }] };
+  const ola = estrelas >= 4 || conversado ? OLA_BOM : OLA_RUIM; return { falas: [ola[Math.floor(Math.random() * ola.length)]], ops: [{ t: 'Como está o Fusca?', vai: carro }, { t: 'E a vida, como vai?', vai: vida }, { t: 'Estou com pressa, até mais!', vai: f(`Vai lá! Bom serviço.`) }] };
 }

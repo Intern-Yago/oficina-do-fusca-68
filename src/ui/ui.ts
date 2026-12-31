@@ -1,4 +1,6 @@
+import { falaAceita, falaCalada, falaDecidida, falaDuvida, jeitoDe } from '../data/escolhas';
 import { TEM_FUNDO, TEM_VIDA, desenharEstacao, desenharVivo } from '../art/estacoes';
+import { fotoOficina } from '../art/lugares';
 import { fotoPeca } from '../art/pecas';
 import { agua, noVidro, TEM_VIDRO } from '../core/agua';
 import { desenharVareta, FIM_VARETA, oleoDa } from '../art/vareta';
@@ -15,10 +17,12 @@ import type { Modo } from '../core/multimetro';
 import { NOME_FERRAMENTA, ondePega, provasDe, type Etapa } from '../data/provas';
 import { desenharFusca } from '../art/fusca';
 import { RELATO, vazio } from '../data/meuFusca';
-import { BRANCO, fuscaDoDono } from '../art/garagem';
+import { ANTES_DE_SAIR, PASSEIOS, PLACAS, type Metal, type PasseioId } from '../data/passeios';
+import { BRANCO, fuscaDoDono, placa } from '../art/garagem';
 import { icone, type Icone } from '../art/icones';
 import { acompanha, volts } from '../core/carga';
 import { clima } from '../core/clima';
+import type { Rival } from '../data/prosas';
 import { Partida, type Jogo } from './partida';
 import { ABAS, alvoDe, CONQUISTAS, type Grupo } from '../data/conquistas';
 import { MENSAGENS } from '../data/golpes';
@@ -46,7 +50,7 @@ const tecla = (t: string) => `<kbd class="atalho" aria-hidden="true">${t}</kbd>`
 const ESTRELA = '<svg viewBox="0 0 12 12" class="meta" role="img" aria-label="Tempo para 3 estrelas"><path d="M5 0h2v3h5v2h-2v2h1v3h1v2H9v-1H7V9H5v2H3v1H0v-2h1V7h1V5H0V3h5z"/></svg>';
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 
-type Tela = 'titulo' | 'estacao' | 'loja' | 'caderno' | 'quadro' | 'resultado' | 'menu' | 'controles' | 'volta' | 'reparo' | 'save' | 'web' | 'perfil' | 'meu' | 'conquistas' | 'partida';
+type Tela = 'titulo' | 'estacao' | 'loja' | 'caderno' | 'quadro' | 'resultado' | 'menu' | 'controles' | 'volta' | 'reparo' | 'save' | 'web' | 'perfil' | 'meu' | 'conquistas' | 'partida' | 'placas';
 const ESTACOES_CARRO = DADOS.stations.filter((s) => s.id !== 'bancada');
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -139,6 +143,9 @@ class Interface {
     window.addEventListener('keydown', (e) => { if (e.code === 'Tab' && this.tela) document.documentElement.classList.add('com-tab'); });
     window.addEventListener('pointerdown', () => document.documentElement.classList.remove('com-tab'), true);
     estado.addEventListener('mudou', () => this.hud());
+    estado.addEventListener('placa', (e) => { const p = PLACAS[(e as CustomEvent<string>).detail]; som.certo(); this.aviso(`${p.metal === 'trofeu' ? 'Troféu' : 'Placa'} na parede da garagem: ${p.nome}!${p.premio ? ` Veio com ${reais(p.premio)}.` : ''}`); });
+    estado.addEventListener('passeio', (e) => { const d = (e as CustomEvent<{ id: PasseioId; ganho: number; fas: number; venceu: boolean }>).detail; som.caixa(); this.aviso(`Seu Fusca voltou! ${d.venceu ? 'Primeiro lugar na exposição! ' : ''}${d.ganho ? `${reais(d.ganho)} e ` : ''}${d.fas} seguidores novos.`); if (this.tela === 'meu') this.pintar(); });
+    estado.addEventListener('marco', (e) => this.aviso(`${(e as CustomEvent<number>).detail.toLocaleString('pt-BR')} seguidores no Foto68! A oficina já publicou.`));
     estado.addEventListener('conquista', (e) => { this.fila.push(...(e as CustomEvent<string[]>).detail); this.festejar(); });
     // Acelerador: vale enquanto o botão ou a tecla V estiver pressionado.
     const solta = () => som.acelerar(false);
@@ -256,6 +263,19 @@ class Interface {
     this.fala = { c, falas, i: 0, fim, ops: ops?.length ? ops : undefined }; this.toque();
     this.mostrarFala();
   }
+  /** Mais de um caminho certo: explica, e o cliente escolhe. Se ele travar, quem escolhe é o jogador. */
+  combinar(): void {
+    const k = estado.caminhos(), c = estado.trabalho?.os.cliente; if (!k || !c) return;
+    const jeito = jeitoDe(), ps = k.opcoes.map((o) => o.preco), nomes = ['Um jeito', 'Outro', 'E tem mais um'];
+    const falas = [`> ${c.nome}, ${k.achei.charAt(0).toLowerCase()}${k.achei.slice(1)}`, `> Tem ${k.opcoes.length === 2 ? 'dois jeitos' : 'três jeitos'} de fazer, todos certos. Vou explicar.`, ...k.opcoes.map((o, i) => `> ${nomes[i]}: ${o.explica.charAt(0).toLowerCase()}${o.explica.slice(1)} Fica em ${reais(o.preco)}.`)];
+    const fecha = (o: (typeof k.opcoes)[number]) => { estado.combinar(o.causa); som.certo(); this.aviso(`Combinado: ${o.nome}. Veja a peça certa no caderno.`); };
+    if (jeito === 'decidido') {
+      const o = k.opcoes[Math.floor(Math.random() * k.opcoes.length)], preco = Math.min(...ps) === Math.max(...ps) ? 'igual' : o.preco === Math.min(...ps) ? 'menor' : o.preco === Math.max(...ps) ? 'maior' : 'igual';
+      this.conversa(c, [...falas, falaDecidida(o.nome, preco), '> Combinado. Vou pedir a peça.'], () => fecha(o)); return;
+    }
+    this.conversa(c, [...falas, ...(jeito === 'duvida' ? [falaDuvida()] : [falaCalada(), '> Quer que eu escolha?', falaCalada()])], undefined,
+      k.opcoes.map((o) => ({ t: `${o.nome} (${reais(o.preco)})`, f: () => this.conversa(c, [`> Eu faria assim: ${o.nome.charAt(0).toLowerCase()}${o.nome.slice(1)}.`, falaAceita()], () => fecha(o)) })));
+  }
   /** Quem está falando agora, enquanto o texto aparece. A oficina mexe a boca do boneco. */
   falando: 'mecanico' | 'cliente' | null = null;
   private completar: (() => void) | null = null;
@@ -339,13 +359,14 @@ class Interface {
   private pintar(novo = false): void {
     const foco = novo ? null : (document.activeElement as HTMLElement)?.dataset?.a;
     const rolagem = novo ? [] : [...this.dlg.querySelectorAll('[data-rola]')].map((x) => x.scrollTop);
-    const html: Record<Tela, () => string> = { titulo: () => this.hTitulo(), estacao: () => this.hEstacao(), loja: () => this.hLoja(), caderno: () => this.hCaderno(), quadro: () => this.hQuadro(), resultado: () => this.hResultado(), menu: () => this.hMenu(), controles: () => this.hControles(), save: () => this.hSave(), web: () => this.hWeb(), perfil: () => this.hPerfil(), meu: () => this.hMeu(), conquistas: () => this.hConquistas(), partida: () => this.hPartida(), reparo: () => this.hReparo(), volta: () => '<div class="volta"><canvas width="320" height="180" role="img" aria-label="Fusca em volta de teste na rua"></canvas><div class="legenda"><b class="kmh"></b><p role="status"></p><button autofocus data-n data-a="pular">Pular a volta</button></div></div>' };
+    const html: Record<Tela, () => string> = { titulo: () => this.hTitulo(), estacao: () => this.hEstacao(), loja: () => this.hLoja(), caderno: () => this.hCaderno(), quadro: () => this.hQuadro(), resultado: () => this.hResultado(), menu: () => this.hMenu(), controles: () => this.hControles(), save: () => this.hSave(), web: () => this.hWeb(), perfil: () => this.hPerfil(), meu: () => this.hMeu(), placas: () => this.hPlacas(), conquistas: () => this.hConquistas(), partida: () => this.hPartida(), reparo: () => this.hReparo(), volta: () => '<div class="volta"><canvas width="320" height="180" role="img" aria-label="Fusca em volta de teste na rua"></canvas><div class="legenda"><b class="kmh"></b><p role="status"></p><button autofocus data-n data-a="pular">Pular a volta</button></div></div>' };
     this.dlg.innerHTML = html[this.tela!]();
     [...this.dlg.querySelectorAll('[data-rola]')].forEach((x, i) => { x.scrollTop = rolagem[i] ?? 0; });
     if (this.tela === 'titulo') $('.carro', this.dlg).append(desenharFusca({ cor: '#2e7d6b', escala: 2, farol: true }));
     if (this.tela === 'estacao') { this.desenho(); this.animar(); const aba = this.dlg.querySelector<HTMLElement>('.abas [aria-current]'), n = aba?.parentElement; if (aba && n) n.scrollLeft += aba.getBoundingClientRect().left - n.getBoundingClientRect().left - (n.clientWidth - aba.offsetWidth) / 2; }
     if (this.tela === 'loja') this.listaLoja();
     if (this.tela === 'web' || this.tela === 'loja') { this.ilustrar(); const b = this.dlg.querySelector<HTMLElement>('.guias-pc [aria-current]'); if (b) b.parentElement!.scrollLeft = b.offsetLeft - (b.parentElement!.clientWidth - b.offsetWidth) / 2; }
+    if (this.tela === 'placas') this.dlg.querySelectorAll<HTMLElement>('[data-placa]').forEach((x) => x.append(placa(x.dataset.placa as Metal)));
     if (this.tela === 'meu') $('.meu-carro', this.dlg).append(fuscaDoDono({ cor: estado.meuFusca().cor }));
     if (this.tela === 'menu') this.dlg.querySelectorAll<HTMLElement>('[data-ic]').forEach((x) => { const c = icone(x.dataset.ic as Icone, estado.perfil); c.setAttribute('aria-hidden', 'true'); x.prepend(c); });
     if (this.tela === 'partida') this.jogo!.montar($('.partida-c', this.dlg));
@@ -536,7 +557,7 @@ class Interface {
     const e = this.passoDaMao(x);
     if (e.f === 'multimetro') this.modo = 'off';
     const mesa: MesaViva = new MesaViva('', e, 'off', {
-      guia: (g) => { const el = this.dlg.querySelector('.guia'); if (el) el.textContent = g; }, giro: () => som.chave(),
+      guia: (g, mau) => { const el = this.dlg.querySelector('.guia'); if (el) { el.textContent = g; el.classList.toggle('mau', !!mau); } }, giro: () => som.chave(),
       // A ferramenta chegou no lugar: o teste vale agora
       pronto: () => { setTimeout(() => this.concluirMao(x), e.f === 'multimetro' ? 350 : 500); return true; },
     }, undefined, { sob: () => [...this.dlg.querySelectorAll<HTMLCanvasElement>('.desenho canvas:not(.na-mao)')], achado: achadoDe(x), brilho: brilhoDe(x) });
@@ -568,7 +589,7 @@ class Interface {
   private hPeca(p: Peca | null): string {
     const t = estado.trabalho!, passo = estado.passoAtual();
     const recado = this.recado && this.est !== 'bancada' ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="alert">${esc(this.recado)}</p>` : '';
-    if (!p) return `<div class="cartao">${t.fase === 'investigar' ? '' : '<p>'}${t.fase === 'investigar' ? this.hTestesDaqui() : passo ? `Próximo passo: ${esc(passo.nome)}${passo.estacao !== this.est ? ` (${DADOS.stations.find((s) => s.id === passo.estacao)!.short})` : ''}.` : 'Tudo no lugar.'}${t.fase === 'investigar' ? '' : '</p>'}${recado}<button data-a="caderno">Abrir o caderno</button></div>`;
+    if (!p) return `<div class="cartao">${t.fase === 'investigar' ? '' : '<p>'}${t.fase === 'investigar' ? this.hTestesDaqui() : passo ? `Próximo passo: ${esc(passo.nome)}${passo.estacao !== this.est ? ` (${DADOS.stations.find((s) => s.id === passo.estacao)!.short})` : ''}.` : t.aCombinar ? `Antes do reparo, combine o serviço com ${esc(t.os.cliente.nome)}.` : 'Tudo no lugar.'}${t.fase === 'investigar' ? '' : '</p>'}${recado}<button data-a="caderno">Abrir o caderno</button></div>`;
     const testes = t.os.testes.filter((x) => x.peca === p.id);
     let corpo: string;
     if (passo && passo.peca === p.id) {
@@ -602,7 +623,7 @@ class Interface {
   private novaMesa(uid: number, i: number): MesaViva {
     const p = estado.trabalho!.pecas.find((x) => x.uid === uid)!, e: Etapa = provasDe(p.itemId)[i];
     const mesa: MesaViva = new MesaViva(p.itemId, e, this.modo, {
-      guia: (t) => { const g = this.dlg.querySelector('.guia'); if (g) g.textContent = t; },
+      guia: (t, mau) => { const g = this.dlg.querySelector('.guia'); if (g) { g.textContent = t; g.classList.toggle('mau', !!mau); } },
       giro: () => { this.modo = mesa.modo; som.chave(); },
       pronto: () => this.testou(),
     }, { peca: !!p.defeito && p.local !== 'testada', aqui: !!p.defeito && p.local !== 'testada' && i === ondePega(provasDe(p.itemId)) });
@@ -677,6 +698,7 @@ class Interface {
     por('[data-logo]', (x) => logo(x.dataset.logo as SiteId, estado.perfil.cor));
     por('[data-des]', (x) => DESENHO[x.dataset.des as MelhoriaId]());
     por('[data-foto]', (x) => foto(x.dataset.cor!, x.dataset.foto as Cenario));
+    por('[data-minha]', (x) => { const P = estado.progresso, m = x.dataset.minha === 'nova' ? { cor: P.foto!.cor, itens: estado.itens } : P.posts![Number(x.dataset.minha)]; if ('cena' in m && m.cena) return foto(m.cor, m.cena); return fotoOficina({ itens: m.itens ?? [], carro: m.cor || undefined, foco: 'foco' in m ? m.foco : undefined, festa: 'auto' in m && !!m.auto && !m.foco }, estado.perfil); });
     por('[data-fusca]', (x) => desenharFusca({ cor: x.dataset.fusca! }));
     por('[data-rosto]', (x) => { const c = document.createElement('canvas'); c.width = c.height = 26; const v = x.dataset.rosto === 'eu' ? mecanicoDe(estado.perfil) : { calca: '#38405a', ...JSON.parse(x.dataset.rosto!) }; c.getContext('2d')!.drawImage(pessoa(v, 'baixo', 0), 0, 0); return c; });
   }
@@ -686,26 +708,37 @@ class Interface {
   private pagina: LojaId | 'site' | 'foto' = 'casa';
   /** Entrou a pé na loja: sem navegador e sem frete. */
   private aPe = false;
+  verPlacas(): void { this.abrir('placas'); }
+  private hPlacas(): string {
+    const p = estado.placar(), tem = estado.progresso.placas ?? [];
+    return `${this.topo('Placas da garagem')}<div class="folha" data-rola><p><b>${tem.length} de ${Object.keys(PLACAS).length}</b> na parede. O bairro reconhece quem socorre e quem entrega bem.</p><ul class="placas">${Object.entries(PLACAS).map(([k, x]) => `<li class="${tem.includes(k) ? 'tem' : ''}"><i data-placa="${x.metal}"></i><div><b>${esc(x.nome)}</b><small>${esc(x.faz)} ${tem.includes(k) ? 'Conquistada.' : `${Math.min(x.ate, x.de(p))} de ${x.ate}`}</small></div></li>`).join('')}</ul></div>`;
+  }
+  private hPasseio(): string {
+    const P = estado.progresso, x = P.passeio, min = (s: number) => (s < 60 ? 'menos de 1 min' : `${Math.ceil(s / 60)} min`);
+    if (x) return `<div class="cartao"><h3>${PASSEIOS[x.id].nome}</h3><p>Seu Fusca está fora com o pessoal do clube. Volta em ${min(x.resta)} de jogo.</p></div>`;
+    return `<details class="passeios"><summary>Levar para passear ou expor <small>Rende seguidores e dinheiro</small></summary><p><b>Antes de sair com o seu de verdade, confira:</b></p><ul>${ANTES_DE_SAIR.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+      ${(Object.keys(PASSEIOS) as PasseioId[]).map((id) => { const p = PASSEIOS[id], falta = (P.seguidores ?? 0) < p.pede; return `<div class="passeio"><div><b>${p.nome}</b><small>${esc(p.texto)}</small><small>Fora por ${min(p.tempo)}. ${p.de.charAt(0).toUpperCase()}${p.de.slice(1)}: ${reais(p.custo)}.${falta ? ` Convite com ${p.pede} seguidores. Você tem ${P.seguidores ?? 0}.` : ''}</small></div><button data-a="passear:${id}" ${falta || estado.dinheiro < p.custo ? 'disabled' : ''}>Mandar</button></div>`; }).join('')}</details>`;
+  }
   garagem(): void { this.meu = ''; this.abrir('meu'); }
   visitar(l: 'casa' | 'roupas'): void { som.campainha(); if (l === 'roupas') { this.depois = null; this.personalizar(); return; } this.pagina = 'casa'; this.recado = ''; this.aPe = true; this.abrir('web'); }
   private editando = false;
   private hFoto(): string {
     const P = estado.progresso, tem = estado.itens.includes('celular'), eu = '<i class="avatar" data-rosto="eu"></i>', curti = P.curti ?? [], meus = P.posts ?? [];
     const coracao = '<svg viewBox="0 0 16 14" aria-hidden="true"><path d="M8 14 1.4 7.2A4.2 4.2 0 0 1 8 2.1a4.2 4.2 0 0 1 6.6 5.1z"/></svg>';
-    const post = (id: string, avatar: string, nome: string, arroba: string, quando: string, cor: string, cena: Cenario, texto: string, n: number, cs: Comentario[], meu = false) => { const c = curti.includes(id), fiz = (P.comentei?.[id] ?? []).map((t) => ({ de: estado.arroba, texto: t, eu: true }));
-      return `<article class="post"><header>${avatar}<div><b>${esc(nome)}</b><small>@${esc(arroba)} · ${quando}</small></div></header><div class="foto-post" data-foto="${cena}" data-cor="${cor}" role="img" aria-label="Foto de um Fusca"></div>
+    const post = (id: string, avatar: string, nome: string, arroba: string, quando: string, cor: string, cena: Cenario, texto: string, n: number, cs: Comentario[], meu?: number) => { const c = curti.includes(id), fiz = (P.comentei?.[id] ?? []).map((t) => ({ de: estado.arroba, texto: t, eu: true }));
+      return `<article class="post"><header>${avatar}<div><b>${esc(nome)}</b><small>@${esc(arroba)} · ${quando}</small></div></header><div class="foto-post" ${meu === undefined ? `data-foto="${cena}" data-cor="${cor}"` : `data-minha="${meu}"`} role="img" aria-label="${meu === undefined ? 'Foto de um Fusca' : 'Foto da sua oficina'}"></div>
         <div class="acoes-post"><button data-a="curtir:${id}" aria-pressed="${c}" ${tem ? '' : 'disabled'}>${coracao}${(n + (c ? 1 : 0)).toLocaleString('pt-BR')} curtidas</button><small>${cs.length + fiz.length} ${cs.length + fiz.length === 1 ? 'comentário' : 'comentários'}</small></div>
         <p><b>${esc(arroba)}</b> ${esc(texto)}</p><ul>${[...cs, ...fiz].map((k) => `<li>${'eu' in k ? eu : this.hRosto(this.rostoDe(k.de))}<span><b>${esc(k.de)}</b> ${esc(k.texto)}</span></li>`).join('')}</ul>
-        ${tem ? `<div class="comentar"><input data-coment="${id}" maxlength="140" placeholder="${meu ? 'Responda quem comentou' : 'Escreva um comentário'}" aria-label="Comentário" autocomplete="off"><button data-a="comentar:${id}">Enviar</button></div>` : ''}</article>`; };
+        ${tem ? `<div class="comentar"><input data-coment="${id}" maxlength="140" placeholder="${meu !== undefined ? 'Responda quem comentou' : 'Escreva um comentário'}" aria-label="Comentário" autocomplete="off"><button data-a="comentar:${id}">Enviar</button></div>` : ''}</article>`; };
     const perfil = !tem ? `<section class="perfil-foto vazio"><div class="capa"></div>${eu}<h3>Você ainda não tem perfil</h3><p>Pelo PC da oficina só dá para olhar as fotos dos outros. Com um celular você cria o seu perfil, publica, curte e comenta.</p><button class="comprar" data-a="web:telefonia">Ver celular na Fala Fácil</button></section>`
       : `<section class="perfil-foto"><div class="capa"></div>${eu}${this.editando ? `<label>Nome no Foto68<input id="arroba" maxlength="24" value="${esc(estado.arroba)}" autocomplete="off"></label><label>Frase do perfil<input id="bio" maxlength="90" value="${esc(P.bio ?? '')}" autocomplete="off"></label><button class="comprar" data-a="salvarfoto">Salvar perfil</button><button data-a="editarfoto">Cancelar</button>`
         : `<h3>@${esc(estado.arroba)}</h3><small>${esc(estado.perfil.oficina)}</small><p>${esc(P.bio || 'Oficina especializada em Fusca.')}</p><dl><div><dt>Posts</dt><dd>${meus.length}</dd></div><div><dt>Seguidores</dt><dd>${P.seguidores ?? 0}</dd></div><div><dt>Seguindo</dt><dd>${Object.keys(PESSOAS).length}</dd></div></dl><button data-a="editarfoto">Editar perfil</button>`}</section>`;
-    const novo = tem ? `<section class="post publicar-post">${P.foto ? `<header>${eu}<div><b>Nova publicação</b><small>${esc(P.foto.titulo)}</small></div></header><div class="foto-post" data-foto="oficina" data-cor="${P.foto.cor}"></div><div class="comentar"><input id="legenda" maxlength="140" placeholder="Escreva a legenda" aria-label="Legenda" autocomplete="off"><button class="comprar" data-a="postar">Publicar</button></div>` : '<p>Entregue um serviço de 3 estrelas para ter foto nova. Quem segue você também liga para a oficina.</p>'}</section>` : '';
+    const novo = tem ? `<section class="post publicar-post">${P.foto ? `<header>${eu}<div><b>Nova publicação</b><small>${esc(P.foto.titulo)}</small></div></header><div class="foto-post" data-minha="nova"></div><div class="comentar"><input id="legenda" maxlength="140" placeholder="Escreva a legenda" aria-label="Legenda" autocomplete="off"><button class="comprar" data-a="postar">Publicar</button></div>` : '<p>Entregue um serviço de 3 estrelas para ter foto nova. Quem segue você também liga para a oficina.</p>'}</section>` : '';
     const aberta = tem ? P.msgs?.find((m) => !m.fim) : undefined, msg = aberta && MENSAGENS[aberta.id];
     const caixa = msg ? `<section class="post mensagem"><header>${this.hRosto(this.rostoDe(msg.de))}<div><b>Mensagem nova</b><small>@${esc(msg.de)}</small></div></header><p>${esc(msg.texto)}</p><p class="link-falso">${esc(msg.link)}</p><div class="comentar"><button data-a="golpe:clicar">Abrir o link</button><button data-a="golpe:ignorar">Ignorar e bloquear</button></div></section>` : '';
     return `<div class="site foto68" style="--marca:${COR_SITE.foto}" data-rola><div class="faixa"><h2>${this.hLogo('foto')}<span>Foto<b>68</b></span></h2><p>A rede de quem gosta de Fusca</p></div>
       ${this.recado ? `<p class="recado ${this.recadoBom ? 'bom' : ''}" role="status">${esc(this.recado)}</p>` : ''}
-      <div class="rede">${perfil}<div class="mural">${caixa}${novo}${meus.map((x, i) => post(x.id ?? `m${i}`, eu, estado.perfil.oficina, estado.arroba, 'seu post', x.cor, 'oficina', x.texto ?? x.titulo, x.curtidas, x.comentarios ?? [], true)).join('')}${FEED.map((x) => post(x.id, this.hRosto(PESSOAS[x.de]), PESSOAS[x.de].nome, x.de, x.quando, x.cor, x.cena, x.texto, x.curtidas, x.comentarios)).join('')}</div></div></div>`;
+      <div class="rede">${perfil}<div class="mural">${caixa}${novo}${meus.map((x, i) => post(x.id ?? `m${i}`, eu, estado.perfil.oficina, estado.arroba, x.auto ? 'publicado sozinho' : 'seu post', x.cor, 'oficina', x.texto ?? x.titulo, x.curtidas, x.comentarios ?? [], i)).join('')}${FEED.map((x) => post(x.id, this.hRosto(PESSOAS[x.de]), PESSOAS[x.de].nome, x.de, x.quando, x.cor, x.cena, x.texto, x.curtidas, x.comentarios)).join('')}</div></div></div>`;
   }
   private hWeb(): string {
     const P = estado.progresso, pg = this.pagina, of = estado.perfil.oficina, end = pg === 'site' ? 'suaoficina.exemplo' : pg === 'foto' ? 'foto68.exemplo' : LOJAS[pg].endereco, frete = this.aPe ? 0 : FRETE;
@@ -738,8 +771,8 @@ class Interface {
   private abaC = 'gerais';
   // ---------- mesa da praça ----------
   private jogo: Partida | null = null;
-  partida(j: Jogo, fim: (ganhou: boolean) => void): void { this.jogo = new Partida(j, fim); this.abrir('partida'); }
-  private hPartida(): string { return `${this.topo(this.jogo!.jogo === 'dama' ? 'Dama com o Seu Nonô' : 'Truco com o Seu Valdir')}<div class="folha partida-c" data-rola></div>`; }
+  partida(j: Jogo, fim: (ganhou: boolean) => void, r?: Rival): void { this.jogo = new Partida(j, fim, r); this.abrir('partida'); }
+  private hPartida(): string { return `${this.topo(this.jogo!.jogo === 'dama' ? 'Dama com o Seu Nonô' : `Truco com ${this.jogo!.r.artigo.toLowerCase()} ${this.jogo!.r.nome}`)}<div class="folha partida-c" data-rola></div>`; }
   // ---------- meu fusca ----------
   private meu = '';
   private hMeu(): string {
@@ -747,6 +780,7 @@ class Interface {
     const outras = DADOS.complaints.filter((q) => !q.boss && !m.lista[q.id]);
     return `${this.topo('Meu Fusca')}<div class="folha meu-folha" data-rola>
       <div class="cartao destaque meu-topo"><div class="meu-carro" aria-hidden="true"></div><div><p>Aqui é o carro de verdade. Treine o defeito no jogo, repita os testes no seu Fusca e anote o que achou.</p><p><b>${ok} de ${ids.length} resolvidos</b></p><div class="cores-carro" role="group" aria-label="Cor do meu Fusca">${[[BRANCO], ...DADOS.carColors].map(([c]) => `<button class="cor" style="--c:${c}" data-a="corcarro:${c}" aria-label="Pintar de ${c}" aria-pressed="${m.cor === c}"></button>`).join('')}</div></div></div>
+      ${this.hPasseio()}
       ${estado.trabalho ? '<p class="recado">Tem um carro no box. Termine a OS para treinar com o seu.</p>' : ''}
       ${ids.map((id) => { const q = DADOS.complaints.find((x) => x.id === id)!, k = m.lista[id]; return `<details ${this.meu === id ? 'open' : ''} class="${k.resolvido ? 'pronto' : ''}"><summary>${esc(nome(id))} <small>${k.resolvido ? 'Resolvido no carro' : `${k.feitos.length} de ${q.causes.length} testes no carro`}</small></summary>
         <p>${esc(q.intro)}</p><p class="recado">${esc(q.safety)}</p><h3>Testes no carro de verdade</h3><ol class="roteiro">${q.causes.map((c) => `<li><label><input type="checkbox" data-feito="${id}:${c.id}" ${k.feitos.includes(c.id) ? 'checked' : ''}><span><b>${esc(c.key.label)}</b><small>Ferramenta: ${esc(c.key.tool)}. ${esc(c.key.expected ?? '')}</small><small>Se for isto: ${esc(c.label)}.</small></span></label></li>`).join('')}</ol>
@@ -816,7 +850,7 @@ class Interface {
     const testes = `<h3>Testes <small>${t.feitos.length} feitos, mínimo ${o.minTestes}</small></h3><ul class="lista">${o.testes.map((x) => { const f = t.feitos.includes(x.id); return `<li class="${f ? 'ok' : ''}"><div><b>${esc(x.nome)}</b>${f ? `<p>${esc(x.resultado)}</p>` : `<small>${nomeE(x.estacao)} · ${esc(x.ferramenta)}</small>`}</div>${investiga && !f ? `<button data-a="ver:${x.id}">Ir</button>` : ''}</li>`; }).join('')}</ul>`;
     const diag = investiga
       ? `<h3>Qual é a causa?</h3>${this.recado ? `<p class="recado" role="alert">${esc(this.recado)}</p>` : ''}${pode && !pode.ok ? `<p>${esc(pode.texto)}</p>` : `<div class="hipoteses">${o.hipoteses.map((h) => { const d = t.descartadas.includes(h.id); return `<button data-n data-a="diag:${h.id}" ${d ? 'disabled' : ''}>${esc(h.nome)}${d ? '<em>Descartada</em>' : ''}</button>`; }).join('')}</div>`}<button class="discreto" data-a="dica">Pedir uma dica (−3 pontos)</button>`
-      : `<h3>Diagnóstico</h3>${this.recado ? `<p class="recado bom">${esc(this.recado)}</p>` : ''}<p class="causa">${esc(o.hipoteses.find((h) => h.certa)!.nome)}</p><h3>Reparo</h3><ol class="lista">${o.passos.map((p, i) => `<li class="${i < t.passo ? 'ok' : i === t.passo && t.fase === 'reparo' ? 'vez' : ''}"><div><b>${esc(p.nome)}</b><small>${nomeE(p.estacao)}${p.pecas.length ? ` · peça: ${p.pecas.map((d) => esc(d.nome)).join(', ')}` : ''}</small></div>${i === t.passo && t.fase === 'reparo' ? `<button data-a="ir:${p.estacao}">Ir</button>` : ''}</li>`).join('')}</ol>`;
+      : `<h3>Diagnóstico</h3>${this.recado ? `<p class="recado bom">${esc(this.recado)}</p>` : ''}<p class="causa">${esc(o.hipoteses.find((h) => h.certa)!.nome)}</p>${t.aCombinar ? `<h3>Reparo</h3><p>Há mais de um jeito certo de resolver. Explique para ${esc(o.cliente.nome)} antes de comprar a peça.</p><button class="forte" data-n data-a="combinar">Conversar com ${esc(o.cliente.nome)}</button>` : `<h3>Reparo</h3><ol class="lista">${o.passos.map((p, i) => `<li class="${i < t.passo ? 'ok' : i === t.passo && t.fase === 'reparo' ? 'vez' : ''}"><div><b>${esc(p.nome)}</b><small>${nomeE(p.estacao)}${p.pecas.length ? ` · peça: ${p.pecas.map((d) => esc(d.nome)).join(', ')}` : ''}</small></div>${i === t.passo && t.fase === 'reparo' ? `<button data-a="ir:${p.estacao}">Ir</button>` : ''}</li>`).join('')}</ol>`}`;
     return `${cab}${investiga ? testes + diag : diag + testes}<p class="seguranca"><b>Segurança</b> ${esc(o.seguranca)}</p>`;
   }
   private hNotas(): string {
@@ -859,8 +893,8 @@ class Interface {
     return `<div class="folha resultado" data-rola><div class="carimbo">Entregue</div><p class="concluida">Missão concluída</p><h2>${esc(o.titulo)}</h2>${estrelas(r.estrelas)}
       <section class="analise"><h3>Como saiu a nota</h3><p>${falta}</p><table><tr><td>Serviço completo</td><td>100</td></tr>${r.descontos.map((d) => `<tr><td>${esc(d.motivo)}<small>${esc(d.dica)}</small></td><td>−${d.pontos}</td></tr>`).join('')}<tr class="soma"><td>${r.descontos.length ? 'Nota final' : 'Nenhum ponto perdido'}</td><td>${r.nota}</td></tr></table></section>
       <p>${esc(o.sucesso)}</p>
-      <dl class="contas"><dt>XP</dt><dd>+${r.xp}</dd><dt>Peças</dt><dd>${reais(r.gasto)}</dd><dt>Sobrou da OS</dt><dd>${reais(r.lucro)}</dd><dt>Guardado na oficina</dt><dd>${reais(r.guardou ?? 0)}</dd><dt>Tempo</dt><dd>${r.tempo} de ${o.prazo} min</dd></dl>
-      ${o.campanhaId && !prox ? '<p class="recado bom"><b>Você zerou a campanha!</b> A oficina continua aberta: missões aleatórias, chamados por telefone e a vizinhança da praça não acabam.</p>' : ''}${r.subiuNivel ? `<p class="recado bom">Você subiu para o nível ${n.n}: ${n.nome}.</p>` : ''}${camp?.boss ? `<p class="recado bom">${esc(camp.boss.title)}. ${esc(camp.boss.rewardText)}</p>` : ''}
+      <dl class="contas"><dt>XP</dt><dd>+${r.xp}</dd><dt>Peças</dt><dd>${reais(r.gasto)}</dd><dt>Sobrou da OS</dt><dd>${reais(r.lucro)}</dd>${r.nome ? `<dt>${r.nome > 0 ? 'Fama no Foto68' : 'Avaliações ruins no site'}</dt><dd>${r.nome > 0 ? '+' : '−'}${reais(Math.abs(r.nome))}</dd>` : ''}<dt>Guardado na oficina</dt><dd>${reais(r.guardou ?? 0)}</dd><dt>Tempo</dt><dd>${r.tempo} de ${o.prazo} min</dd></dl>
+      ${r.sujo && !o.meu ? `<p class="recado">O chão estava ${r.sujo === 2 ? 'imundo' : 'sujo'} e isso tirou ${r.sujo === 2 ? 'duas estrelas' : 'uma estrela'} da avaliação no site. O rodo fica ao lado do quadro.</p>` : ''}${o.campanhaId && !prox ? '<p class="recado bom"><b>Você zerou a campanha!</b> A oficina continua aberta: missões aleatórias, chamados por telefone e a vizinhança da praça não acabam.</p>' : ''}${r.subiuNivel ? `<p class="recado bom">Você subiu para o nível ${n.n}: ${n.nome}.</p>` : ''}${camp?.boss ? `<p class="recado bom">${esc(camp.boss.title)}. ${esc(camp.boss.rewardText)}</p>` : ''}
       <h3>O que fica deste serviço</h3><ul>${o.caderno.pontos.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>
       <footer class="rodape">${prox ? '<button class="forte" autofocus data-n data-a="avancar">Próxima missão</button>' : ''}<button data-n data-a="livre">Modo livre</button><button data-n data-a="avulsa">Missão aleatória</button><button data-n data-a="refazer">Reiniciar missão</button><button data-n data-a="titulo">Menu inicial</button></footer>`;
   }
@@ -927,6 +961,7 @@ class Interface {
       case 'abac': this.abaC = v; som.clique(); this.pintar(); return;
       case 'golpe': { const r = estado.responder(v === 'clicar'); this.recado = r.texto; this.recadoBom = r.ok; r.ok ? som.certo() : som.erro(); this.pintar(); return; }
       case 'meu': this.meu = ''; this.abrir('meu'); return;
+      case 'passear': { const r = estado.passear(v as PasseioId); r.ok ? (som.caixa(), this.fechar()) : som.erro(); this.aviso(r.texto); return; }
       case 'corcarro': estado.meuFusca().cor = v; estado.mudou(); som.clique(); this.pintar(); return;
       case 'resolvi': { const k = estado.meuFusca().lista[v]; k.resolvido = !k.resolvido; this.meu = v; estado.mudou(); k.resolvido ? som.certo() : som.clique(); this.pintar(); return; }
       case 'treinarmeu': if (T) return; this.fechar(); estado.treinarMeuFusca(v); return;
@@ -1040,6 +1075,7 @@ class Interface {
       case 'refazer': { const o = this.res!.os; this.fechar(); estado.refazer(o); return; }
       case 'pegar': estado.mover('testada', 'maos'); som.caixa(); this.fechar(); this.aviso('Peça nas mãos. Leve até o Fusca.'); return;
       case 'diag': { const r = estado.diagnosticar(v); this.recado = r.texto; r.ok ? som.certo() : som.erro(); this.pintar(); $('[data-rola]', this.dlg).scrollTop = r.ok ? 0 : $('[data-rola]', this.dlg).scrollTop; return; }
+      case 'combinar': this.fechar(); this.combinar(); return;
       case 'dica': this.recado = estado.dica(); this.pintar(); return;
     }
   }

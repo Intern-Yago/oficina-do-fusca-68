@@ -33,7 +33,7 @@ function ruido(dur: number, f: number, tipo: BiquadFilterType = 'lowpass', atras
 }
 
 // ---------- gravações ----------
-const ARQUIVOS = ['motor-lenta', 'motor-meio', 'motor-alta', 'partida', 'arranque', 'buzina', 'catraca-1', 'catraca-2', 'catraca-3', 'seta-liga', 'seta-desliga', 'alavanca', 'palheta'] as const;
+const ARQUIVOS = ['motor-lenta', 'motor-meio', 'motor-alta', 'partida', 'arranque', 'buzina', 'catraca-1', 'catraca-2', 'catraca-3', 'seta-liga', 'seta-desliga', 'alavanca', 'palheta', 'festa'] as const;
 type Gravacao = (typeof ARQUIVOS)[number];
 const gravacoes = new Map<Gravacao, AudioBuffer>();
 async function carregar(a: AudioContext): Promise<void> {
@@ -106,8 +106,16 @@ export const som = {
     }
     gotas.g.gain.setTargetAtTime(vol * (dentro ? 0.05 : 0.09), a.currentTime, 0.4); gotas.q.frequency.setTargetAtTime(dentro ? 700 : 3200, a.currentTime, 0.3);
   },
+  /** Música da festa, em laço. `vol` cai com a distância; 0 desliga. */
+  festa(vol: number): void {
+    if (!vol || !estado.progresso.som) { if (baile) { const b = baile; baile = null; try { b.s.stop(); } catch { /* já parou */ } b.g.disconnect(); } return; }
+    const a = audio(), b = gravacoes.get('festa'); if (!a || !b) return;
+    if (!baile) { const s = a.createBufferSource(), g = a.createGain(), q = a.createBiquadFilter(); s.buffer = b; s.loop = true; g.gain.value = 0; q.type = 'lowpass'; s.connect(q).connect(g).connect(saida!); s.start(); baile = { s, g, q }; }
+    baile.g.gain.setTargetAtTime(vol * 0.45, a.currentTime, 0.2); baile.q.frequency.setTargetAtTime(500 + vol * 9000, a.currentTime, 0.2);
+  },
   trovao: () => { ruido(1.8, 160, 'lowpass', 0, 0.8); ruido(1.1, 90, 'lowpass', 0.4, 0.7); },
 };
+let baile: { s: AudioBufferSourceNode; g: GainNode; q: BiquadFilterNode } | null = null;
 let gotas: { q: BiquadFilterNode; g: GainNode } | null = null;
 
 const sorteio = (n: number) => Math.floor(Math.random() * n);

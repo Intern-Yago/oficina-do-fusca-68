@@ -25,6 +25,11 @@ O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 - Teste no carro com a mão (ferramenta, pontos, leitura): `src/data/naMao.ts`, usa a mesma `MesaViva` da bancada.
   Tensão com o motor ligado segue o giro: `src/core/carga.ts`. Pista falsa nunca contradiz o defeito (`falsa` no gerador).
 - Pausa congela tudo: `ui.pausado` e `congelar()` na cena.
+- Mais de um caminho certo para o mesmo defeito: `src/data/escolhas.ts` e `estado.combinar()`. Só opção real e segura; fora da campanha.
+- Sujeira do chão e efeito da fama no ganho: `src/core/sujeira.ts`, rodo e manchas em `src/scenes/chao.ts`.
+- Lugar dos móveis e fotos da oficina no Foto68: `src/art/lugares.ts`. Publicação automática: `autoPublicar` no estado.
+- Passeio e exposição do Fusca do dono, placas da garagem: `src/data/passeios.ts`. Conversas fixas da praça e rivais do truco:
+  `src/data/prosas.ts`. Festa da noite: `src/scenes/festa.ts`, música gerada por `node tools/musica-festa.mjs`.
 - Primeiro olhar por causa (freio, rodas, câmbio, motor): `src/data/triagem.ts`. Volta de teste na rua:
   `src/ui/volta.ts`. Água no para-brisa: `src/core/agua.ts`.
 - Teste feito mexendo no carro (ouvir, vareta, alerta e setas) conta sem o botão: `src/core/natural.ts`.

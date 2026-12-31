@@ -298,3 +298,6 @@ canvas, img { -webkit-user-drag: none; }
 
 .desenho .na-mao { z-index: 3; width: 100%; height: 100%; }
 .laudo { display: grid; gap: 2px; margin: 0; } .laudo dt { font-weight: 700; font-size: 14px; color: var(--esmalte); } .laudo dd { margin: 0 0 8px; }
+
+.placas { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; } .placas li { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border: 2px solid #00000022; border-radius: 6px; } .placas i canvas { display: block; width: 54px; image-rendering: pixelated; } .placas li:not(.tem) i { filter: grayscale(1) brightness(0.55); opacity: 0.5; } .placas small, .passeio small { display: block; }
+.passeio { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #00000022; } .passeio button { flex: none; min-height: 44px; }
