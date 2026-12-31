@@ -7,9 +7,15 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "extrair": "node tools/extrair-prototipo.mjs",
+    "sons": "node tools/preparar-sons.mjs",
+    "test": "node tools/testar-missoes.mjs",
+    "publicar": "npm run build && node tools/publicar.mjs"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^6.0.1",
+    "@fontsource/jersey-10": "^6.0.1",
     "phaser": "^3.90.0"
   },
   "devDependencies": {

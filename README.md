@@ -47,10 +47,12 @@ real (incluindo alertas de segurança).
   porque comprar peça certa também se aprende.
 - **Logística física da oficina:** a caixa de entrega chega na porta, você
   pega, leva à bancada, abre, confere e testa a peça — e só depois leva ao
-  carro para instalar. Peça nova pode vir defeituosa (raro), então testar
-  na bancada importa. Dá até para tirar a bateria e carregar até a bancada.
-- **HUD mínimo estilo RPG**, sons sintetizados (motor, buzina, ferramentas)
-  e mini-jogo de polimento.
+  carro para instalar.
+- **HUD mínimo estilo RPG**, sons gravados com licença livre (motor de Fusca,
+  partida, buzina, catraca), com créditos em `public/assets/audio/CREDITOS.md`.
+- **Mão na massa:** arrastar pontas de prova, girar a escala do multímetro,
+  puxar a vareta do óleo, borrifar o vidro, abrir a tampa e calibrar pneu
+  por pneu, estepe junto.
 - **Save automático** no `localStorage` do navegador: fechou, voltou,
   continua de onde parou. Sem servidor, sem conta.
 
@@ -64,7 +66,8 @@ real (incluindo alertas de segurança).
 | `Espaço` ou `Enter` | Continuar diálogo / confirmar |
 | `Esc` | Voltar / pausa |
 | `Q` | Caderno do mecânico |
-| `M` | Quadro de missões |
+| `M` | Quadro de missões (dá para rejogar) |
+| Olhando o Fusca | `C` chave, `Espaço` acelera, setas do teclado para setas e luzes, `L` limpador, `X` alerta, `B` buzina, `G` borrifador, `T` tampa |
 | `Tab` | Objetivo atual |
 | `1`–`9` | Escolher opção em menus |
 | Mouse / toque | Clicar nas peças, joystick virtual no celular |
@@ -73,30 +76,37 @@ real (incluindo alertas de segurança).
 
 - **Online:** https://intern-yago.github.io/oficina-do-fusca-68/
   (publicado via GitHub Pages, branch `main`)
-- **Local:** abra o `index.html` da raiz no navegador. É um arquivo único
-  com HTML + CSS + JavaScript, sem servidor e sem instalação.
+- **Local:** `npm install` e `npm run dev`.
+- **Protótipo antigo:** https://intern-yago.github.io/oficina-do-fusca-68/prototipo/
 
 ## Desenvolvimento
 
-O protótipo jogável é o `index.html` da raiz. Em paralelo, a versão
-"jogo de verdade" está sendo construída com **Vite + TypeScript +
-Phaser 3** em `src/`:
+O jogo é feito com **Vite + TypeScript + Phaser 3** em `src/`:
 
 ```bash
 npm install
-npm run dev      # servidor de desenvolvimento
+npm run dev      # http://127.0.0.1:5168/
+npm test         # joga todas as causas e a campanha pelas regras
+npm run extrair  # refaz src/data/jogo.json a partir do protótipo
+npm run sons     # baixa e corta de novo as gravações (precisa de ffmpeg)
 npm run build    # typecheck + build para dist/
+npm run publicar # build + copia para a raiz, que o GitHub Pages serve
 ```
 
 ### Estrutura do repositório
 
 ```
-index.html          Protótipo jogável (publicado no GitHub Pages)
+index.html, assets/ Jogo compilado que o GitHub Pages serve (gerado, não edite)
+prototipo/          Protótipo antigo, fonte do conteúdo das missões
 src/                Versão Phaser 3 (TypeScript)
-  scenes/           Cenas do jogo
-  missions/         Tipos e dados das missões
-  systems/          Sistemas de jogo
-  ui/               Interface
+  scenes/           Oficina: movimento, câmera, colisão e roteiro da OS
+  core/             Regras e save (estado.ts), caminho e som
+  missions/         Tipos e gerador das missões
+  data/             Conteúdo extraído do protótipo
+  art/              Pixel art desenhada em código (Fusca, oficina, peças)
+  ui/               Telas: inspeção, loja, caderno, quadro
+  arte.html         Galeria de arte (só no npm run dev)
+tools/              Extração de dados e teste das missões
 public/assets/      Sprites, tilesets, áudio e UI
 docs/               Documentação do projeto
 CLAUDE.md           Regras do jogo para agentes de IA
@@ -114,7 +124,7 @@ CLAUDE.md           Regras do jogo para agentes de IA
 
 ## Estado do projeto
 
-Protótipo jogável e publicado, com campanha, missões aleatórias e
-diagnóstico realista funcionando. A migração para Phaser 3 está em
-andamento em `src/` — o protótipo da raiz **não** deve ser apagado até a
-versão nova estar jogável e publicada no lugar dele.
+A versão Phaser 3 está publicada e é jogável do começo ao fim, com a campanha e
+as missões aleatórias. Faltam nela, em relação ao protótipo, os mini-jogos de
+polimento e de medidas de roda (hoje são passos comuns) e tirar peças do carro
+para levar à bancada.

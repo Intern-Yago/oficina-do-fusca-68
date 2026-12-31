@@ -5,20 +5,40 @@ Fusca 1968 dele: mecânica, elétrica e tudo que dá para mexer num Fusca.
 O jogador é o mecânico; o cliente quer o carro pronto (nunca "quer aprender").
 
 ## Estado atual
-- Protótipo jogável completo em `index.html` na raiz (arquivo único compilado,
-  publicado no GitHub Pages). Ele é a referência de gameplay/conteúdo:
-  campanha de 48 missões em 5 atos com chefões, missões aleatórias
-  (43 queixas x 130 causas), loja de peças com distratores, zooms por sistema,
-  multímetro, motor que liga, sons sintetizados, save em localStorage.
+- No ar (GitHub Pages, branch `main`, raiz): a versão Phaser. `index.html` e `assets/` da raiz são
+  GERADOS por `npm run publicar`; não edite à mão. Para publicar: rode, commite e suba para a `main`.
+- O protótipo antigo (arquivo único) fica em `prototipo/index.html`: é a fonte do conteúdo
+  (campanha de 48 missões, 43 queixas x 173 causas) lida por `npm run extrair`.
 - Este repositório agora tem a base do jogo de verdade: Vite + TypeScript + Phaser 3.
   O código novo vive em `src/`; assets em `public/assets/`.
-- NÃO apague nem quebre o `index.html` da raiz até a versão Phaser estar jogável
-  e publicada. Migre sistema por sistema, testando no navegador (Playwright MCP).
+- A versão Phaser já joga a OS inteira (chegada -> entrega) com todo o conteúdo do
+  protótipo. Regras em `src/core/estado.ts` (sem Phaser nem DOM), cena em
+  `src/scenes/WorkshopScene.ts`, telas em `src/ui/ui.ts`.
+- Luzes, setas, palhetas, giro e balanço do Fusca vêm de um lugar só: `src/core/carro.ts`.
+  Oficina e telas de inspeção leem dali; não guarde esse estado em outra parte.
+- O defeito some do carro no passo que o conserta, não na entrega: `estado.curado()`. O que cada
+  causa faz nas luzes e no som está em `DEFEITOS` (`src/core/comandos.ts`).
+- Teste de peça na bancada: passos e pontos em `src/data/provas.ts`, desenho em `src/art/mesa.ts`,
+  arrastar em `src/ui/mesaViva.ts`, escalas do multímetro em `src/core/multimetro.ts`.
+  Confira os pontos em `/arte.html?v=4&p=0` (até `p=4`; `&antes` mostra as marcas).
+- Primeiro olhar por causa (freio, rodas, câmbio, motor): `src/data/triagem.ts`. Volta de teste na rua:
+  `src/ui/volta.ts`. Água no para-brisa: `src/core/agua.ts`.
+- Teste feito mexendo no carro (ouvir, vareta, alerta e setas) conta sem o botão: `src/core/natural.ts`.
+- Pneus são medidos e calibrados um por um, estepe junto: `src/data/rodas.ts` e `estado.pneus()`.
+- Cenas curtas depois do serviço: quando em `src/core/cenas.ts`, desenho em `src/scenes/encenar.ts`.
+  Tampa da frente `src/art/tampa.ts`, vareta `src/art/vareta.ts`, carros da rua `src/art/transito.ts`.
+- O servidor de desenvolvimento não recarrega a página sozinho (`hmr: false`): atualize com F5.
+- Sons gravados: `npm run sons` gera `public/assets/audio/`; licenças em `CREDITOS.md` ali.
+- Fotos das peças da loja: `src/art/pecas.ts` (confira em `/arte.html?v=3`).
+- `src/data/jogo.json` é gerado por `npm run extrair`. Não edite à mão.
+- A arte é código em `src/art/`. O Fusca segue as medidas reais (1 unidade = 25 mm);
+  confira mudanças em `/arte.html`. Peças das telas: `POSICAO` em `src/data/index.ts`.
+- NÃO apague o `prototipo/index.html`: o conteúdo do jogo é extraído dele.
 
 ## Como rodar
 - `npm install` e `npm run dev` (desenvolvimento)
 - `npm run build` gera `dist/` (publicação futura via GitHub Actions/Pages)
-- `npm run typecheck` antes de commitar
+- `npm run typecheck` e `npm test` antes de commitar
 
 ## Regras do jogo (não quebrar)
 1. Fluxo da OS: cliente chega dirigindo -> desce e relata o defeito em diálogo RPG ->

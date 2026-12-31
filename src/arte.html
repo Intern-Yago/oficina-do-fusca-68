@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>Galeria de arte (só desenvolvimento)</title>
+<style>body{background:#8a7a66;margin:8px;font:14px sans-serif}canvas{image-rendering:pixelated;margin:4px}</style>
+<div id="a"></div>
+<script type="module">
+import { desenharFusca } from './art/fusca.ts';
+import { desenharEstacao } from './art/estacoes.ts';
+import { pessoa, MECANICO } from './art/personagens.ts';
+import { fundo, MOVEIS, caixa } from './art/oficina.ts';
+import { DADOS, PECAS } from './data/index.ts';
+import { fotoPeca, temFoto } from './art/pecas.ts';
+import { PROVAS } from './data/provas.ts';
+import { desenharMesa } from './art/mesa.ts';
+import { escalas } from './core/multimetro.ts';
+const put=(c,z)=>{c.style.width=c.width*z+'px';a.append(c)};
+const q=new URLSearchParams(location.search),ver=q.get('v')??'1';
+if(ver==='1')for(const e of ['frente','rodas','painel','bateria','motor','cambio','porta','pintura','bancada']){
+  const c=desenharEstacao(e,'#2e7d6b'),g=c.getContext('2d');g.fillStyle='#f0f';
+  for(const p of Object.values(PECAS))if(p.estacao===e)g.fillRect(p.x*3.2-1,p.y*1.8-1,3,3);
+  put(c,1.27)}
+else if(ver==='4'){ // cada etapa de teste na bancada: as pontas caem no lugar certo?
+  const pag=+(q.get('p')??0),todas=Object.entries(PROVAS).flatMap(([id,es])=>es.map((e,i)=>[id,e,i]));
+  for(const [id,e,i] of todas.slice(pag*48,pag*48+48)){const f=document.createElement('figure');f.style.cssText='display:inline-block;margin:2px;font-size:10px;color:#fff';const c=desenharMesa(id,e,!q.has('antes'),true,escalas(e)[0]);c.style.width='206px';f.append(c,document.createElement('br'),`${id} ${i+1}`);a.append(f)}}
+else if(ver==='3')for(const i of DADOS.catalog){ // produtos da loja; borda rosa = sem desenho próprio
+  const f=document.createElement('figure');f.style.cssText='display:inline-block;margin:3px;width:118px;height:104px;vertical-align:top;font-size:10px;background:#eef3f8;overflow:hidden;border:1px solid '+(temFoto(i.id)?'#fff':'#f0f');
+  f.innerHTML=`<img src="${fotoPeca(i.id)}" width="112" style="image-rendering:pixelated"><br>${i.name}`;a.append(f)}
+else{
+  for(const d of ['baixo','lado','cima'])for(const f of [0,1,2,3])put(pessoa(MECANICO,d,f),2);
+  for(const d of ['baixo','lado','cima'])put(pessoa(MECANICO,d,0,true),2);
+  for(const d of ['baixo','lado','cima'])put(pessoa({camisa:'#8e44ad',calca:'#38405a',pele:'#f0c297',cabelo:'#e8e8e8',vestido:true},d,0),2);
+  for(const m of Object.values(MOVEIS))put(m(),1.5);put(caixa(),2);put(desenharFusca({cor:'#2e7d6b'}),2);
+  put(fundo(),1.2)}
+</script>
